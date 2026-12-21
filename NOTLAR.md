@@ -493,7 +493,7 @@ Ayrıca **tasarım veya hikâye ile ilgili her türlü geliştirmeyi** `TASARIM.
 **Neden:** ekran görüntülerine bakınca anlaşıldı. B3'te başlangıç kamerası 2 m önündeki duvara bakıyor ve fener o duvarı parlak aydınlatıyor. B4 ve B5'te kamera uzun, ışıksız bir koridora (B5'te merdivenden odaya) bakıyor; 2026 beton dokusu çok koyu olduğu için (taban rengi #4a4742) taban ışık ve sis ayarı neredeyse hiç fark etmiyordu, fener konisi de yan duvarlara değmiyordu.
 
 **Düzeltme (görüntüye bakarak, her adımda ölçerek):**
-- **B4 / 2026:** koridor duvarlarında iki yana dizili altı sönük kırmızı acil lambası (girişte bir tane,  içinde nabız gibi atar), giriş kapısının üstünde ölmek üzere olan soğuk bir lamba, duvar rengi bir kademe açık, bölüme özel pozlama 1,45 (`world.exposure`, `main.js → applyExposure`, oyuncunun parlaklık ayarıyla çarpılır).
+- **B4 / 2026:** koridor duvarlarında iki yana dizili altı sönük kırmızı acil lambası (girişte bir tane, `redLights` içinde nabız gibi atar), giriş kapısının üstünde ölmek üzere olan soğuk bir lamba, duvar rengi bir kademe açık, bölüme özel pozlama 1,45 (`world.exposure`, `main.js → applyExposure`, oyuncunun parlaklık ayarıyla çarpılır).
 - **B5 / 2026:** merdiven ağzında sallanan çıplak bir ampul, merdiven duvarlarında iki soğuk lamba, pozlama 1,45. Hepsi `this.lights` içinde, finalde sönüyor.
 - **Sonuç (fener açık, başlangıç):** B4 / 2026 **%95 → %89**, B5 / 2026 **%96 → %90**. Kontrol: B3 / 2026 %92 (değişmedi), B1 / 2026 %93, B4 / 1986 %42.
 
