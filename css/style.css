@@ -157,3 +157,20 @@ kbd { display: inline-block; padding: 1px 6px; border: 1px solid #555; border-bo
   #objectives { width: 210px; } #radio { width: 200px; }
   #subtitle { font-size: 14px; }
 }
+
+/* ---------- Bölüm 3: 03:04 -> 03:17 Laboratuvar Saati ---------- */
+#ch3-clock {
+  position: absolute; left: 50%; top: 52px; transform: translateX(-50%);
+  background: rgba(6, 14, 18, 0.84); border: 1px solid #3a7a88;
+  padding: 6px 16px; text-align: center; font-family: monospace;
+  box-shadow: 0 0 24px rgba(0,0,0,0.75); pointer-events: none;
+}
+#ch3-clock span { display: block; font-size: 22px; font-weight: bold; letter-spacing: 0.14em; color: #f2c85b; }
+#ch3-clock small { display: block; font-size: 11px; letter-spacing: 0.16em; color: #8ec5d2; margin-top: 2px; }
+#ch3-clock.frozen { border-color: #6b2525; background: rgba(18, 5, 6, 0.84); }
+#ch3-clock.frozen span { color: #ff3a3a; }
+#ch3-clock.frozen small { color: #c47777; }
+#ch3-clock.urgent { border-color: #ff3322; background: rgba(36, 4, 4, 0.9); animation: clockPulse 0.9s ease-in-out infinite; }
+#ch3-clock.urgent span { color: #ff3a2a; text-shadow: 0 0 12px #ff2211; }
+#ch3-clock.urgent small { color: #ff9988; }
+@keyframes clockPulse { 0%, 100% { box-shadow: 0 0 14px rgba(255,40,20,0.45); } 50% { box-shadow: 0 0 32px rgba(255,40,20,0.95); } }

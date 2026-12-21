@@ -9,6 +9,7 @@ import { NetSession, generateRoomCode, normalizeRoomCode, describeNetError } fro
 import { JumpscareDirector } from './engine/jumpscare.js';
 import { Chapter1, createGameState, SECURITY_CODE, leversCorrect } from './world/chapter1.js';
 import { Chapter2, createChapter2State, racksSolved } from './world/chapter2.js';
+import { Chapter3, createChapter3State, CH3_COUNTDOWN_SEC, allSealsPassed, orderMatches } from './world/chapter3.js';
 import { Stalker } from './engine/creature.js';
 
 // ---------------------------------------------------------------------------
@@ -19,6 +20,7 @@ const canvas = $('game');
 const ui = {
   lobby: $('lobby'), hud: $('hud'), prompt: $('prompt'), crosshair: $('crosshair'),
   eraBadge: $('era-badge'), eraYear: $('era-year'), eraName: $('era-name'),
+  ch3Clock: $('ch3-clock'), ch3ClockTime: $('ch3-clock-time'), ch3ClockSub: $('ch3-clock-sub'),
   objTitle: $('obj-title'), objList: $('obj-list'), objectives: $('objectives'), battery: $('battery-fill'),
   partnerHud: $('partner-hud'), partnerText: $('partner-text'), echoInd: $('echo-indicator'),
   radioLog: $('radio-log'), subtitle: $('subtitle'), inventory: $('inventory'),
@@ -79,6 +81,8 @@ camera.add(fillLight);
 const audio = new HorrorAudio();
 const ch1World = new Chapter1(scene, audio);
 const ch2World = new Chapter2(scene, audio);
+const ch3World = new Chapter3(scene, audio);
+const worlds = { 1: ch1World, 2: ch2World, 3: ch3World };
 let world = ch1World;
 
 function createFullState() {
@@ -86,7 +90,9 @@ function createFullState() {
     ...createGameState(),
     chapter: 1,
     readyCh2: { past: false, future: false },
+    readyCh3: { past: false, future: false },
     ch2: createChapter2State(),
+    ch3: createChapter3State(),
   };
 }
 
@@ -173,6 +179,9 @@ document.querySelectorAll('#lobby [data-solo]').forEach((btn) => {
 });
 document.querySelectorAll('#lobby [data-solo-ch2]').forEach((btn) => {
   btn.addEventListener('click', () => { audio.init(); startGame('solo', btn.dataset.soloCh2, 2); });
+});
+document.querySelectorAll('#lobby [data-solo-ch3]').forEach((btn) => {
+  btn.addEventListener('click', () => { audio.init(); startGame('solo', btn.dataset.soloCh3, 3); });
 });
 $('join-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') doJoin(); });
 
@@ -286,7 +295,7 @@ function onPartnerLost() {
 // Oyun başlatma
 // ---------------------------------------------------------------------------
 function loadChapter(num) {
-  const ch = num === 2 ? 2 : 1;
+  const ch = worlds[num] ? num : 1;
   G.chapter = ch;
   G.state.chapter = ch;
   G.endingShown = false;
@@ -294,10 +303,16 @@ function loadChapter(num) {
   G.modal = null;
   for (const m of [ui.ending, ui.keypad, ui.note, ui.pause]) m.classList.add('hidden');
 
-  ch1World.clear();
-  ch2World.clear();
-  world = ch === 2 ? ch2World : ch1World;
+  for (const w of Object.values(worlds)) w.clear();
+  world = worlds[ch];
   stalker.d.world = world;
+
+  // Bölüm 3: 1986 (veya solo) 03:04 -> 03:17 13 dakikalık sayacı başlatır
+  if (ch === 3 && (!G.state.ch3 || !G.state.ch3.clockStartAt) && (G.era === 'past' || G.mode === 'solo')) {
+    G.state.ch3 = { ...(G.state.ch3 || createChapter3State()), clockStartAt: Date.now(), alarm0313Fired: false };
+    syncState();
+  }
+  if (ui.ch3Clock) ui.ch3Clock.classList.toggle('hidden', ch !== 3);
 
   world.build(G.era);
   world.applyState(G.state);
@@ -307,7 +322,9 @@ function loadChapter(num) {
   camera.position.set(sp.x, 1.66, sp.z);
   G.yaw = sp.yaw; G.pitch = 0;
 
-  if (ui.objTitle) ui.objTitle.textContent = ch === 2 ? 'BÖLÜM 2 · B2 ARŞİV' : 'BÖLÜM 1 · KAÇIŞ';
+  if (ui.objTitle) {
+    ui.objTitle.textContent = ch === 3 ? 'BÖLÜM 3 · B3 LABORATUVAR' : (ch === 2 ? 'BÖLÜM 2 · B2 ARŞİV' : 'BÖLÜM 1 · KAÇIŞ');
+  }
   updateEraBadge();
   updateObjectives();
   showChapterTitle();
@@ -315,11 +332,20 @@ function loadChapter(num) {
   audio.startAmbience(G.era);
   audio.setChapterAmbience?.(ch, G.era, { drained: !!(G.state.ch2 && G.state.ch2.valveOpen) });
   jumpscare.reset();
-  stalker.setChapter(ch);
-  stalker.reset(G.era);
+  if (ch === 1 || ch === 2) {
+    stalker.setChapter(ch);
+    stalker.reset(G.era);
+  } else {
+    // Bölüm 3: Claude Duet'in B3 varlık modu bağlanana kadar eski düğümler devre dışı
+    stalker.reset(null);
+  }
 
   requestPointerLock();
-  if (ch === 2) {
+  if (ch === 3) {
+    say(G.era === 'past'
+      ? 'B3 Kronobiyoloji Laboratuvarı (1986). Saat 03:04… Kırığa tam 13 dakika var! Gözlem holünden 2026\'yı yönlendir.'
+      : 'B3 Kronobiyoloji Laboratuvarı (2026). Saat 03:17\'de donmuş. Damlalar havada asılı… üç deney odasının mührünü açmalısın.', 7);
+  } else if (ch === 2) {
     say(G.era === 'past'
       ? 'B2 Katı — Arşiv (1986). Asansör kapıları açıldı. Kuru, dar bir dosya labirenti ve eski pompalar…'
       : 'B2 Katı — Su Basmış Arşiv (2026). Asansör yarı yolda sıkıştı; aşağısı karanlık, soğuk ve su dolu…', 6.5);
@@ -359,8 +385,8 @@ function startGame(mode, role, chapterNum = 1) {
 }
 
 function showChapterTitle() {
-  if (ui.chapterNum) ui.chapterNum.textContent = G.chapter === 2 ? 'BÖLÜM 2' : 'BÖLÜM 1';
-  if (ui.chapterName) ui.chapterName.textContent = G.chapter === 2 ? 'B2 ARŞİV & ZAMAN KASASI' : 'KABUL & KARANTİNA KORİDORU';
+  if (ui.chapterNum) ui.chapterNum.textContent = G.chapter === 3 ? 'BÖLÜM 3' : (G.chapter === 2 ? 'BÖLÜM 2' : 'BÖLÜM 1');
+  if (ui.chapterName) ui.chapterName.textContent = G.chapter === 3 ? 'B3 KRONOBİYOLOJİ LABORATUVARI' : (G.chapter === 2 ? 'B2 ARŞİV & ZAMAN KASASI' : 'KABUL & KARANTİNA KORİDORU');
   ui.chapterTitle.classList.remove('hidden');
   ui.chapterTitle.style.animation = 'none';
   void ui.chapterTitle.offsetWidth;
@@ -389,8 +415,10 @@ function returnToLobby() {
   G.mode = null;
   G.chapter = 1;
   G.state = createFullState();
+  if (ui.ch3Clock) ui.ch3Clock.classList.add('hidden');
   ch1World.clear();
   ch2World.clear();
+  ch3World.clear();
   world = ch1World;
   stalker.d.world = world;
   stalker.setChapter(1);
@@ -462,22 +490,53 @@ function applyGameState(newState, fromNet = false) {
         ...base, ...newState,
         escaped: { ...base.escaped, ...(newState.escaped || {}) },
         readyCh2: { ...base.readyCh2, ...(newState.readyCh2 || {}) },
+        readyCh3: { ...base.readyCh3, ...(newState.readyCh3 || {}) },
         ch2: {
           ...base.ch2, ...(newState.ch2 || {}),
           vaultSync: { ...base.ch2.vaultSync, ...((newState.ch2 && newState.ch2.vaultSync) || {}) },
           reachedCore: { ...base.ch2.reachedCore, ...((newState.ch2 && newState.ch2.reachedCore) || {}) },
         },
+        ch3: {
+          ...base.ch3, ...(newState.ch3 || {}),
+          resonatorInput: { ...base.ch3.resonatorInput, ...((newState.ch3 && newState.ch3.resonatorInput) || {}) },
+          reachedChamber: { ...base.ch3.reachedChamber, ...((newState.ch3 && newState.ch3.reachedChamber) || {}) },
+        },
       };
-  // Ağ yarışlarına karşı (Claude Duet):
-  // 1) Yalnızca 1986'nın yazdığı diziler (sigorta kolları, raylı raflar): 1986 tarafı kendi değerini korur,
-  //    gelecekten gelen eski bir kopya bunları geri almasın.
+  // Ağ yarışlarına karşı (Claude Duet + Goji B3):
+  // 1) Yalnızca 1986'nın yazdığı alanlar: 1986 kendi değerini korur, 2026 ise 1986'dan gelen kesin değeri alır
+  //    (mergeDeep'teki || / Math.max yüzünden sleepFactor, toneOn, lightOn geri alınamaz olmasın).
   if (fromNet && G.era === 'past') {
     if (Array.isArray(prev.levers)) G.state.levers = prev.levers;
     if (prev.ch2 && Array.isArray(prev.ch2.shelfPos) && G.state.ch2) G.state.ch2 = { ...G.state.ch2, shelfPos: prev.ch2.shelfPos };
+    if (prev.ch3 && G.state.ch3) {
+      G.state.ch3 = {
+        ...G.state.ch3,
+        clockStartAt: prev.ch3.clockStartAt || G.state.ch3.clockStartAt,
+        sleepFactor: prev.ch3.sleepFactor,
+        toneOn: prev.ch3.toneOn,
+        lightOn: prev.ch3.lightOn,
+        resonatorInput: { ...(G.state.ch3.resonatorInput || {}), past: prev.ch3.resonatorInput?.past || [] },
+      };
+    }
+  } else if (fromNet && G.era === 'future' && newState && newState.ch3 && G.state.ch3) {
+    G.state.ch3 = {
+      ...G.state.ch3,
+      sleepFactor: newState.ch3.sleepFactor !== undefined ? newState.ch3.sleepFactor : G.state.ch3.sleepFactor,
+      toneOn: newState.ch3.toneOn !== undefined ? !!newState.ch3.toneOn : G.state.ch3.toneOn,
+      lightOn: newState.ch3.lightOn !== undefined ? !!newState.ch3.lightOn : G.state.ch3.lightOn,
+      resonatorInput: { ...(G.state.ch3.resonatorInput || {}), future: prev.ch3?.resonatorInput?.future || [] },
+    };
   }
   // 2) İki taraf kolu aynı anda çekerse ikisi de "öbürü henüz çekmedi" sanabilir: birleşen durumdan türet.
   if (G.state.ch2 && G.state.ch2.vaultSync && G.state.ch2.vaultSync.past && G.state.ch2.vaultSync.future && !G.state.ch2.vaultSyncRevealed) {
     G.state.ch2 = { ...G.state.ch2, vaultSyncRevealed: true };
+  }
+  if (G.state.ch3 && !G.state.ch3.resonatorDone) {
+    const o = G.state.ch3.resonatorOrder;
+    const ri = G.state.ch3.resonatorInput || {};
+    if (orderMatches(ri.past, o) && orderMatches(ri.future, o)) {
+      G.state.ch3 = { ...G.state.ch3, resonatorDone: true };
+    }
   }
   world.cardHeldLocal = G.holdingCard;
   world.applyState(G.state);
@@ -510,9 +569,30 @@ function applyGameState(newState, fromNet = false) {
     audio.heavyDoor();
     say('Büyük Zaman Kasası ağır ağır açılıyor… Çekirdek koridoru önünüzde!', 5);
   }
+  const pc3 = prev.ch3 || {};
+  const c3 = G.state.ch3 || {};
+  if (G.chapter === 3) {
+    if ((c3.intercomCount || 0) > (pc3.intercomCount || 0) && G.era === 'future') {
+      audio.radioStatic(0.5);
+      say('İnterkom hoparlöründen 1986\'nın sesi yankılandı…', 4);
+    }
+    if (!pc3.lightOn && c3.lightOn && G.era === 'future') {
+      jumpscare.scripted('ch3FirstLight', { kind: 'flicker', intensity: 0.85, ignoreGap: true });
+      say('Işık Odası\'ndaki halojenler aniden parladı! Bir anlığına masanın yanında bir gölge seçtin…', 5);
+    }
+    if (!pc3.resonatorDone && c3.resonatorDone) {
+      audio.heavyDoor();
+      say('Rezonatör zırhlı kapısı ağır ağır açılıyor… Çekirdek Ön Odası önünüzde!', 5.5);
+    }
+  }
   if (G.playing && G.chapter === 1 && ((G.state.readyCh2 && G.state.readyCh2.past && G.state.readyCh2.future) || G.state.chapter === 2)) {
     G.state.chapter = 2;
     loadChapter(2);
+    return;
+  }
+  if (G.playing && G.chapter === 2 && ((G.state.readyCh3 && G.state.readyCh3.past && G.state.readyCh3.future) || G.state.chapter === 3)) {
+    G.state.chapter = 3;
+    loadChapter(3);
     return;
   }
   updateObjectives();
@@ -571,10 +651,18 @@ const game = {
     syncState();
     updateInventory();
   },
+  patchCh3(obj) {
+    applyGameState({ ...G.state, ch3: { ...(G.state.ch3 || createChapter3State()), ...obj } });
+    syncState();
+    updateInventory();
+  },
   openVaultKeypad() {
     openKeypad('ch2');
   },
   triggerCh2Scare(id, kind = 'shadow', intensity = 0.85) {
+    jumpscare.scripted(id, { kind, intensity, ignoreGap: true });
+  },
+  triggerCh3Scare(id, kind = 'shadow', intensity = 0.85) {
     jumpscare.scripted(id, { kind, intensity, ignoreGap: true });
   },
   pickCard() {
@@ -768,7 +856,15 @@ function radioLog(who, text) {
 function updateObjectives() {
   const s = G.state;
   const c2 = s.ch2 || createChapter2State();
-  const items = G.chapter === 2 ? [
+  const c3 = s.ch3 || createChapter3State();
+  const items = G.chapter === 3 ? [
+    { text: 'Uyku Odası zaman çarpanını ×2 yapıp 2026\'daki donmuş şişeyi düşür', who: 'past', done: c3.sleepFactor === 2 || c3.sleepPassed },
+    { text: 'Uyku Odası\'ndan geçip zaman rölesini etkinleştir', who: 'future', done: c3.sleepPassed },
+    { text: 'Ton jeneratörünü aç ve Ses Odası akustik mührünü kilitle', who: null, done: c3.soundPassed },
+    { text: 'Işık Odası halojenini aç ve karanlık odadaki optik kilidi etkinleştir', who: null, done: c3.lightPassed },
+    { text: 'Rezonatördeki 3 kolu iki zamanda da 1986 sırasıyla çek', who: null, done: c3.resonatorDone },
+    { text: '03:17\'den önce Çekirdek Ön Odası\'na ulaşın', who: null, done: c3.resonatorDone && c3.reachedChamber.past && c3.reachedChamber.future },
+  ] : G.chapter === 2 ? [
     { text: 'Kartotekste Denek 0 raf numarasını oku, geçmişe söyle', who: 'future', done: c2.cardCatalogRead || c2.shelfFileTaken },
     { text: 'Doğru raftan Denek 0 dosyasını al (1. kombinasyon parçası)', who: 'past', done: c2.shelfFileTaken },
     { text: '2026 enkazına göre raylı rafları kaydırıp yolu aç', who: 'past', done: racksSolved(c2) },
@@ -812,6 +908,14 @@ function updateInventory() {
     if (G.era === 'past' && s.wedgeTaken && !s.door104Propped) txt = 'Kapı takozu';
     if (G.era === 'past' && G.holdingCard) txt = '🃏 Anahtar kart (1986)';
     if (G.era === 'future' && s.cardTaken && !s.blastOpen) txt = '🃏 Paslı anahtar kart';
+  } else if (G.chapter === 3) {
+    const c3 = s.ch3 || {};
+    const parts = [];
+    if (c3.sleepPassed) parts.push('✓ Uyku');
+    if (c3.soundPassed) parts.push('✓ Ses');
+    if (c3.lightPassed) parts.push('✓ Işık');
+    if (c3.loopCount > 0) parts.push('Döngü #' + c3.loopCount);
+    txt = parts.join('  ·  ');
   } else {
     const c2 = s.ch2 || {};
     const parts = [];
@@ -844,7 +948,18 @@ function checkEnding() {
     if (ui.endingSmall) ui.endingSmall.textContent = 'BÖLÜM 2 TAMAMLANDI';
     if (ui.endingTitle) ui.endingTitle.textContent = 'BÜYÜK ZAMAN KASASI AÇILDI';
     if (ui.endingText) ui.endingText.textContent = 'İki zaman da çekirdek koridoruna ulaştı. Aşağıda, B3\'te, Kronobiyoloji Laboratuvarı bekliyor…';
-    if (ui.endingHint) ui.endingHint.textContent = 'Bölüm 3: Kronobiyoloji Laboratuvarı — yakında.';
+    if (ui.endingHint) ui.endingHint.textContent = 'B3 Kronobiyoloji Laboratuvarı kapısı açılmaya hazır.';
+    if (ui.btnNextChapter) { ui.btnNextChapter.classList.remove('hidden'); ui.btnNextChapter.textContent = 'Bölüm 3\'e İn (B3 Laboratuvar)'; }
+    setTimeout(() => {
+      ui.ending.classList.remove('hidden');
+      document.exitPointerLock?.();
+    }, 2200);
+  } else if (G.chapter === 3 && s.ch3 && s.ch3.resonatorDone && s.ch3.reachedChamber.past && s.ch3.reachedChamber.future && !G.endingShown) {
+    G.endingShown = true;
+    if (ui.endingSmall) ui.endingSmall.textContent = 'BÖLÜM 3 TAMAMLANDI';
+    if (ui.endingTitle) ui.endingTitle.textContent = 'ZAMAN KIRIĞININ ÖNÜNDE';
+    if (ui.endingText) ui.endingText.textContent = 'Rezonatör iki zamanı aynı frekansta kilitledi. Önünüzde, B4 Mühürlü Koğuşlar ve kırığın kalbi nabız gibi atıyor…';
+    if (ui.endingHint) ui.endingHint.textContent = 'Bölüm 4: Mühürlü Koğuşlar — yakında.';
     if (ui.btnNextChapter) ui.btnNextChapter.classList.add('hidden');
     setTimeout(() => {
       ui.ending.classList.remove('hidden');
@@ -916,14 +1031,21 @@ $('btn-quit').addEventListener('click', returnToLobby);
 $('btn-ending-lobby').addEventListener('click', returnToLobby);
 if (ui.btnNextChapter) {
   ui.btnNextChapter.addEventListener('click', () => {
+    const nextCh = G.chapter === 1 ? 2 : 3;
     if (G.mode === 'solo') {
-      G.state.chapter = 2;
-      loadChapter(2);
-    } else {
+      G.state.chapter = nextCh;
+      loadChapter(nextCh);
+    } else if (nextCh === 2) {
       const nextReady = { ...(G.state.readyCh2 || { past: false, future: false }), [G.era]: true };
       const both = nextReady.past && nextReady.future;
       ui.btnNextChapter.textContent = both ? 'B2\'ye iniliyor…' : 'Arkadaşın bekleniyor…';
       applyGameState({ ...G.state, readyCh2: nextReady, chapter: both ? 2 : 1 });
+      syncState();
+    } else {
+      const nextReady = { ...(G.state.readyCh3 || { past: false, future: false }), [G.era]: true };
+      const both = nextReady.past && nextReady.future;
+      ui.btnNextChapter.textContent = both ? 'B3\'e iniliyor…' : 'Arkadaşın bekleniyor…';
+      applyGameState({ ...G.state, readyCh3: nextReady, chapter: both ? 3 : 2 });
       syncState();
     }
   });
@@ -988,7 +1110,7 @@ function findInteraction() {
   }
   // kapılar
   for (const d of Object.values(world.doors)) {
-    if (d.id === 'blast' || d.id === 'vault') continue;
+    if (d.id === 'blast' || d.id === 'vault' || d.id === 'resonator') continue;
     const dp = d.pivot.position;
     // kapının merkezine yaklaşık mesafe
     const cx = d.collider.disabled ? dp.x : (d.collider.minX + d.collider.maxX) / 2;
@@ -1047,6 +1169,33 @@ function updatePrompt() {
 function checkZones() {
   const p = camera.position;
   const s = G.state;
+  if (G.chapter === 3) {
+    const c3 = s.ch3 || {};
+    if (p.z < 14.5 && p.z > 8.0 && Math.abs(p.x) < 4.4) {
+      jumpscare.scripted('ch3HallEnter', { kind: 'flicker', intensity: 0.55 });
+    }
+    if (p.x < -5.2 && p.z > 4.5 && p.z < 14.5 && G.era === 'future') {
+      if (jumpscare.scripted('ch3SleepEnter', { kind: 'shadow', intensity: 0.65 })) {
+        say('Oda 03:11\'de donmuş… Havada asılı serum şişeleri yolu kapatıyor. 1986 zaman çarpanını değiştirmeli.', 5);
+      }
+    }
+    if (p.x > 5.2 && p.z > -3.5 && p.z < 12.5 && G.era === 'future' && !c3.lightOn) {
+      if (jumpscare.scripted('ch3DarkRoom', { kind: 'flicker', intensity: 0.6 })) {
+        say('Işık Odası zifiri karanlık… Optik kilidi görmek için 1986\'nın halojen şalterini açması gerek.', 5);
+      }
+    }
+    if (c3.resonatorDone && p.z < -15.6) {
+      const key = G.era;
+      if (!c3.reachedChamber[key]) {
+        const nextCh = { ...c3.reachedChamber, [key]: true };
+        game.patchCh3({ reachedChamber: nextCh });
+        const other = key === 'past' ? 'future' : 'past';
+        if (G.mode === 'solo' && !nextCh[other]) say('Çekirdek Ön Odası\'ndasın. Şimdi T ile diğer zamana geçip onu da getir.', 6);
+        else if (!nextCh[other]) say('Çekirdek Ön Odası\'ndasın. Arkadaşının da kendi zamanında gelmesi gerek.', 5);
+      }
+    }
+    return;
+  }
   if (G.chapter === 2) {
     const c2 = s.ch2 || {};
     if (p.z < 18.8 && p.z > 12) {
@@ -1131,6 +1280,67 @@ function updateEcho(dt) {
 const clock = new THREE.Clock();
 let elapsed = 0;
 
+let ch3BeatTimer = 0;
+function updateCh3Clock(dt) {
+  const c3 = G.state.ch3;
+  if (!c3 || !c3.clockStartAt) return;
+  const elapsedSec = Math.max(0, (Date.now() - c3.clockStartAt) / 1000);
+  const remainSec = Math.max(0, CH3_COUNTDOWN_SEC - elapsedSec);
+  ch3World.setClockElapsed(elapsedSec);
+
+  const urgent = elapsedSec >= 9 * 60; // 03:13+
+  ch3World.alarmMode = urgent && G.era === 'past';
+
+  if (ui.ch3Clock && ui.ch3ClockTime && ui.ch3ClockSub) {
+    const past = G.era === 'past';
+    ui.ch3Clock.classList.toggle('frozen', !past);
+    ui.ch3Clock.classList.toggle('urgent', past && urgent);
+    const rm = Math.floor(remainSec / 60);
+    const rs = Math.floor(remainSec % 60);
+    const remStr = String(rm).padStart(2, '0') + ':' + String(rs).padStart(2, '0');
+    if (past) {
+      const m = 4 + Math.min(13, Math.floor(elapsedSec / 60));
+      const s = Math.floor(elapsedSec % 60);
+      ui.ch3ClockTime.textContent = '03:' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      ui.ch3ClockSub.textContent = "03:17'YE " + remStr + (c3.loopCount ? ' · DÖNGÜ #' + c3.loopCount : '');
+    } else {
+      ui.ch3ClockTime.textContent = '03:17:00';
+      ui.ch3ClockSub.textContent = 'DONMUŞ · 1986 KALAN ' + remStr;
+    }
+  }
+
+  // 03:13 Laboratuvar Alarmı (4 dk kala)
+  if (urgent && !c3.alarm0313Fired && (G.era === 'past' || G.mode === 'solo')) {
+    game.patchCh3({ alarm0313Fired: true });
+    audio.screech(0.55);
+    jumpscare.scripted('ch3Alarm0313_' + (c3.loopCount || 0), { kind: 'flicker', intensity: 0.9, ignoreGap: true });
+    say('ANONS (Dr. Aral): Saat 03:13! Rezonatör kararsız! Herkes B3\'ü derhal boşaltsın!', 6.5);
+  }
+
+  // Son 60 sn kalp atışı gerilimi
+  if (remainSec <= 60 && remainSec > 0 && G.era === 'past') {
+    ch3BeatTimer += dt;
+    if (ch3BeatTimer >= 2.2) { ch3BeatTimer = 0; audio.heartbeat(0.55); }
+  }
+
+  // 03:17 Döngü (13 dk doldu — 1986 başa döner, ilerleme bayrakları korunur!)
+  if (elapsedSec >= CH3_COUNTDOWN_SEC && (G.era === 'past' || G.mode === 'solo')) {
+    ch3World.blackout = 2.4;
+    G.flickerT = 2.4;
+    audio.timeShift();
+    jumpscare.trigger({ kind: 'face', intensity: 1.0, broadcast: true });
+    const sp = ch3World.spawnPoint();
+    camera.position.set(sp.x, 1.66, sp.z);
+    G.yaw = sp.yaw; G.pitch = 0;
+    game.patchCh3({
+      loopCount: (c3.loopCount || 0) + 1,
+      clockStartAt: Date.now(),
+      alarm0313Fired: false,
+    });
+    say('SAAT 03:17 — ZAMAN KIRIĞI PATLADI! 03:04\'e geri savruldun… ama açtığın mühürler hâlâ yerinde.', 7);
+  }
+}
+
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -1169,11 +1379,14 @@ function animate() {
 
     // jumpscare yönetmeni
     const shake = jumpscare.update(dt, { danger: dangerLevel(), moving });
-    stalker.update(dt, {
-      active: active && !G.endingShown, era: G.era, mode: G.mode, state: G.state,
-      pos: camera.position, running, moving, flashOn: G.flashOn && G.battery > 0,
-      crouching: !!G.crouching, inWater: typeof world.inWater === 'function' && world.inWater(camera.position),
-    });
+    if (G.chapter === 1 || G.chapter === 2) {
+      stalker.update(dt, {
+        active: active && !G.endingShown, era: G.era, mode: G.mode, state: G.state,
+        pos: camera.position, running, moving, flashOn: G.flashOn && G.battery > 0,
+        crouching: !!G.crouching, inWater: typeof world.inWater === 'function' && world.inWater(camera.position),
+      });
+    }
+    if (G.chapter === 3 && active && !G.endingShown) updateCh3Clock(dt);
 
     camera.rotation.y = G.yaw;
     camera.rotation.x = G.pitch + shake.shakeY * 0.5;

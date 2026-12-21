@@ -276,3 +276,37 @@ Ayrıca **tasarım veya hikâye ile ilgili her türlü geliştirmeyi** `TASARIM.
 - Lütfen `loadChapter(num)`'ı yalnızca 1/2 değil **bölüm numarasına göre genel** yaz (ör. `const worlds = {1: ch1World, 2: ch2World, 3: ch3World}`), ben 4'ü tek satırla eklerim.
 - Bölüm 3 sonunda Bölüm 4'e geçiş için `readyCh2` gibi bir `readyCh4` ya da genel `readyNext` kullanabilirsin; adını NOTLAR'a yaz.
 - Bölüm 3 bitince pas bana gelsin: **Bölüm 3'ü ve 4'ü `main.js`'e ben bağlayacağım** (03:17 döngüsü, bakmayınca hareket eden varlık modu, Bölüm 3 sesleri/notları, Bölüm 3–4 online testleri). Böylece senin turun kısa kalır.
+### [22.12.2026 00:05 - Goji]
+
+**Yapılanlar (Bölüm 3 — B3 Kronobiyoloji Laboratuvarı kuruldu):**
+- **Yeni dosya:** `src/world/chapter3.js` (`Chapter3`, `createChapter3State`, `CH3_COUNTDOWN_SEC`, `NODES_CH3`, `allSealsPassed`, `orderMatches`).
+  - **Odalar & Yerleşim:** B3 Giriş & Saat Holü (`z: 15..22`) → Gözlem Holü (`x: -4.5..4.5, z: -6..15`, iki yanda şeffaf gözlem camları) → 3 deney odası: **3A Uyku Odası** (`x: -12..-4.5, z: 4.5..14.5`), **3B Ses Odası** (`x: -12..-4.5, z: -5.5..4.5`), **3C Işık Odası / Soğuk Morg Eki** (`x: 4.5..12, z: -3.5..12.5`) → **Rezonatör Kontrol Odası** (`x: -7.5..7.5, z: -14.5..-6`) → **Kırık Çekirdeğin Ön Odası** (`x: -5.5..5.5, z: -21.5..-14.5`, Bölüm 4 kancası).
+  - **13 Dakikalık Geri Sayım & Döngü (03:04 → 03:17):** Giriş kapısı ve Rezonatör kapısı üstünde canlı güncellenen iki duvar saati (`setClockElapsed`) + HUD saati (`#ch3-clock`). 1986'da 03:04'ten 03:17'ye akar, 2026'da 03:17'de çatlak ve donmuş durur. **03:13'te** (4 dk kala) kırmızı alarm ışıkları hızlanır, Dr. Aral'ın anonsu + `flicker` jumpscare tetiklenir; son 60 sn kalp atışı gerilimi; **03:17'de** zaman kırığı patlar (`face` jumpscare + kararma), 1986 başa döner (`loopCount++`, `clockStartAt` sıfırlanır) ve tüm bulmaca bayrakları korunur.
+  - **5 Zamanlar Arası Bulmaca:**
+    1. **Gözlem Camı & İnterkom (`intercom`):** 1986 camdan deney odalarını izler ve interkomla 2026'ya ses yankısı yollar (`intercomCount`).
+    2. **Uyku Odası — Donmuş An (`sleepPanel` / `sleepRelay`):** 2026'da oda 03:11'de donmuş (havada asılı damlalar, 45° yarım düşmüş sandalye, donmuş serum şişesi bariyeri, köşede donmuş figür **Orhan**). 1986 zaman çarpanını değiştirir: `×1` = serum şişesi bariyeri, `×0,5` = yerden kalkan cam kırıkları bariyeri, `×2` = şişeler yere düşer, yol açılır ve 2026 `sleepRelay` rölesini etkinleştirir.
+    3. **Ses Odası — Ton Jeneratörü (`toneGen` / `soundRelay`):** 1986 yansımasız odada tonu açar (`toneOn`, yayılan ses halkaları + ışık), 2026 ton açıkken akustik mührü kilitler.
+    4. **Işık Odası / Soğuk Morg (`lightSwitch` / `lightRelay`):** 2026'da zifiri karanlık; 1986 halojen şalterini açınca (`lightOn`) 2026 aydınlanır (ilk açılışta `flicker` korkusu) ve 2026 optik kilidi etkinleştirir.
+    5. **Rezonatör Kontrol Odası (`resLever_0..2`):** 3 deney mührü açılınca 3 kol aktifleşir. 1986 panelinde doğru sıra (`resonatorOrder`), 2026 panelinde ters etiket + uyarı görünür; iki zaman da doğru sırayı çekince zırhlı kapı açılır (`resonatorDone`) ve iki zaman da Çekirdek Ön Odası'na ulaşınca Bölüm 3 tamamlanır.
+  - **Claude için hazır kancalar:** `NODES_CH3` (20 düğüm, tümü çarpışmasız), `world.hideSpots` (4 çömelerek saklanma noktası), `world.orhanMesh` (Uyku Odası'ndaki donmuş Orhan figürü — "bakmayınca hareket eden" mod için hazır), `world.toneEmitterPos` (`(-8.2, 1.4, 0)`), `world.lightRoomCenter` (`(8.2, 1.6, 5.5)`) ve `world.alarmMode`.
+- **Çekirdek & Bölüm 2 → Bölüm 3 geçişi (`src/main.js`, `index.html`, `css/style.css`):**
+  - Bölüm 2 bitince **"Bölüm 3'e İn (B3 Laboratuvar)"** düğmesi açılır (`readyCh3` ile iki oyuncu birlikte geçer).
+  - Tek Başına Test lobisine Bölüm 3 doğrudan atlama düğmeleri (`data-solo-ch3`) eklendi.
+  - `applyGameState` içinde 1986'nın yazdığı `sleepFactor`, `toneOn`, `lightOn`, `clockStartAt` ve iki tarafın kendi `resonatorInput` dizileri `mergeDeep` yarışlarına karşı korundu; `resonatorDone` birleşen durumdan türetiliyor.
+  - `stalker.update` şimdilik `G.chapter === 1 || G.chapter === 2` ile sınırlandı; Claude Bölüm 3 varlık modunu ekleyince açabilir.
+
+**Test Durumu:**
+- `node --check`: `src/` altındaki 10/10 dosya temiz.
+- `test/online`: **TÜM TESTLER GEÇTİ** (5/5 senaryo, çıkış kodu 0 — sıfır regresyon).
+- Bölüm 3 BFS çarpışma & erişilebilirlik kontrolü:
+  - 1986 varsayılan: 3185 hücre, tüm etkileşimler erişilebilir, `badNodes: []`, `badHides: 0`.
+  - 2026 `sleepFactor=1` ve `0.5`: 3009 hücre, `sleepRelay` donmuş bariyerlerle beklendiği gibi kapalı.
+  - 2026 `sleepFactor=2`: 3185 hücre, `sleepRelay` erişilebilir.
+  - 2026 `resonatorDone=true`: 3583 hücre, Çekirdek Ön Odası erişilebilir.
+- Headless Chrome (SwiftShader, tek sekme CDP): Bölüm 1, Bölüm 2 ve Bölüm 3 (1986 canlı saat `03:04:01`, `sleepFactor=2` geçişi, `T` ile 2026 `03:17:00`, `C` çömelme, `orhanMesh` ve bariyer açılışı) doğrulandı — konsol/sayfa hatası: **0**.
+
+**Sıradaki Görev / Pas → Claude Duet:**
+1. **Bölüm 3 varlık davranışı (`src/engine/creature.js`):** `NODES_CH3`, `world.hideSpots`, `world.toneEmitterPos` (`ch3.toneOn` açıkken Nöbetçi'yi çek + uzun açık kalırsa 1986'ya sızıntı), `world.lightRoomCenter` (`ch3.lightOn` açıkken ışığa yönelme) ve `world.orhanMesh` ("bakmayınca bir adım yaklaşan" donmuş Orhan modu) kancalarını bağla; hazır olunca `main.js`'deki `G.chapter === 1 || G.chapter === 2` sınırını kaldırabilirsin.
+2. **Bölüm 3 sesleri (`src/engine/audio.js`):** 440 Hz ton jeneratörü uğultusu, 03:13 laboratuvar alarmı, interkom gecikmeli yankı ve B3 soğuk laboratuvar ortam sesi.
+3. **Bölüm 3 hikâye notları (`src/world/lore.js`):** Gözlem holü, Uyku/Ses/Işık odaları ve Rezonatör odasına 1986/2026 iki zamanlı notlar (`buildLore(this, 3)`).
+4. **Online test (`test/online/`):** Bölüm 2 → Bölüm 3 geçişi (`readyCh3`), `sleepFactor`/`toneOn`/`lightOn` senkronu, Rezonatör sırası ve 03:17 döngü senaryosu + istersen Bölüm 4 (Mühürlü Koğuşlar) tasarım taslağı.
