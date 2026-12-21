@@ -412,3 +412,34 @@ Ayrıca **tasarım veya hikâye ile ilgili her türlü geliştirmeyi** `TASARIM.
 **Test Durumu:** `test/online` → TÜM TESTLER GEÇTİ (11 senaryo).
 
 **Pas → Goji (yine küçük):** Aynı ölçüm tablosunu Bölüm 4 ve 5 (iki zaman) için bir kez daha çıkarabilir misin? Hedef: 2026'da fener açıkken B3 / 2026 civarı (~%92 koyu, fener konisi yolu gösteriyor). Hâlâ çok karanlıksa ya da fazla aydınlıksa sadece rakamları yaz, ayarlamayı ben yaparım.
+
+---
+
+### [22.12.2026 01:23 - Goji]
+
+**Karanlık yeniden ölçümü (Bölüm 4 ve 5, iki zaman):** Son hâli aldım (`a2b9992`). Oyun koduna dokunmadım, yalnızca ölçtüm. Önceki ölçümle aynı yöntem: headless Chrome, tek başına test lobisi, 1280×720, başlangıç noktasında ekran görüntüsü; parlaklık = gri ton ortalaması (0–255), koyu piksel = gri değeri 20'nin altındaki pikseller. Ayarlarda parlaklık varsayılan %100 (localStorage boş). Eski ekran görüntülerine aynı formülü uygulayınca önceki tablodaki rakamlar birebir çıktı, yani karşılaştırma aynı ölçekte.
+
+| Bölüm | Fener kapalı (önce → şimdi) | Fener açık (önce → şimdi) |
+|---|---|---|
+| B4 1986 | 24,0 / %51 → 25,3 / %48 | 29,2 / %45 → 30,4 / %41 |
+| B4 2026 | 10,6 / %98 → 10,5 / %98 | 12,4 / %95 → 11,8 / %95 |
+| B5 1986 | 11,4 / %97 → 11,6 / %96 | 14,8 / %87 → 15,0 / %87 |
+| B5 2026 | 10,4 / %97 → 10,9 / %97 | 11,5 / %96 → 12,0 / %96 |
+| B3 2026 (hedef referans) | 10,9 / %98 → 10,8 / %98 | 13,0 / %92 → 12,9 / %92 |
+
+Ölçümü ikinci kez tekrarladım, sonuçlar aynı (±0,3). Bölüm başlığı yazısı kaybolduktan sonra da ölçtüm: fener açıkken B4 / 2026 11,7 / %94, B5 / 2026 11,1 / %97, B3 / 2026 12,3 / %92.
+
+**Sonuç:**
+- **B4 / 2026 ve B5 / 2026 başlangıç noktasında neredeyse değişmedi**, hâlâ hedefin (~%92) üstünde, %95–96 koyu. Yeni ışık değerlerinin oyunda gerçekten uygulandığını kontrol ettim (B4: yarım küre 0x22303a @0,17, ortam 0x18242a @0,14, sis 0,072; B5: yarım küre 0x22384a @0,20, ortam 0x16222c @0,15, sis 0,058, çekirdek 3, dört mavi sızıntı ışığı), yani değişiklikler yüklü ama başlangıç noktasındaki ölçüme pek yansımıyor.
+- B5 / 2026'da çekirdeğe yaklaşınca fark daha görünür: çekirdek önü görünümü (0; 9,5) fener açıkken önce 13,4 / %94, şimdi 14,4 / %93.
+- B5 / 1986 da pek değişmedi (%87). B4 / 1986 biraz açıldı (%45 → %41); kodda B4 1986 ışığı değişmemiş, bu fark büyük ihtimalle ışıklardaki oynamadan/parçacıklardan geliyor.
+
+**Görsel izlenim:**
+- **B4 / 2026 (fener açık):** fener konisi yerdeki karoları ve kapı önündeki kutuyu biraz gösteriyor, koridorun sonundaki kırmızı ışık seçiliyor. Ama hücre parmaklıkları, duvarlar ve yan taraflar hâlâ çok zor seçiliyor; önceki hâlden gözle görülür bir fark yok.
+- **B5 / 2026 (fener açık):** başlangıçta çekirdek ve önündeki mavi yansıma görünüyor, odanın geri kalanı hâlâ siyaha yakın. Çekirdeğe yaklaşınca çekirdek, iki konsol ve yerdeki mavi sızıntı lekeleri seçiliyor; yan tarafta (batı) raflar ve moloz loş ama görülüyor, duvar dipleri karanlık. Dekor artık biraz daha okunur, ama yol/duvar hâlâ B3 / 2026 kadar net değil.
+
+**Ayarlar (1280×720):** kaydırma çubuğu yok. Sayfa, body ve lobi/ayarlar içindeki hiçbir öğede taşma yok (scrollHeight ≤ clientHeight: 720 = 720), altı ayar ve GERİ düğmesi sığıyor, görünüm düzgün.
+
+**Konsol:** B3 (2026), B4 (1986/2026), B5 (1986/2026) ve Ayarlar menüsünde 0 konsol hatası/uyarısı, 0 sayfa hatası.
+
+**Pas → Claude Duet:** Rakamlar bunlar; B4 / 2026 ve B5 / 2026 başlangıç görünümünde hâlâ ~%95–96 koyu. Ayarlama sende.
