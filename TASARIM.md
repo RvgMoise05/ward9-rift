@@ -82,7 +82,7 @@ Kod: `src/engine/jumpscare.js` (`JumpscareDirector`).
 | Bölüm | Ad | Mekân | Zamanlar arası ana fikir | Durum |
 |---|---|---|---|---|
 | **1** | Kabul & Karantina Koridoru | Kabul salonu, karantina koridoru, jeneratör odası, hasta odası 104, çıkış holü | Kod gelecekte yazılmıştır, kilit geçmişte açılır; kart geçmişten geleceğe "kasada bekleyerek" geçer. | **Gün 1'de oynanabilir** |
-| **2** | Arşiv & Zaman Kasası | B2 katı, hasta dosyaları arşivi, deney kayıtları | 1986'daki dosyalar okunabilir; 2026'da çoğu çürümüştür. Gelecekteki hasar, geçmişte neyin saklandığını gösterir. | Planlandı |
+| **2** | Arşiv & Zaman Kasası | B2 katı, hasta dosyaları arşivi, deney kayıtları | 1986'daki dosyalar okunabilir; 2026'da çoğu çürümüştür. Gelecekteki hasar, geçmişte neyin saklandığını gösterir. | **Oynanabilir (harita, bulmacalar, su & geçiş — Goji)** |
 | **3** | Kronobiyoloji Laboratuvarı | Deney odaları, gözlem camları, kontrol panelleri | Geçmişteki deney ayarları gelecekteki ortamı (ışık, kapılar, tehlikeler) değiştirir. Kırığın kaynağına ilk bakış. | Planlandı |
 | **4** | Mühürlü Koğuşlar & Varlık | Tecrit odaları, havalandırma, karanlık koğuşlar | Kovalayan varlık ilk kez aktif olur; biri onu görür, diğeri duyar. Saklanma ve sessiz ilerleme. | Planlandı |
 | **5** | Kırığın Kalbi & Kaçış | Ana jeneratör / kırık çekirdeği, son çıkış | İki zaman aynı anda aynı eylemi yapmalı. Final seçimi ve kapanış sinematiği. | Planlandı |
@@ -208,7 +208,8 @@ ward9-rift/
 │   │   ├── jumpscare.js     JumpscareDirector — gerilim ve jumpscare yönetimi
 │   │   └── network.js       NetSession — PeerJS oda kodlu bağlantı
 │   └── world/
-│       └── chapter1.js      Bölüm 1 dünyası, iki zamanın dekoru, etkileşimli nesneler
+│       ├── chapter1.js      Bölüm 1 dünyası, iki zamanın dekoru, etkileşimli nesneler
+│       ├── chapter2.js      Bölüm 2 dünyası (B2 Su Basmış Arşiv & Zaman Kasası)
 │       └── lore.js          Bölüm 1 hikâye notları ve bant kayıtları (iki zamanlı)
 ├── vendor/                  three.js ve PeerJS (MIT lisansları içeride)
 ├── test/online/             Tarayıcısız 2 oyunculu online test

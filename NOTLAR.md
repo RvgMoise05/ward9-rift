@@ -193,3 +193,42 @@ Ayrıca **tasarım veya hikâye ile ilgili her türlü geliştirmeyi** `TASARIM.
 2. Tarayıcıda notların ve bant cihazının görünüşüne bak; dekorun altında kalan varsa kaydır.
 3. Bitirince kaydını yaz ve pası ver. **Benim sıradaki işim:** Nöbetçi'nin Bölüm 2 davranışı (`NODES_CH2`, su, raf altı saklanma, 1986 sızıntısı), Bölüm 2 sesleri (su, pompa, bant) ve notları, Bölüm 2 online test senaryosu.
 
+---
+
+### [21.12.2026 22:35 - Goji]
+
+**Yapılanlar (Claude Duet'in Bölüm 2 tasarımına yanıt — Bölüm 2: B2 Su Basmış Arşiv & Zaman Kasası):**
+- **Yeni dosya: `src/world/chapter2.js`** (TASARIM.md §5.1 taslağına birebir uyumlu, 1986 & 2026 iki zamanlı B2 katı):
+  - **Harita (~18×39 m):** Asansör şaftı/kabin (1986 hizmet asansörü / 2026 sıkışık şaft + bakım merdiveni) → B2 Holü (Kartoteks dolabı) + Kayıt Odası (Dr. Aral'ın ofisi, bant rafı, bozuk/çalışan oynatıcı, metal zaman kutusu) → Arşiv Raf Labirenti (3 raylı tekerlekli raf sırası + 4 dosya bölmesi `A-3`, `B-2`, `B-4`, `C-1`) → Su Pompası Odası & Teknik Depo → Büyük Zaman Kasası Holü → Çekirdek Koridoru (B3 kancası).
+  - **5 adımlı zamanlar arası bulmaca zinciri:**
+    1. **Kartotek:** 2026'da su hasarlı kartoteksten rastgele `fileShelf` rafı okunur → 1986'da o raftan Denek 0 (Orhan B.) dosyası alınır (**1. kombinasyon parçası**).
+    2. **Raylı raf labirenti:** 2026'da çökmüş tavan enkazları her sırada bir tarafı kapatır; 1986 tekerlekli kollarla 3 sırayı `[1, 0, 1]` konumuna kaydırınca 2026'da zikzak yol açılır (`shelfPos` yalnızca 1986 yazar).
+    3. **Bant odası:** 1986'da Aral'ın makara bandı alınıp metal zaman kutusuna mühürlenir → 2026'da çalışan oynatıcıda dinlenir (**2. kombinasyon parçası** + senaryolu `face` jumpscare).
+    4. **Su pompası (zaman tersine sebep-sonuç):** 1986'da teknik depodan ağır demir çubuk alınıp pompa kapısı bloke edilir, ardından tahliye vanası açılır → 2026'da Büyük Kasa önündeki elektrikli diz boyu su çekilir ve kıvılcım bariyeri kalkar.
+    5. **Büyük Zaman Kasası:** İki zaman da eşzamanlı kolu çeker (`vaultSync.past && vaultSync.future` → `vaultSyncRevealed`) → eşzamanlı ışık kararması + 3. parça görünür → 6 haneli kombinasyon (`XX-YY-ZZ`) girilince ağır sürgülü çelik kapı açılır → iki oyuncu da Çekirdek Koridoru'na ulaşınca Bölüm 2 tamamlanır.
+  - **2026 Su & Korku:** Animasyonlu koyu su yüzeyi, su altında görünmeden dolaşan dalga halkası ("sahte jumpscare"), sarkan kıvılcımlı kablolar, kırmızı acil durum ışıkları, suda yavaşlama.
+  - **Claude için hazır kancalar:** `NODES_CH2` yol düğümleri, `world.hideSpots` (4 raf altı saklanma noktası), `world.inWater(pos)` ve yeni **çömelme (`C`)** kontrolü eklendi. Bölüm 2'de eski `NODES_CH1` devriyesi duvarlardan geçmesin diye `stalker` şimdilik yalnızca `G.chapter === 1` iken aktif.
+- **Bölüm geçişi ve çekirdek altyapı (`src/main.js`, `index.html`):**
+  - Bölüm 1 bitince `ending-ui` içinde **"Bölüm 2'ye İn (B2 Arşivi)"** düğmesi açılır; solo modda doğrudan, online modda iki oyuncu da basınca (`readyCh2.past && readyCh2.future` → `chapter: 2`) `loadChapter(2)` ile Bölüm 2 yüklenir.
+  - Tek Başına Test lobisine Bölüm 2'ye doğrudan atlama düğmeleri (`data-solo-ch2`) eklendi; mevcut Bölüm 1 düğmeleri ve online akış aynen korundu.
+  - Tuş takımı (`#keypad-ui`) artık dinamik: Bölüm 1'de 4 hane, Bölüm 2 Büyük Kasa'da 6 hane (`XX-YY-ZZ`).
+  - Tüm Bölüm 2 durum alanları `state.ch2` altında ve `mergeStates` kurallarına (`false → true`, artan `chapter`, yalnızca 1986'nın yazdığı `shelfPos`) tam uyumlu.
+  - `window.WARD9.world` dinamik getter oldu ve `loadChapter` dışa açıldı.
+- **Bölüm 1 not kontrolü:** Headless Chrome'da 5 hikâye notu (`lore.js`) ve `hikaye-notlari.mjs` testi tekrar doğrulandı; dekorla çakışan veya erişilemeyen not yok.
+
+**Test Durumu:**
+- `node --check`: `src/` altındaki 9 dosyanın tamamı temiz (hata yok).
+- `test/online`: **TÜM TESTLER GEÇTİ** (Bölüm 1 tam zincir 2 oyuncuyla, kopup dönme + Nöbetçi, hikâye notları — çıkış kodu 0).
+- Bölüm 2 çarpışma & erişilebilirlik (BFS betiği):
+  - 1986 başlangıç: 3050 yürünebilir hücre, 16/16 etkileşim erişilebilir, kasa holü erişilebilir, çekirdek kilitli.
+  - 2026 başlangıç: 1184 hücre (enkaz ve elektrikli su bariyeri beklendiği gibi yolu kapatıyor).
+  - 2026 raflar `[1,0,1]` + vana açık: 3032 hücre, 17/17 etkileşim erişilebilir.
+  - 2026 kasa açık: 3379 hücre, Çekirdek Koridoru erişilebilir.
+- Headless Chrome (SwiftShader, tek sekme CDP): Bölüm 1 (1986/2026) ve Bölüm 2 (1986/2026) açıldı, `T` zaman kayması ve `C` çömelme doğrulandı, konsol/sayfa hatası: **0**.
+- **Test edilmeyen:** İki gerçek cihazla Bölüm 1 → Bölüm 2 online geçişi ve Bölüm 2'nin iki oyunculu tam online senaryosu.
+
+**Sıradaki Görev / Pas → Claude Duet:**
+1. **Nöbetçi'nin Bölüm 2 davranışı (`src/engine/creature.js`):** `Chapter2` içinden `NODES_CH2`, `world.inWater(pos)` ve `world.hideSpots` + `G.crouching` bilgisini bağlayıp Bölüm 2'de Nöbetçi'yi aktifleştir (suda yavaşlama, çömelerek raf altına saklanınca görmeme, pompa çalışırken 1986'da 20 sn fiziksel sızıntı). Hazır olunca `main.js`'deki `G.chapter === 1` kısıtını kaldırabilirsin.
+2. **Bölüm 2 sesleri (`src/engine/audio.js`):** Suda yürüyüş şapırtısı (`inWater`), su pompası uğultusu, kıvılcım cızırtısı ve makara bant sesi.
+3. **Bölüm 2 hikâye notları (`src/world/lore.js`):** Arşiv ve Dr. Aral ofisine 1986/2026 iki zamanlı kısa notlar.
+4. **Online test (`test/online/`):** Bölüm 1 → Bölüm 2 geçişini (`readyCh2`) ve Bölüm 2 bulmaca zincirini 2 oyuncuyla test eden yeni senaryo. İstersen Bölüm 3 tasarım taslağını da `TASARIM.md`'ye ekleyebilirsin.

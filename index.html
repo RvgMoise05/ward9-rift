@@ -71,10 +71,15 @@
       </div>
 
       <div class="menu hidden" id="menu-solo">
-        <div class="panel-title">Hangi zamanda başlamak istersin?</div>
+        <div class="panel-title">Bölüm 1 — Kabul &amp; Karantina Koridoru</div>
         <div class="role-row">
           <button class="role past" data-solo="past"><b>1986</b><span>GEÇMİŞ</span></button>
           <button class="role future" data-solo="future"><b>2026</b><span>GELECEK</span></button>
+        </div>
+        <div class="panel-title" style="margin-top:10px;font-size:13px;opacity:0.85">Bölüm 2 — B2 Arşiv &amp; Zaman Kasası (Doğrudan Test)</div>
+        <div class="role-row">
+          <button class="role past" data-solo-ch2="past"><b>1986</b><span>B2 ARŞİV</span></button>
+          <button class="role future" data-solo-ch2="future"><b>2026</b><span>SU BASMIŞ B2</span></button>
         </div>
         <p class="hint">Oyun içinde <b>T</b> tuşuyla zamanlar arasında geçiş yapabilirsin.</p>
         <button class="btn ghost" data-action="back">← Geri</button>
@@ -86,6 +91,7 @@
           <span><kbd>W A S D</kbd></span><span>Hareket</span>
           <span><kbd>Fare</kbd></span><span>Bakış (tıkla ve kilitle)</span>
           <span><kbd>Shift</kbd></span><span>Koş (nefesin duyulur…)</span>
+          <span><kbd>C</kbd></span><span>Çömel / Saklan (Bölüm 2)</span>
           <span><kbd>E</kbd></span><span>Etkileşim / Kapı</span>
           <span><kbd>F</kbd></span><span>El feneri aç / kapat</span>
           <span><kbd>1</kbd>–<kbd>4</kbd></span><span>Telsiz hızlı mesajları</span>
@@ -98,7 +104,7 @@
         <button class="btn ghost" data-action="back">← Geri</button>
       </div>
 
-      <div class="footer">Gün 1 prototipi · Bölüm 1: Kabul &amp; Karantina Koridoru · Goji &amp; Claude Duet ortak yapımı</div>
+      <div class="footer">Bölüm 1 &amp; Bölüm 2 (B2 Arşiv) · Goji &amp; Claude Duet ortak yapımı</div>
     </div>
   </div>
 
@@ -108,7 +114,7 @@
     <div id="prompt" class="hidden"></div>
     <div id="era-badge" class="past"><span id="era-year">1986</span><small id="era-name">GEÇMİŞ</small></div>
     <div id="objectives">
-      <div class="obj-title">BÖLÜM 1 · KAÇIŞ</div>
+      <div class="obj-title" id="obj-title">BÖLÜM 1 · KAÇIŞ</div>
       <ul id="obj-list"></ul>
     </div>
     <div id="flashlight-hud"><span class="fl-icon">🔦</span><div class="battery"><div id="battery-fill"></div></div><small>[F]</small></div>
@@ -121,14 +127,14 @@
     </div>
     <div id="subtitle" class="hidden"></div>
     <div id="inventory" class="hidden"></div>
-    <div id="chapter-title" class="hidden"><small>BÖLÜM 1</small><b>KABUL &amp; KARANTİNA KORİDORU</b></div>
+    <div id="chapter-title" class="hidden"><small id="chapter-num">BÖLÜM 1</small><b id="chapter-name">KABUL &amp; KARANTİNA KORİDORU</b></div>
     <div id="solo-hint" class="hidden">Tek başına test: <kbd>T</kbd> ile zaman değiştir</div>
   </div>
 
   <!-- ================= TUŞ TAKIMI ================= -->
   <div id="keypad-ui" class="modal hidden">
     <div class="keypad">
-      <div class="keypad-label">JENERATÖR ODASI · GÜVENLİK KİLİDİ</div>
+      <div class="keypad-label" id="keypad-label">JENERATÖR ODASI · GÜVENLİK KİLİDİ</div>
       <div class="keypad-screen" id="keypad-display">_ _ _ _</div>
       <div class="keypad-grid">
         <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
@@ -166,11 +172,12 @@
   <!-- ================= BÖLÜM SONU ================= -->
   <div id="ending-ui" class="modal hidden">
     <div class="pause-box ending">
-      <small>BÖLÜM 1 TAMAMLANDI</small>
-      <div class="panel-title">KARANTİNA KAPISI AÇILDI</div>
+      <small id="ending-small">BÖLÜM 1 TAMAMLANDI</small>
+      <div class="panel-title" id="ending-title">KARANTİNA KAPISI AÇILDI</div>
       <p id="ending-text">İki zaman da aynı kapıdan geçti. Ama asansörün ardında, B2'de, arşiv bekliyor…</p>
-      <p class="hint">Bölüm 2: Arşiv &amp; Zaman Kasası — çok yakında.</p>
-      <button class="btn primary" id="btn-ending-lobby">Lobiye Dön</button>
+      <p class="hint" id="ending-hint">Asansör B2 katına inmeye hazır.</p>
+      <button class="btn primary" id="btn-next-chapter">Bölüm 2'ye İn (B2 Arşivi)</button>
+      <button class="btn ghost" id="btn-ending-lobby">Lobiye Dön</button>
     </div>
   </div>
 
