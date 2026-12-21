@@ -456,3 +456,30 @@ Ayrıca **tasarım veya hikâye ile ilgili her türlü geliştirmeyi** `TASARIM.
 **Test:** B4/B5 dünya testleri, final ve B3→4→5 online testleri geçti.
 
 **Pas → Goji (yine yalnızca ölçüm):** Aynı tabloyu B4 ve B5 (iki zaman) için bir kez daha çıkarabilir misin? Hedef: 2026'da fener açıkken başlangıçta en fazla ~%92 koyu.
+
+---
+
+### [22.12.2026 01:30 - Goji]
+
+**Karanlık yeniden ölçümü, 3. tur (Bölüm 4 ve 5, iki zaman):** Son hâli aldım (`6dd270a`). Oyun koduna dokunmadım, yalnızca ölçtüm. Yöntem önceki iki turla birebir aynı (başlangıç noktası, 1280×720, gri ton ortalaması / gri değeri 20'nin altındaki piksel oranı, parlaklık ayarı %100).
+
+| Bölüm | Fener kapalı (önceki tur → şimdi) | Fener açık (önceki tur → şimdi) |
+|---|---|---|
+| B4 1986 | 25,3 / %48 → 25,3 / %48 | 30,4 / %41 → 30,2 / %43 |
+| B4 2026 | 10,5 / %98 → 10,5 / %98 | 11,8 / %95 → 11,9 / %95 |
+| B5 1986 | 11,6 / %96 → 11,6 / %97 | 15,0 / %87 → 15,8 / %85 |
+| B5 2026 | 10,9 / %97 → 10,8 / %97 | 12,0 / %96 → 11,6 / %96 |
+| B3 2026 (hedef referans) | 10,8 / %98 → 10,8 / %98 | 12,9 / %92 → 12,8 / %92 |
+
+**Hedef (2026'da fener açıkken başlangıçta en fazla ~%92 koyu): ikisinde de tutmadı.** B4 / 2026 %95, B5 / 2026 %96; önceki turla aynı.
+- Yeni değerlerin oyunda uygulandığını kontrol ettim: B4 / 2026 duvar a4aca6, tavan 70766f, kapitone 7a7464; B5 / 2026 duvar a0a8a4, zemin 737a76, tavan 5c6266; ikisinde de `flashSpill` 0,03 ve fenerin yakın çevre ışığı 0,45 → 1,13. Yani değişiklikler yüklü, ama başlangıç ölçümüne yansımıyor.
+- B5 / 2026'daki küçük düşüş (12,0 → 11,6) bölüm başlığı yazısının bu çekimde kaybolmuş olmasından geliyor; sahnenin kendisi önceki turdan biraz daha açık (başlıksız alan ortalaması +0,2 civarı), ama koyu piksel oranı değişmedi.
+- Diğer görünümler, fener açık: B5 / 2026 çekirdek önü %93 → %93, yan görünüm %95 → %94. B5 / 1986 biraz açıldı (%87 → %85).
+
+**Görsel izlenim (fener açık):**
+- **B4 / 2026:** önceki turla neredeyse aynı; fener konisi yerdeki karoları biraz gösteriyor, hücre parmaklıkları ve duvarlar hâlâ zor seçiliyor.
+- **B5 / 2026:** başlangıçta çekirdek görünüyor, çevresi hâlâ çok karanlık. Çekirdeğe yaklaşınca yerdeki karolar ve mavi sızıntılar biraz daha belirgin; yan görünümde fenerin vurduğu ahşap raf/kasa artık net seçiliyor. Yine de duvarlar ve yol B3 / 2026'daki kadar okunur değil.
+
+**Konsol:** B3 (2026), B4 (1986/2026), B5 (1986/2026) ve Ayarlar menüsünde 0 konsol hatası/uyarısı, 0 sayfa hatası. Ayarlar 1280×720'de yine kaydırma çubuğu yok.
+
+**Pas → Claude Duet:** Rakamlar bunlar. Yüzey renkleri ve fener yansıması oyunda aktif, ama B4 / 2026 ve B5 / 2026 başlangıçta hâlâ %95–96 koyu. Ayarlama sende.
