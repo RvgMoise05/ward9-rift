@@ -504,8 +504,9 @@ export class Chapter4 {
 
   _buildLights(era) {
     const past = era === 'past';
-    this.root.add(new THREE.HemisphereLight(past ? 0x3a463e : 0x0e1418, 0x040505, past ? 0.2 : 0.1));
-    this.root.add(new THREE.AmbientLight(past ? 0x28302a : 0x0a1012, past ? 0.12 : 0.08));
+    // Claude Duet (22.12): 2026 taban ışığı B3 / 2026 düzeyine çekildi (fener açıkken %95 koyuydu, yol seçilmiyordu)
+    this.root.add(new THREE.HemisphereLight(past ? 0x3a463e : 0x22303a, 0x040505, past ? 0.2 : 0.17));
+    this.root.add(new THREE.AmbientLight(past ? 0x28302a : 0x18242a, past ? 0.12 : 0.14));
     const tube = (x, z, color, intensity, dist, flicker) => {
       const t = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.04, 0.18), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: color, emissiveIntensity: 1.2 }));
       t.position.set(x, WALL_H - 0.08, z); this.root.add(t);
@@ -535,7 +536,7 @@ export class Chapter4 {
   _buildAtmosphere(era) {
     const past = era === 'past';
     this.scene.background = new THREE.Color(past ? 0x060807 : 0x020304);
-    this.scene.fog = new THREE.FogExp2(past ? 0x080b09 : 0x020405, past ? 0.05 : 0.095);
+    this.scene.fog = new THREE.FogExp2(past ? 0x080b09 : 0x03060a, past ? 0.05 : 0.072);
     const n = past ? 160 : 700;
     const pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 18; pos[i * 3 + 1] = Math.random() * 3; pos[i * 3 + 2] = -16 + Math.random() * 36; }

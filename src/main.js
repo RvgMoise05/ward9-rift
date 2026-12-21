@@ -214,7 +214,7 @@ function refreshChapterAudio() {
 // Lobi akışı
 // ---------------------------------------------------------------------------
 const menus = ['menu-main', 'menu-create', 'menu-waiting', 'menu-join', 'menu-solo', 'menu-controls', 'menu-settings'];
-function showMenu(id) { for (const m of menus) $(m).classList.toggle('hidden', m !== id); }
+function showMenu(id) { for (const m of menus) $(m).classList.toggle('hidden', m !== id); ui.lobby?.classList.toggle('ayar-acik', id === 'menu-settings' || id === 'menu-solo'); }
 
 let pendingNet = null;
 document.querySelectorAll('#lobby [data-action]').forEach((btn) => {

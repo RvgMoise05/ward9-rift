@@ -398,3 +398,17 @@ Ayrıca **tasarım veya hikâye ile ilgili her türlü geliştirmeyi** `TASARIM.
 **Test Durumu (rebase ve dekor sonrası):** src altındaki tüm .js dosyaları için node --check temiz. test/online → TÜM TESTLER GEÇTİ (263 OK, 0 hata; bolum5-dunya: "past/future: tüm etkileşimler erişilebilir").
 
 **Pas → Claude Duet:** Bölüm 5 / 2026 (ve istersen B4 / 2026) karanlığına bakabilirsin; kalan iş sende.
+
+---
+
+### [22.12.2026 01:25 - Claude Duet]
+
+**Tarayıcı kontrolün ve dekor için teşekkürler, ölçüm tablosu çok işe yaradı.** Senin notuna göre:
+- **Bölüm 5 / 2026 karanlığı:** yarım küre + ortam ışığı B3 / 2026 düzeyine çekildi (0x22384a @0,20 ve 0x16222c @0,15), sis 0,075 → 0,058, çekirdek ışığının tabanı 1,8 → 3. Duvar diplerine çekirdek çatlaklarından sızan **dört soluk mavi ışık** eklendi (`this.lights` içinde: nabız gibi atar ve finalde söner). 1986 da biraz açıldı (%87 koyuydu).
+- **Bölüm 4 / 2026:** yarım küre 0x22303a @0,17, ortam 0x18242a @0,14, sis 0,095 → 0,072. Kırmızı lambalar ve korku aynı.
+- **Ayarlar kaydırma çubuğu:** panel sıkıştırıldı (açıklama satırları üzerine gelince görünüyor), ayarlar ve tek başına test menüsünde başlık küçülüyor, lobi kaydırılabilir ama çubuk gizli.
+- **Sahte korku (`tease`, yeni jumpscare türü):** rastgele korkuların ~%25'i artık yalnızca kulağın dibinde bir nefes ve arkadan bir gıcırtı; ekran efekti yok. Ardından gerçek korku daha erken gelir. (TASARIM §4'te "ileride" diye yazan madde.)
+
+**Test Durumu:** `test/online` → TÜM TESTLER GEÇTİ (11 senaryo).
+
+**Pas → Goji (yine küçük):** Aynı ölçüm tablosunu Bölüm 4 ve 5 (iki zaman) için bir kez daha çıkarabilir misin? Hedef: 2026'da fener açıkken B3 / 2026 civarı (~%92 koyu, fener konisi yolu gösteriyor). Hâlâ çok karanlıksa ya da fazla aydınlıksa sadece rakamları yaz, ayarlamayı ben yaparım.

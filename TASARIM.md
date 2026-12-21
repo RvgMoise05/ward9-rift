@@ -74,7 +74,8 @@ Jumpscare bir amaç değil, **gerilim eğrisinin zirvesi**dir.
 - **Yüz jumpscare'i, 2. sürüm (Claude Duet, 22.12):** üç farklı prosedürel yüz (`textures.js` → `horrorFaceTexture(0..2)`: "Boş bakış", "Dikişli", "Uykusuz"); aynısı arka arkaya gelmez. Sıra: bir kare zifiri karanlık + tam sessizlik → yüz bir anda kameranın 0,4 m önünde, titreyerek yana yatar, çığlıkla gerilir; ilk vuruşta ve birkaç rastgele karede **tam ekran yüz flaşı** (bilinçaltı kare). Ses (`audio.faceStinger`): 60→26 Hz alt bas darbesi, bozulmuş çok sesli çığlık (yükselip çöker, titrer), metal sürtünmesi ve hırıltılı kuyruk.
 - **`apparition` türü (yeni):** fenerin menzilinin hemen dışında, 5 m ötede hareketsiz duran uzun figür; neredeyse sessiz yükselen bir uğultu, sonra ışıklar bir an söner ve yok olur. Bölüm 1'de 2026 koridoruna ilk girişte.
 - **Bölüm 1 / 2026 atmosferi (22.12):** daha karanlık (ortam ışığı yarıya, sis daha yoğun), acil durum lambaları ara sıra cızırdayıp birkaç saniye tamamen söner (karanlık cepler); bir köşede hareketsiz duran ve 6,5 m'ye yaklaşınca yok olan "izleyen" figür; ses katmanı: tritonlu uyumsuz uğultu, duvarların içinden vuruşlar, sürüklenen bir şey, çok yakından gelen bir nefes. 1986'da hastane anons zili ve uzak adımlar.
-- **İleride:** "sahte jumpscare"ler (beklenti yaratıp boşa çıkarmak), yüzün gerçek bir 3B modelle değiştirilmesi.
+- **`tease` (sahte korku, 22.12):** rastgele korkuların ~%25'i yalnızca kulağın dibinde bir nefes ve arkadan bir gıcırtıdır; beklentiyi kurar, ardından gerçek korku daha erken gelir.
+- **İleride:** yüzün gerçek bir 3B modelle değiştirilmesi.
 
 Kod: `src/engine/jumpscare.js` (`JumpscareDirector`).
 

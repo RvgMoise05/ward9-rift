@@ -202,3 +202,11 @@ body.az-flas #timeshift-fx { animation-duration: 1.6s; opacity: 0.5; }
 #finale-fade.finale-sleep { background: radial-gradient(circle at 50% 50%, #0a1430 0%, #03050c 70%, #000 100%); }
 #finale-fade.finale-broken { background: radial-gradient(circle at 50% 50%, #5a0000 0%, #1a0000 60%, #000 100%); }
 #ending-ui { z-index: 45; }
+
+/* Ayarlar: 1280×720'de sağdaki kaydırma çubuğu (Goji'nin notu) — panel sıkıştırıldı, lobi kaydırılabilir ama çubuk gizli */
+.lobby-inner { scrollbar-width: none; overflow-x: hidden; }
+.lobby-inner::-webkit-scrollbar { display: none; }
+.settings-grid { gap: 7px; margin: 6px auto 10px; }
+.set-row small { display: none; }
+.set-row:hover small, .set-row:focus-within small { display: block; }
+#lobby.ayar-acik .title-block { transform: scale(0.72); margin-bottom: -40px; transform-origin: top center; }

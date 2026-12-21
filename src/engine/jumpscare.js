@@ -96,6 +96,16 @@ export class JumpscareDirector {
     if (!this.enabled || this.active) return;
     const intensity = opts.intensity ?? 1;
     const kind = opts.kind ?? 'face';
+    // Claude Duet (22.12): sahte korku — kulağının dibinde bir nefes, arkanda bir gıcırtı… ve hiçbir şey.
+    // Beklentiyi kurar, bir sonraki gerçek jumpscare'i daha etkili yapar. Işık ve ekran efekti yok.
+    if (kind === 'tease') {
+      const pan = Math.random() < 0.5 ? -0.95 : 0.95;
+      this.d.audio.creatureBreath?.(0.45, pan, false);
+      setTimeout(() => this.d.audio.creak?.(0.35), 1100);
+      this.timeSinceLast = this.minGap * 0.4; // gerçek bir jumpscare'i çok geciktirmesin
+      this.tension = Math.min(1, this.tension + 0.25);
+      return;
+    }
     const dur = { flicker: 1.2, apparition: 1.5, face: 1.35 + intensity * 0.35, shadow: 1.5 + intensity * 0.4 };
     this.active = { t: 0, intensity, kind, duration: dur[kind] ?? 1.6, rollSeed: Math.random() * 10 };
     this.timeSinceLast = 0;
@@ -197,10 +207,12 @@ export class JumpscareDirector {
 
     // rastgele jumpscare: minimum boşluk geçtiyse ve gerilim yüksekse
     if (!this.active && this.enabled && this.d.isActive() && this.timeSinceLast > this.nextRandomAt && this.tension > 0.45) {
-      const kind = Math.random() < 0.6 ? 'face' : (Math.random() < 0.5 ? 'shadow' : 'flicker');
+      const r = Math.random();
+      const kind = r < 0.45 ? 'face' : r < 0.7 ? 'tease' : r < 0.85 ? 'shadow' : 'flicker';
       this.trigger({ kind, intensity: 0.6 + Math.random() * 0.4, id: 'random' });
-      this.nextRandomAt = this.minGap + 30 + Math.random() * 70;
-      this.tension = 0.1;
+      // sahte korkudan sonra gerçeği daha yakında gelir
+      this.nextRandomAt = kind === 'tease' ? this.minGap * 0.4 + 20 + Math.random() * 25 : this.minGap + 30 + Math.random() * 70;
+      this.tension = kind === 'tease' ? 0.5 : 0.1;
     }
 
     // aktif jumpscare animasyonu

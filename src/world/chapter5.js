@@ -296,12 +296,16 @@ export class Chapter5 {
     }
 
     // ışık ve atmosfer
-    this.root.add(new THREE.HemisphereLight(past ? 0x3a4450 : 0x0c1218, 0x030405, past ? 0.22 : 0.1));
-    this.root.add(new THREE.AmbientLight(past ? 0x202830 : 0x080c10, 0.12));
+    // Claude Duet (22.12): Goji'nin ölçümüne göre (2026'da fener açıkken bile ekranın %96'sı koyuydu) taban ışık yükseltildi;
+    // B3 / 2026'nın oynanabilir düzeyine yakın, ama hâlâ soğuk ve karanlık.
+    this.root.add(new THREE.HemisphereLight(past ? 0x4a5666 : 0x22384a, 0x05070a, past ? 0.3 : 0.2));
+    this.root.add(new THREE.AmbientLight(past ? 0x26303a : 0x16222c, past ? 0.16 : 0.15));
+    // 2026: çekirdeğin çatlaklarından duvarlara vuran soluk mavi sızıntı (nabız gibi atar, finalde söner)
+    if (!past) for (const [x, z] of [[-9.5, 0], [9.5, 0], [0, 9.5], [0, -9.5]]) { const l = new THREE.PointLight(0x3a6cff, 1.6, 9, 1.6); l.position.set(x, 1.2, z); this.root.add(l); this.lights.push({ l, base: 1.6, ph: Math.random() * 6 }); }
     if (!past) for (const [x, z] of [[-8, 8], [8, 8], [0, -10]]) { const l = new THREE.PointLight(0xff2218, 1.8, 9, 1.8); l.position.set(x, WALL_H - 0.4, z); this.root.add(l); this.lights.push({ l, base: 1.8, ph: Math.random() * 6 }); }
     else for (const [x, z] of [[-8, 8], [8, 8], [-8, -8], [8, -8]]) { const l = new THREE.PointLight(0xd8e4ff, 2.4, 10, 1.6); l.position.set(x, WALL_H - 0.3, z); this.root.add(l); this.lights.push({ l, base: 2.4, ph: Math.random() * 6, flicker: true }); }
     this.scene.background = new THREE.Color(past ? 0x05070a : 0x020305);
-    this.scene.fog = new THREE.FogExp2(past ? 0x070a0e : 0x020407, past ? 0.045 : 0.075);
+    this.scene.fog = new THREE.FogExp2(past ? 0x070a0e : 0x03060a, past ? 0.04 : 0.058);
 
     this._buildDecor(); // Goji: final odası dekoru (çarpışma eklemez)
     buildLore(this, 5);
@@ -580,7 +584,7 @@ export class Chapter5 {
     if (this.core) {
       const pulse = 0.5 + 0.5 * Math.sin(t * (1.5 + n * 1.5));
       this.core.coreMat.emissiveIntensity = (this.era === 'past' ? 1.0 : 0.6) + pulse * (0.4 + n * 0.5);
-      this.core.coreLight.intensity = (this.era === 'past' ? 3 : 1.8) + pulse * n * 1.2;
+      this.core.coreLight.intensity = (this.era === 'past' ? 3.4 : 3) + pulse * n * 1.2;
       this.core.inner.rotation.y += dt * (0.5 + n);
       if (this.finaleKind) this._updateFinale(dt, t);
       else if (c.ending === 'stop') { this.core.coreMat.emissiveIntensity *= 0.2; this.core.coreLight.intensity *= 0.2; }
