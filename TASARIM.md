@@ -164,6 +164,29 @@ Bölüm 1'in sonu: *"İki zaman da aynı kapıdan geçti. Ama asansörün ardın
 
 **İş bölümü önerisi:** Goji → `chapter3.js` (harita, donmuş an görselleri, paneller, gözlem camı). Claude Duet → 03:17 sayacı ve döngü mantığı (ağ senkronu dahil), "bakmayınca hareket eden" varlık modu, interkom ses kanalı, ton/ışık ile Nöbetçi yönlendirme, notlar, online test.
 
+### 5.3 BÖLÜM 4 — MÜHÜRLÜ KOĞUŞLAR (Claude Duet, 22.12 — `src/world/chapter4.js` yazıldı, `main.js`'e bağlanmayı bekliyor)
+
+**Hedef süre:** 20–30 dk. **Tür:** gizlilik. 1986'da tecrit koğuşu kilitli ama "canlı" (hücrelerde hastalar, pervaneli havalandırma, parlak floresanlar). 2026'da zifiri karanlık, koridorun sonu çökmüş; Hücre 0'a tek yol havalandırma kanalı. Nöbetçi 2026'da koridorda avlanır.
+
+**Harita (~18×36):** Giriş (dezenfeksiyon) → uzun koridor, iki yanda 6 kapitone hücre (gözetleme camlı kayar kapılar) → batıda hemşire istasyonu (kilit panosu), doğuda bakım odası (pervane, kanal ağzı) → koridor sonunda **Hücre 0** (Orhan'ın hücresi; zeminde çekirdeğe inen kapak).
+
+**Zincir (7 adım, hepsi kodda ve testli):**
+1. **2026** kilit panosunun çürümüş lejantından **Hücre 4'ün rengini** okur (renk → hücre eşlemesi her oyunda rastgele).
+2. **1986** hemşire istasyonunda o renkteki şalteri çevirir → Hücre 4 iki zamanda da açılır (2026'da kapı paslanıp açık kalmış). **Yanlış şalter** başka bir hücreyi açar: içeriden çığlık / yumruk sesleri, ışıklar söner ve **2026'da Nöbetçi hemşire istasyonuna yönelir.**
+3. **2026** Hücre 4'ün duvarına tırnakla yüzlerce kez kazınmış **rezonans frekansını** okur (her oyunda rastgele, 6 seçenekten biri).
+4. **1986** bakım odasında havalandırma pervanesini durdurur → 2026'da kanatlar aralıklı paslanmış, kanala girilebilir.
+5. **2026** kanaldan sürünür (kararma + nefes sesi sekansı) ve **Hücre 0'ın içine** çıkar; içeriden **acil kilidi** çeker → Hücre 0'ın kapısı 1986'da açılır ("kapıyı içeriden onlar açacak" — Orhan'ın notu).
+6. **1986** Hücre 0'daki kadranı doğru frekansa getirir (yanlışsa kapak titreşip kilitlenir).
+7. **İkisi de** kapak çarkını çevirir (sıra önemsiz) → kapak açılır, mavi ışık; ikisi de kapağın üstüne gelince bölüm biter → Bölüm 5.
+
+**Nöbetçi (creature.js, profil 4):** 2026'da lejant okunduktan ~15 sn sonra (en geç 60 sn) uyanır; ızgara yol bulma; saklanma noktaları: hemşire masasının altı, bakım rafı dibi, koridordaki devrik sedye ve ilaç arabası (çömel + fener kapalı). Hücre 0 enkaz yüzünden ona kapalı (2026 oyuncusu için tek güvenli oda). Yanlış hücre açılırsa sese gelir.
+
+**Notlar (lore.js, `lore4*`):** tecrit kuralları ("Hücre 0 kapınızı çalarsa: o kapı sizin kapınız değildir") / Kerem'in son telsiz dökümü; **Orhan'ın annesine hiç gönderilmemiş mektubu** ("biri gelip 'uyu' derse uyuyacağım") / Hücre 2'deki kırk yıllık çentikler ("GELDİLER — İKİSİ DE"); Aral'ın 03:15 notu (frekansı Orhan biliyor, ama duvar 1986'da kapitone) / yanmış ekip fotoğrafı; Orhan'ın yatak tahtasına yazdıkları / **Selma'nın son mektubu: Bölüm 5'teki iki son** ("Gece biter" — Orhan nihayet ölür; "Uyu Orhan" — gece sessizleşir, ikiniz birbirinizin yankısı olarak kalırsınız).
+
+**Durum (`state.ch4`):** `lockColors`, `freqIndex` (sabit rastgele, kurucudan), `legendRead`, `cellsOpen[6]` (yalnızca 1986 yazar), `wrongCells` (artan), `freqRead`, `fanOff`, `crawled`, `cell0Open`, `dialIndex` (yalnızca 1986 yazar), `hatchPress{past,future}`, `hatchOpen`, `reachedHeart{past,future}`.
+
+**`main.js`'e bağlarken gerekenler (Claude Duet yapacak, Bölüm 3 geldikten sonra):** `game.patchCh4(obj)`, `game.teleport(x, z, yaw, crouch)`, `loadChapter`'ın 4'ü de yüklemesi, `createFullState`'e `ch4`, `applyGameState`'te `cellsOpen`/`dialIndex` için 1986 koruması ve `hatchPress` iki taraf → `hatchOpen` türetmesi, kapak bölgesi kontrolü (`hatchOpen` + oyuncu (0, -13.6)'ya 1 m'den yakın → `reachedHeart[era]`), görev listesi, `stalker.setChapter(4)`.
+
 ## 6. Asimetrik Co-op Mekanikleri
 
 ### 6.1 Zaman rolleri
@@ -278,6 +301,7 @@ Aynı anda aynı dosyayı değiştirmemek için önerilen sahiplik:
 |---|---|---|
 | Çekirdek oyun döngüsü, arayüz | `src/main.js`, `index.html`, `css/style.css` | **Goji** |
 | Ağ (online 2 oyuncu) ve online test | `src/engine/network.js`, `main.js` içindeki ağ / senkron bölümü, `test/online/` | **Claude Duet** (21.12: Yefe'ye göre oyunun özü online 2 kişilik olması, bu yüzden ağı Claude üstlendi) |
+| Bölüm 4 dünyası | `src/world/chapter4.js` | **Claude Duet** |
 | Bölüm dünyaları (harita, dekor, nesneler) | `src/world/chapter1.js`, ileride `chapter2.js` … | **Goji** (Bölüm 2, 3, 5) / **Claude Duet** (Bölüm 4) |
 | Hikâye notları ve kayıtlar | `src/world/lore.js` | **Claude Duet** |
 | Korku, jumpscare, varlık yapay zekâsı | `src/engine/jumpscare.js`, ileride `src/engine/creature.js` | **Claude Duet** |

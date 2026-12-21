@@ -14,6 +14,7 @@
 // ============================================================================
 import * as THREE from 'three';
 import { NODES_CH2 } from '../world/chapter2.js';
+import { NODES_CH4 } from '../world/chapter4.js';
 import { creatureSkinTexture, patientGownTexture } from './textures.js';
 
 // Bölüm 1 yol ağı (x, z). Kapı boşluklarından geçen düğümler.
@@ -49,6 +50,19 @@ const CHAPTERS = {
     gonePoint: [0, -6.5], rageSpawn: (pz) => (pz > 1 ? 'H0' : 'AN'),
     wakeMsg: 'Suyun içinde bir şey kımıldadı. Rafların arasından ıslak, ağır adımlar geliyor.',
     echoMsg: 'Rafların arasında uzun, eğri bir gölge... sanki diz boyu suda yürüyor. Kırk yıl sonrasında. Arkadaşını uyar!',
+    leakStart: 'PD',
+  },
+  4: {
+    // Bölüm 4 — Mühürlü Koğuşlar: gizlilik bölümü. 2026'da koridorda avlanır; Hücre 0 enkaz yüzünden ona kapalı.
+    nodes: NODES_CH4, edges: null, patrol: ['K1', 'K2', 'K3', 'K4', 'K5', 'NS', 'NW', 'MS', 'ME', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6'], home: 'K5', exitNodes: [],
+    wakeAfter: (s) => (s.ch4 && s.ch4.legendRead ? 15 : null), maxDormant: 60,
+    rageOn: () => false, escaped: (s) => !!(s.ch4 && s.ch4.reachedHeart && s.ch4.reachedHeart.future),
+    gonePoint: [0, -6], rageSpawn: () => 'K1',
+    // yanlış hücre açılınca 1986'daki çığlıklar 2026'da onu hemşire istasyonuna çeker
+    noise: (s) => (s.ch4 && s.ch4.wrongCells ? { key: s.ch4.wrongCells, point: NODES_CH4.NS } : null),
+    wakeMsg: 'Koridorun karanlığında bir hücre kapısı kendi kendine titredi. Sonra yavaş, sürüklenen adımlar.',
+    echoMsg: 'Koridorda, hücrelerin önünde uzun bir gölge yürüyor. Kapıların gözetleme camlarına tek tek bakıyor. Kırk yıl sonrasında. Arkadaşını uyar!',
+    leakStart: 'K1',
   },
 };
 
@@ -333,6 +347,7 @@ export class Stalker {
     this.leakUntil = 0;
     this.leakActive = false;
     this.searchPoints = [];
+    this._noiseKey = 0;
     this.yaw = 0;
     this.path = [];
     this.target = null;
@@ -567,7 +582,7 @@ export class Stalker {
           // sızıntı başlıyor: pompa odasının kapısından çıkar
           this.leakActive = true;
           this.cooldown = 0; this.lastSeen = null; this.searchPoints = [];
-          const start = this.nodes.PD || this.nodes[this.P.home];
+          const start = this.nodes[this.P.leakStart] || this.nodes[this.P.home];
           this.pos.set(start[0], start[1]);
           this.state = 'investigate';
           this._goTo(c.pos.x, c.pos.z, true);
@@ -651,6 +666,13 @@ export class Stalker {
     }
 
     if (this.cooldown > 0) { this.cooldown -= dt; this.mesh.visible = false; this._net(dt); return; }
+
+    // bölüme özel gürültü olayı (ör. Bölüm 4'te yanlış açılan hücre): varlığı o noktaya çeker
+    const nz = !leak && P.noise ? P.noise(s) : null;
+    if (nz && nz.key !== this._noiseKey) {
+      this._noiseKey = nz.key;
+      if (this.state !== 'chase') { this.state = 'investigate'; this._goTo(nz.point[0], nz.point[1], false); this.lookTimer = 3; }
+    }
 
     const dx = px - this.pos.x, dz = pz - this.pos.y;
     const dist = Math.hypot(dx, dz);

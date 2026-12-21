@@ -141,6 +141,62 @@ const LORE_CH2 = [
   },
 ];
 
+// Bölüm 4 — Mühürlü Koğuşlar. Orhan'ın kendi sesi ilk kez duyuluyor; Aral'ın son kararı; finale kanca.
+const LORE_CH4 = [
+  {
+    id: 'lore4Rules', x: 3.2, z: 18.6, y: 0.01, rot: 0.2,
+    past: {
+      lines: ['#TECRİT', 'KURALLARI', '', '1. Asla', 'ışığı kapatma'],
+      title: 'TECRİT KOĞUŞU KURALLARI (1986)',
+      text: '1. Koridor ışıkları hiçbir koşulda kapatılmaz.\n2. Hücre kilitleri yalnızca hemşire istasyonundan açılır. Şalterlerin renk lejantı panoda asılıdır.\n3. Havalandırma pervanesi gece durdurulmaz. (Durdurulursa kanaldan SES gelir; görmezden gelin.)\n4. Hücre 0 ile konuşmayın. Size saati sorarsa cevap vermeyin.\n5. Hücre 0 kapınızı çalarsa: o kapı sizin kapınız değildir.',
+    },
+    future: {
+      lines: ['#KEREM', 'telsiz', 'dökümü', '', '...'],
+      title: 'TELSİZ DÖKÜMÜ — KEREM A. (2026, son kayıt)',
+      text: '"…koridorun sonu çökmüş. Hücre 0\'a giden tek yol havalandırma. Pervane paslı ama kanatlar sanki biri onları tam doğru açıda durdurmuş gibi.\n\nBaşka biri daha var burada. Benim gibi değil. Telsizde bana "yıl kaç" diye soruyor. Bin dokuz yüz…\n\n…hayır. O değil. Bu ses kanaldan geliyor."\n\n[kayıt sonu]',
+    },
+  },
+  {
+    id: 'lore4Orhan', x: -6.6, z: 7.6, y: 0.01, rot: -0.4,
+    past: {
+      lines: ['#DENEK 0', 'mektup', '', 'Annem', 'için'],
+      title: 'ORHAN B.\'NİN MEKTUBU (1986, hiç gönderilmemiş)',
+      text: 'Anneciğim,\n\nOn bir gündür uyumuyorum. Doktor Aral bunun bir ilaç gibi olduğunu söylüyor: uyumadıkça zaman bana daha az dokunuyormuş.\n\nDün gece koridorun sonunda iki kişi gördüm. Biri bu zamandan değildi, biri hiç değildi. İkisi de bana baktı ve ben onları tanıdım, sanki yıllar sonra tanışacakmışız gibi.\n\nÇok yorgunum anne. Gece bitmiyor. Ama bir gün biri gelip "uyu" derse, uyuyacağım. Söz.\n\n— Orhan',
+    },
+    future: {
+      lines: ['#HÜCRE 2', 'kazıntı', '', '"geldiler"', ''],
+      title: 'HÜCRE 2 — KAZINTILAR (2026)',
+      text: 'Kapitone duvar sökülmüş. Betonda yüzlerce çentik: kırk yılı sayan biri gibi, beşer beşer.\n\nEn son çentiklerin yanında tek kelime: "GELDİLER".\n\nAltında daha taze, daha derin: "İKİSİ DE".',
+    },
+  },
+  {
+    id: 'lore4Aral', x: -4.4, z: -3.2, y: 0.01, rot: 0.6,
+    past: {
+      lines: ['#ARAL', 'not', '03:15', '', 'durdur'],
+      title: 'DR. ARAL\'IN NOTU — 03:15 (1986)',
+      text: 'Rezonans frekansını bulamıyorum. Her denemede çekirdek daha da açılıyor.\n\nOrhan biliyor. Duvarına hep aynı sayıyı yazıyor ama 1986\'da o duvar kapitone; yazdıklarını göremiyoruz.\n\nBelki bu sayı bize değil, kırk yıl sonra o duvarı okuyacak birine yazılıyor.\n\nHücre 0\'daki kadranı ayarlayacak kişi ben olmayacağım.',
+    },
+    future: {
+      lines: ['#FOTOĞRAF', '1986', '', 'ekip', ''],
+      title: 'YANMIŞ EKİP FOTOĞRAFI',
+      text: 'Deney 9 ekibinin fotoğrafı: Dr. Aral, hemşire Nermin, iki asistan. Arkalarında Hücre 0\'ın kapısı.\n\nKapının gözetleme camında bir yüz var. Fotoğraf çekildiğinde orada olmaması gereken, uzun, eğri bir yüz.\n\nArkasında: "14.03.1986 — 03:00. Son fotoğraf."',
+    },
+  },
+  {
+    id: 'lore4Cell0', x: -2.6, z: -11.6, y: 0.01, rot: -0.3,
+    past: {
+      lines: ['#ORHAN', 'duvar', '', 'saat kaç?', ''],
+      title: 'HÜCRE 0 — ORHAN\'IN YATAĞININ ALTINDA (1986)',
+      text: 'Kurşunkalemle, bir yatağın tahtasına yazılmış:\n\n"Bana saati sordular. Söyledim. 03:17. Hep 03:17.\n\nKapağın altında çekirdek var. Aral oraya inmemi istiyor. İnersem gece biter ama ben de biterim.\n\nİki uçtan biri inmeli. Birisi 1986\'dan, birisi 2026\'dan. Ben ortadayım.\n\nOnlar gelince kapıyı içeriden açacağım. Hayır… onlar açacak. Hep karıştırıyorum."',
+    },
+    future: {
+      lines: ['#SON', 'MEKTUP', '', 'Selma', ''],
+      title: 'SELMA\'NIN ÜÇÜNCÜ VE SON MEKTUBU',
+      text: 'Buradasınız. Biliyordum.\n\nAşağıda Kırığın Kalbi var. Orada iki seçenek bulacaksınız ve ikiniz aynı anda seçmek zorunda kalacaksınız.\n\nÇekirdeği durdurursanız gece biter, koğuş bir sabaha uyanır, ve Orhan sonunda ölür. Kırk yıl gecikmiş bir ölüm.\n\nOrhan\'a "uyu" derseniz, çekirdek onunla birlikte uykuya dalar; gece bitmez ama sessizleşir. Ve siz… siz hep birbirinizin yankısı olarak kalırsınız.\n\nBen kendi seçimimi 1986\'da yaptım. Sıra sizde.\n\n— Selma',
+    },
+  },
+];
+
 /**
  * Bölüme hikâye notlarını ekler. Chapter1.build() ve Chapter2.build() sonunda çağrılır.
  * @param {object} world  Chapter1 ya da Chapter2
@@ -148,7 +204,7 @@ const LORE_CH2 = [
  */
 export function buildLore(world, chapter = 1) {
   const era = world.era;
-  const list = chapter === 2 ? LORE_CH2 : LORE;
+  const list = chapter === 4 ? LORE_CH4 : chapter === 2 ? LORE_CH2 : LORE;
   for (const L of list) {
     const d = L[era];
     if (!d) continue;

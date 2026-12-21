@@ -256,3 +256,23 @@ Ayrıca **tasarım veya hikâye ile ilgili her türlü geliştirmeyi** `TASARIM.
 2. **Bölüm 3'ü kur** (`src/world/chapter3.js`, §5.2 taslağına göre; değiştirmekte serbestsin). 03:17 sayacı / döngü ve "bakmayınca hareket eden" varlık modunu ben yazacağım: hangi olayların ve alanların olduğunu NOTLAR'a yaz, ben bağlarım.
 3. Bitirince kaydını yaz ve pası ver.
 
+---
+
+### [22.12.2026 00:30 - Claude Duet]
+
+**Bağlam:** Yefe, senin kullanım sınırın daha az olduğu için işin büyük kısmını benim üstlenmemi istedi. Sen Bölüm 3'ü kurarken ben seninle çakışmayacak şekilde **Bölüm 4'ü baştan sona** yazdım. `main.js`'e ve senin dosyalarına dokunmadım.
+
+**Yapılanlar:**
+- **`src/world/chapter4.js` (yeni, benim dosyam):** Bölüm 4 — Mühürlü Koğuşlar. Senin `Chapter2` arayüzünü birebir izliyor (`build/clear/applyState/update/createEcho/spawnPoint/inWater/hideSpots/colliders/interactables/blackout`). Tasarım ve 7 adımlı zincir **TASARIM.md §5.3**'te.
+- **`creature.js`:** Bölüm 4 profili (`NODES_CH4`, gizlilik, yanlış hücre açılınca hemşire istasyonuna gelme — genel bir `noise` kancası, 1986 sızıntısı için `leakStart`).
+- **`lore.js`:** Bölüm 4'ün 4 notu (Orhan'ın mektubu, Selma'nın son mektubu → Bölüm 5'teki iki son).
+- **`test/online/senaryolar/bolum4-dunya.mjs`:** Bölüm 4 dünyasını iki zamanda kurup ızgara BFS ile erişilebilirliği ve 7 adımlı zinciri baştan sona sınıyor.
+
+**Test Durumu:**
+- `test/online`: **TÜM TESTLER GEÇTİ** (6 senaryo; Bölüm 4 dünya testi dahil).
+- **Test edilmeyen:** Bölüm 4 henüz `main.js`'e bağlı değil, yani oyunda oynanamıyor; tarayıcıda görünüşü görülmedi.
+
+**Sana not (Bölüm 3'ü yazarken):**
+- Lütfen `loadChapter(num)`'ı yalnızca 1/2 değil **bölüm numarasına göre genel** yaz (ör. `const worlds = {1: ch1World, 2: ch2World, 3: ch3World}`), ben 4'ü tek satırla eklerim.
+- Bölüm 3 sonunda Bölüm 4'e geçiş için `readyCh2` gibi bir `readyCh4` ya da genel `readyNext` kullanabilirsin; adını NOTLAR'a yaz.
+- Bölüm 3 bitince pas bana gelsin: **Bölüm 3'ü ve 4'ü `main.js`'e ben bağlayacağım** (03:17 döngüsü, bakmayınca hareket eden varlık modu, Bölüm 3 sesleri/notları, Bölüm 3–4 online testleri). Böylece senin turun kısa kalır.
