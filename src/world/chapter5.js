@@ -148,7 +148,8 @@ export class Chapter5 {
     const M = this.mats[era];
     this.M = M;
     const past = era === 'past';
-    this.flashSpill = past ? 0.012 : 0.03; // fenerin yakın çevreye yansıyan ışığı (main.js fillLight)
+    this.flashSpill = past ? 0.012 : 0.03;
+    this.exposure = past ? 1 : 1.45; // 2026: koyu dokular için daha yüksek pozlama (main.js applyExposure)
     const T = 0.3;
     // kabuk
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(22, 28), M.floor);
@@ -304,6 +305,21 @@ export class Chapter5 {
     this.root.add(new THREE.HemisphereLight(past ? 0x4a5666 : 0x22384a, 0x05070a, past ? 0.3 : 0.2));
     this.root.add(new THREE.AmbientLight(past ? 0x26303a : 0x16222c, past ? 0.16 : 0.15));
     // 2026: çekirdeğin çatlaklarından duvarlara vuran soluk mavi sızıntı (nabız gibi atar, finalde söner)
+    // merdiven koridoru: iki yanda titrek, soğuk birer duvar lambası (girişte yolu ve basamakları seçtirir)
+    // merdiven ağzında, odaya açılan yerde sallanan çıplak bir ampul (girişin ilk görüntüsünü okunur yapar)
+    { const l = new THREE.PointLight(past ? 0xffe6c0 : 0x8fa6c8, past ? 2.6 : 4.4, 12, 1.5); l.position.set(0, WALL_H - 0.9, 10.4); this.root.add(l);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), new THREE.MeshBasicMaterial({ color: past ? 0xffe6c0 : 0xa8bcd8 }));
+      bulb.position.copy(l.position); this.root.add(bulb);
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.9, 4), new THREE.MeshBasicMaterial({ color: 0x111111 }));
+      cord.position.set(0, WALL_H - 0.45, 10.4); this.root.add(cord);
+      this.anim.push((t) => { const sw = Math.sin(t * 0.9) * 0.12; l.position.x = sw; bulb.position.x = sw; });
+      this.lights.push({ l, base: past ? 2.6 : 4.4, ph: Math.random() * 6, steady: true }); }
+    for (const [x, z] of [[-1.35, 15.6], [1.35, 12.6]]) {
+      const l = new THREE.PointLight(past ? 0xd8e4ff : 0x7894b8, past ? 2 : 1.7, 6, 1.6); l.position.set(x, 2.6, z); this.root.add(l);
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, 0.18), new THREE.MeshStandardMaterial({ color: 0x111418, emissive: past ? 0xd8e4ff : 0x5d7aa0, emissiveIntensity: past ? 1 : 0.45 }));
+      lamp.position.set(x + Math.sign(x) * 0.1, 2.6, z); this.root.add(lamp);
+      this.lights.push({ l, base: past ? 2 : 1.9, ph: Math.random() * 6 });
+    }
     if (!past) for (const [x, z] of [[-9.5, 0], [9.5, 0], [0, 9.5], [0, -9.5]]) { const l = new THREE.PointLight(0x3a6cff, 1.6, 9, 1.6); l.position.set(x, 1.2, z); this.root.add(l); this.lights.push({ l, base: 1.6, ph: Math.random() * 6 }); }
     if (!past) for (const [x, z] of [[-8, 8], [8, 8], [0, -10]]) { const l = new THREE.PointLight(0xff2218, 1.8, 9, 1.8); l.position.set(x, WALL_H - 0.4, z); this.root.add(l); this.lights.push({ l, base: 1.8, ph: Math.random() * 6 }); }
     else for (const [x, z] of [[-8, 8], [8, 8], [-8, -8], [8, -8]]) { const l = new THREE.PointLight(0xd8e4ff, 2.4, 10, 1.6); l.position.set(x, WALL_H - 0.3, z); this.root.add(l); this.lights.push({ l, base: 2.4, ph: Math.random() * 6, flicker: true }); }
@@ -596,7 +612,7 @@ export class Chapter5 {
     for (const v of this.anchorViz) if (v) v.crystal.rotation.y += dt * 1.5;
     const blackout = this.blackout > 0; if (blackout) this.blackout -= dt;
     for (const L of this.lights) {
-      let k = L.flicker ? (Math.sin(t * 23 + L.ph) > 0.7 ? 0.2 : 1) : 0.5 + 0.5 * Math.max(0, Math.sin(t * 1.7 + L.ph));
+      let k = L.steady ? 0.85 + 0.15 * Math.sin(t * 2.3 + L.ph) : L.flicker ? (Math.sin(t * 23 + L.ph) > 0.7 ? 0.2 : 1) : 0.5 + 0.5 * Math.max(0, Math.sin(t * 1.7 + L.ph));
       if (blackout) k *= Math.random() < 0.5 ? 0 : 0.05;
       L.l.intensity = L.base * k * (this.finaleKind ? (this._lightK ?? 1) : 1);
     }

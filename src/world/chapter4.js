@@ -113,9 +113,9 @@ export class Chapter4 {
     for (const era of ['past', 'future']) {
       this.mats[era] = {
         // Claude Duet (22.12): 2026 yüzey renkleri B3 / 2026 düzeyine çekildi (asıl karanlık nedeni buydu)
-        wall: stdMat(concreteTexture(era), { bumpScale: 0.8, color: era === 'past' ? 0xe2e6dc : 0xa4aca6 }),
+        wall: stdMat(concreteTexture(era), { bumpScale: 0.8, color: era === 'past' ? 0xe2e6dc : 0xd4d8d0 }),
         tile: stdMat(floorTileTexture(era), { roughness: era === 'past' ? 0.5 : 0.8 }),
-        ceil: stdMat(ceilingTexture(era), { color: era === 'past' ? 0xd0d4cc : 0x70766f }),
+        ceil: stdMat(ceilingTexture(era), { color: era === 'past' ? 0xd0d4cc : 0x8a8e88 }),
         metal: stdMat(rustedMetalTexture(era), { roughness: 0.5, metalness: 0.6 }),
         wood: stdMat(woodTexture(era), { roughness: 0.75 }),
         fabric: stdMat(fabricTexture(era), { roughness: 1 }),
@@ -192,7 +192,8 @@ export class Chapter4 {
     this.era = era;
     const M = this.mats[era];
     this.M = M;
-    this.flashSpill = era === 'past' ? 0.012 : 0.03; // fenerin yakın çevreye yansıyan ışığı (main.js fillLight)
+    this.flashSpill = era === 'past' ? 0.012 : 0.04;
+    this.exposure = era === 'past' ? 1 : 1.45; // 2026: koyu dokular için daha yüksek pozlama (main.js applyExposure)
     this._buildShell(M);
     this._buildCells(M);
     this._buildNurseStation(M);
@@ -526,7 +527,15 @@ export class Chapter4 {
       for (const c of CELLS) tube(c.x, c.zc, 0xc8d8c8, 1.2, 6, 'dead');
     } else {
       tube(0, 18, 0xaa2820, 1.4, 7, 'hard');
+      tube(0, 16.4, 0x6c8aa8, 1.6, 6, 'soft'); // giriş kapısının üstünde ölmek üzere olan soğuk bir lamba
       tube(0, 5, 0x557788, 0.8, 8, 'dead');
+      // koridor duvarlarında, iki yana dizili sönük acil lambaları: parmaklıkları ve kapıları seçtirir
+      for (const [x, z] of [[-1.75, 18.6], [1.75, 11], [-1.75, 8.5], [1.75, 3], [-1.75, -1], [1.75, -4]]) {
+        const l = new THREE.PointLight(0xff3a22, 1.5, 6, 1.7); l.position.set(x, 2.3, z); this.root.add(l);
+        const box = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.22), new THREE.MeshStandardMaterial({ color: 0x220806, emissive: 0xff2a14, emissiveIntensity: 1.5 }));
+        box.position.set(x + Math.sign(x) * 0.17, 2.35, z); this.root.add(box);
+        this.redLights.push({ light: l, base: 1.5, phase: Math.random() * 6 });
+      }
       tube(-5.5, -6, 0x88aa99, 1.0, 7, 'hard');
       for (const [x, z] of [[0, 14], [0, 0], [0, -7], [5.5, -6], [0, -13]]) {
         const l = new THREE.PointLight(0xff2218, 2.2, 8, 1.8); l.position.set(x, WALL_H - 0.3, z); this.root.add(l);

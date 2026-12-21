@@ -175,8 +175,10 @@ const stalker = new Stalker({
 
 // Oyuncu ayarları (Claude Duet, src/engine/settings.js): hassasiyet, parlaklık, ses, kalite, ışığa duyarlı mod
 const settings = new Settings();
+// Pozlama: oyuncunun parlaklık ayarı × bölümün kendi pozlaması (B4/B5 2026 dokuları çok koyu olduğu için daha yüksek)
+function applyExposure() { renderer.toneMappingExposure = 1.05 * settings.get('bright') * ((world && world.exposure) || 1); }
 settings.onChange((k, val, v) => {
-  renderer.toneMappingExposure = 1.05 * v.bright;
+  applyExposure();
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, v.quality === 'dusuk' ? 1 : 1.75));
   if (k === 'quality') renderer.setSize(window.innerWidth, window.innerHeight);
   audio.setVolume?.(v.volume);
@@ -387,6 +389,7 @@ function loadChapter(num) {
   world.build(G.era);
   world.applyState(G.state);
   world.createEcho();
+  applyExposure();
 
   const sp = world.spawnPoint();
   camera.position.set(sp.x, 1.66, sp.z);
@@ -520,6 +523,7 @@ function shiftTimeline() {
   world.build(G.era);
   world.applyState(G.state);
   world.createEcho();
+  applyExposure();
   // konum aynı kalır; duvar içine düşmemek için güvenli değilse spawn
   camera.position.set(pos.x, 1.66, pos.z);
   if (collides(camera.position.x, camera.position.z)) { const sp = world.spawnPoint(); camera.position.set(sp.x, 1.66, sp.z); }
