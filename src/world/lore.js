@@ -141,6 +141,75 @@ const LORE_CH2 = [
   },
 ];
 
+// Bölüm 3 — Kronobiyoloji Laboratuvarı: deney gecesinin kendisi (1986) ve donmuş izleri (2026)
+const LORE_CH3 = [
+  {
+    id: 'lore3Hall', x: -2.2, z: 9.5, y: 0.01, rot: 0.2,
+    past: {
+      lines: ['#DENEY 9', 'gözlem', 'protokolü', '', '03:00'],
+      title: 'DENEY 9 — GÖZLEM PROTOKOLÜ (14 MART 1986)',
+      text: 'Gözlem holünde görevli personel için:\n\n1. Camın öbür tarafındakilerle göz teması kurmayın. Denekler sizi göremez. Görüyormuş gibi davranırlarsa kayda geçirin.\n2. İnterkom yalnızca Dr. Aral\'ın izniyle açılır. Bir ses duyarsanız ve interkom kapalıysa, cevap vermeyin.\n3. Saat 03:00\'te rezonatör tam güce çıkar. 03:17\'den sonra laboratuvarda kimse kalmayacak.\n\nKenarına kurşunkalemle: "İnterkom kapalıydı. Biri yine de \'orada mısın\' dedi. Kerem."',
+    },
+    future: {
+      lines: ['#NOT', 'cam', '', 'iki taraf', ''],
+      title: 'CAMA YAPIŞTIRILMIŞ BİR KÂĞIT (2026)',
+      text: 'Gözlem camının iç yüzüne bantla yapıştırılmış, sararmış bir kâğıt:\n\n"Cam iki yönlü. 1986\'dakiler bizi göremiyor ama biz onları ara sıra görüyoruz: bir önlük, bir el, bir yüz. Hep 03:04 ile 03:17 arası.\n\nBir gece bir hemşire bana el salladı. Kırk yıl önceden.\n\nBen de salladım."\n\nİmza yok.',
+    },
+  },
+  {
+    id: 'lore3Sleep', x: -7, z: 5.4, y: 0.01, rot: -0.5,
+    past: {
+      lines: ['#UYKU', 'Denek 0', 'gün 11', '', 'x2'],
+      title: 'UYKU ODASI — DENEK 0 TAKİP FORMU',
+      text: 'Denek: 0 (Orhan B.)\nUykusuzluk: 11. gün\nZaman çarpanı: ×1 → ×2 (Dr. Aral\'ın onayıyla)\n\nGözlem: Denek çarpan ×2\'ye alındığında odadaki nesneler "yetişemiyor". Damlalar havada yavaşlıyor, şişeler düşmeden önce bir an asılı kalıyor. Denek bunu izlerken gülümsüyor.\n\nDenek\'in sözleri (kelimesi kelimesine): "Sizin için bir saniye. Benim için bir saat. Uyumama izin vermiyorsunuz, o yüzden zamanı uzatıyorum."\n\nNot: ×0,5\'te yerdeki cam kırıkları geri toplanıyor. Bunu kimse açıklayamadı.',
+    },
+    future: {
+      lines: ['#03:11', '', 'arkanı', 'dönme', ''],
+      title: 'DONMUŞ ODADA BİR NOT (2026)',
+      text: 'Kâğıt havada asılı bir damlanın hemen altında, yerde duruyor. Mürekkep kırk yıl önce kurumuş:\n\n"Köşedeki o. Ona bakarken kıpırdamıyor.\n\nArkamı döndüğümde bir adım atıyor. Sesini duyuyorum: taş üstünde sürtünen çıplak bir ayak.\n\nFenerini kapatma. Karanlıkta bakmak sayılmıyor.\n\nArkanı dönme. — K."',
+    },
+  },
+  {
+    id: 'lore3Sound', x: -7.5, z: -3.8, y: 0.01, rot: 0.7,
+    past: {
+      lines: ['#SES', '440 Hz', 'ton deneyi', '', 'uyarı'],
+      title: 'SES ODASI — TON DENEYİ KAYDI',
+      text: '440 Hz sürekli ton, yansımasız oda.\n\nDakika 2: Denek 0 başını sese çeviriyor.\nDakika 6: Denek koridordan, kapalı bir kapının arkasından odaya yürüyor. Kapı kilitliydi.\nDakika 25: Ton jeneratörünün sesi çatallaşıyor. Kayıt cihazına ikinci bir nefes giriyor. Odada denekten başka kimse yok.\n\nSONUÇ: Denek sese gelir. Ton uzun süre açık kalırsa "uçlar arasında" da gelir.\n\nDr. Aral\'ın notu: "Tonu 25 saniyeden fazla açık bırakmayın. Ciddiyim."',
+    },
+    future: {
+      lines: ['#YEM', '', 'ton', 'onu çeker', ''],
+      title: 'DUVARA TÜKENMEZLE YAZILMIŞ (2026)',
+      text: '"Kırk yıl önceki ton hâlâ duyuluyor. Biri 1986\'da jeneratörü açınca duvarların içinden ince bir ses geliyor.\n\nVe o, sese gidiyor. Her seferinde.\n\nBunu kullanabilirsin: öbür taraftaki tonu açsın, o buraya gelsin, sen başka yoldan geç.\n\nAma uzun açık kalmasın. Bir keresinde ses çatallaştı ve o artık burada değildi. Oradaydı. Onların yanında."',
+    },
+  },
+  {
+    id: 'lore3Light', x: 7, z: 1.8, y: 0.01, rot: -0.2,
+    past: {
+      lines: ['#IŞIK', 'halojen', 'morg eki', '', 'Kerem'],
+      title: 'IŞIK ODASI — KEREM\'İN NÖBET NOTU',
+      text: 'Hocam,\n\nIşık odasındaki halojen şalterini her açtığımda Denek 0 ışığa yürüyor. Güve gibi değil; daha çok… eve dönen biri gibi.\n\nMorg ekine geçen hafta iki ceset kondu. Uykusuzluk grubundan. İkisinin de gözleri açıktı. Kayıtlara "doğal sebepler" yazıldı.\n\nBen bu gece ışığı açık bırakacağım. Onu buradan uzak tutacağını sanmıyorum ama en azından görürüm.\n\n— Kerem',
+    },
+    future: {
+      lines: ['#KARANLIK', '', 'onun', 'evi', ''],
+      title: 'MORG ÇEKMECESİNE KAZINMIŞ (2026)',
+      text: 'Çelik bir morg çekmecesinin önüne, bir vidayla kazınmış harfler:\n\n"BURASI ONUN EVİ.\nIŞIK YANINCA GELİR.\nIŞIK YANINCA ZATEN BURADADIR."\n\nAltında, daha yeni ve daha titrek bir el: "Kerem burada değil. Hiç bulunamadı."',
+    },
+  },
+  {
+    id: 'lore3Res', x: 4, z: -12.5, y: 0.01, rot: 0.4,
+    past: {
+      lines: ['#REZONATÖR', 'sıra', '', 'iki uç', 'aynı anda'],
+      title: 'REZONATÖR — DR. ARAL\'IN EL KİTABI (SAYFA 9)',
+      text: 'Rezonatör iki ucu aynı frekansa kilitler: buradaki ve "öbür taraftaki". Öbür tarafın ne olduğunu hâlâ bilmiyoruz.\n\nKollar iki uçta AYNI SIRAYLA indirilmeli. Öbür uçta panel etiketleri ters görünür; bu bir arıza değil, aynalanma.\n\nSıra bozulursa kapı açılmaz ve çekirdek bir döngü daha atar. Döngüde saat 03:04\'e döner. Kimse hatırlamaz. Ben hatırlıyorum.\n\nBu, benim on dördüncü 03:17\'im.',
+    },
+    future: {
+      lines: ['#ÇETELE', '', 'IIII IIII', 'IIII', ''],
+      title: 'KONTROL MASASINDA BİR ÇETELE (2026)',
+      text: 'Masanın kenarına, tırnakla çizilmiş çentikler: on dört tane. Yanında küçük harflerle:\n\n"her 03:17\'de bir çizgi. Aral hep aynı yere oturup aynı cümleyi söylüyor: \'bu sefer olacak.\'\n\nKolları ters sırayla indirdik. Etiketlere güvenme. 1986\'dakine sor.\n\nKapı açılınca aşağıda bir merdiven var. Aşağıdan biri \'uyu\' diye fısıldıyor."',
+    },
+  },
+];
+
 // Bölüm 4 — Mühürlü Koğuşlar. Orhan'ın kendi sesi ilk kez duyuluyor; Aral'ın son kararı; finale kanca.
 const LORE_CH4 = [
   {
@@ -234,7 +303,7 @@ const LORE_CH5 = [
  */
 export function buildLore(world, chapter = 1) {
   const era = world.era;
-  const list = chapter === 5 ? LORE_CH5 : chapter === 4 ? LORE_CH4 : chapter === 2 ? LORE_CH2 : chapter === 1 ? LORE : [];
+  const list = chapter === 5 ? LORE_CH5 : chapter === 4 ? LORE_CH4 : chapter === 3 ? LORE_CH3 : chapter === 2 ? LORE_CH2 : chapter === 1 ? LORE : [];
   for (const L of list) {
     const d = L[era];
     if (!d) continue;

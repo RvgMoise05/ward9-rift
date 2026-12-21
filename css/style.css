@@ -150,6 +150,7 @@ kbd { display: inline-block; padding: 1px 6px; border: 1px solid #555; border-bo
 .pause-box { width: min(440px, 90vw); padding: 28px; text-align: center; background: rgba(8, 6, 6, 0.95); border: 1px solid #3a2e2c; box-shadow: 0 0 60px #000; display: flex; flex-direction: column; gap: 10px; align-items: center; }
 .ending small { letter-spacing: 0.4em; color: var(--blood-bright); font-size: 11px; }
 .ending p { color: #cfc7b8; line-height: 1.6; }
+#ending-text { white-space: pre-line; max-height: 52vh; overflow-y: auto; }
 #click-to-play { cursor: pointer; }
 #error-banner { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 60; background: #4a0a0c; color: #fff; padding: 10px 16px; border: 1px solid #a22; max-width: 90vw; font-size: 13px; }
 

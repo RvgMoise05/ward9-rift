@@ -14,6 +14,7 @@
 // ============================================================================
 import * as THREE from 'three';
 import { NODES_CH2 } from '../world/chapter2.js';
+import { NODES_CH3 } from '../world/chapter3.js';
 import { NODES_CH4 } from '../world/chapter4.js';
 import { NODES_CH5, anchorsStable } from '../world/chapter5.js';
 import { creatureSkinTexture, patientGownTexture } from './textures.js';
@@ -52,6 +53,24 @@ const CHAPTERS = {
     wakeMsg: 'Suyun içinde bir şey kımıldadı. Rafların arasından ıslak, ağır adımlar geliyor.',
     echoMsg: 'Rafların arasında uzun, eğri bir gölge... sanki diz boyu suda yürüyor. Kırk yıl sonrasında. Arkadaşını uyar!',
     leakStart: 'PD',
+  },
+  3: {
+    // Bölüm 3 — Kronobiyoloji Laboratuvarı: evi karanlık Işık Odası. 1986'nın ton jeneratörü ve halojeni onu çeker:
+    // ton açıkken her 8 sn'de bir Ses Odası'na, ışık açıkken Işık Odası'na yönelir (iki oyuncu bunu yem olarak kullanır).
+    nodes: NODES_CH3, edges: null, patrol: Object.keys(NODES_CH3).filter((k) => !['entry', 'chamber'].includes(k)), home: 'lightE', exitNodes: [],
+    wakeAfter: (s) => (s.ch3 && (s.ch3.sleepPassed || s.ch3.toneOn || s.ch3.lightOn || s.ch3.intercomCount) ? 12 : null), maxDormant: 110,
+    rageOn: (s) => !!(s.ch3 && s.ch3.resonatorDone), escaped: (s) => !!(s.ch3 && s.ch3.reachedChamber && s.ch3.reachedChamber.future),
+    gonePoint: [0, 5.5], rageSpawn: (pz) => (pz > -3 ? 'hallMid' : 'hallC'),
+    noise: (s) => {
+      const c = s.ch3; if (!c) return null;
+      const slot = Math.floor(Date.now() / 8000);
+      if (c.toneOn) return { key: 'tone' + slot, point: NODES_CH3.soundMid };
+      if (c.lightOn) return { key: 'light' + Math.floor(slot / 2), point: NODES_CH3.lightW };
+      return null;
+    },
+    wakeMsg: 'Işık Odası\'nın karanlığında bir şey cama yaslandı. Sonra soğuk zeminde çıplak ayak sesleri.',
+    echoMsg: 'Gözlem camının ardında uzun, eğri bir gölge: laboratuvarda dolaşıyor, kırk yıl sonrasında. Arkadaşını uyar!',
+    leakStart: 'soundMid',
   },
   4: {
     // Bölüm 4 — Mühürlü Koğuşlar: gizlilik bölümü. 2026'da koridorda avlanır; Hücre 0 enkaz yüzünden ona kapalı.

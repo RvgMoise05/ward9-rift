@@ -14,6 +14,9 @@ const SCENARIOS = [
   ['Kopma ve aynı kodla geri dönme (2026 kurar)', 'senaryolar/kopma-kurucu.mjs', 'senaryolar/kopma-misafir.mjs'],
   ['Bölüm 1 → Bölüm 2 geçişi ve Bölüm 2 zinciri (1986 kurar)', 'senaryolar/bolum2-kurucu.mjs', 'senaryolar/bolum2-misafir.mjs'],
   ['Nöbetçi Bölüm 2 davranışı (tek oyuncu, 2026)', 'senaryolar/nobetci-b2.mjs', null],
+  ['Bölüm 3 varlıkları: donmuş Orhan, ton ve ışık yemi (tek oyuncu, 2026)', 'senaryolar/nobetci-b3.mjs', null],
+  ['Bölüm 3 → 4 → 5 geçişleri ve Bölüm 4 zinciri (1986 kurar)', 'senaryolar/bolum34-kurucu.mjs', 'senaryolar/bolum34-misafir.mjs'],
+  ['Final iki oyuncu: çapalar, sızıntı, öfke ve konsol seçimi yarışı (1986 kurar)', 'senaryolar/final-kurucu.mjs', 'senaryolar/final-misafir.mjs'],
   ['Bölüm 4 dünyası ve bulmaca zinciri (tek oyuncu)', 'senaryolar/bolum4-dunya.mjs', null],
   ['Bölüm 5 (final) dünyası, çapalar ve üç son (tek oyuncu)', 'senaryolar/bolum5-dunya.mjs', null],
   ['Hikâye notları (tek oyuncu, iki zaman)', 'senaryolar/hikaye-notlari.mjs', null],
@@ -26,11 +29,13 @@ const runOne = (name, scen, shared) => new Promise((resolve) => {
   p.on('exit', () => { clearTimeout(timer); resolve(out); });
 });
 let fail = 0;
-for (const [title, a, b] of SCENARIOS) {
+// Yalnızca bazı senaryolar: SADECE="Bölüm 3" npm test
+const ONLY = process.env.SADECE || '';
+for (const [title, a, b] of SCENARIOS.filter(([t]) => !ONLY || t.includes(ONLY))) {
   const shared = fs.mkdtempSync(path.join(os.tmpdir(), 'ward9-'));
   console.log(`\n=== ${title} ===`);
   const [oa, ob] = await Promise.all([runOne(b ? 'KURUCU' : 'TEK', a, shared), b ? runOne('MİSAFİR', b, shared) : Promise.resolve('BİTTİ')]);
-  for (const line of (oa + ob).split('\n')) if (/ (OK|HATA): /.test(line)) { console.log(line); if (line.includes('HATA:')) fail++; }
+  for (const line of (oa + ob).split('\n')) if (/ (OK|HATA): |DEBUG/.test(line)) { console.log(line); if (line.includes('HATA:')) fail++; }
   if (!oa.includes('BİTTİ') || !ob.includes('BİTTİ')) { console.log('HATA: bir oyuncu senaryoyu bitiremedi'); fail++; }
 }
 console.log(fail ? `\n${fail} HATA` : '\nTÜM TESTLER GEÇTİ');

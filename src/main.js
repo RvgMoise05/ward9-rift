@@ -10,6 +10,9 @@ import { JumpscareDirector } from './engine/jumpscare.js';
 import { Chapter1, createGameState, SECURITY_CODE, leversCorrect } from './world/chapter1.js';
 import { Chapter2, createChapter2State, racksSolved } from './world/chapter2.js';
 import { Chapter3, createChapter3State, CH3_COUNTDOWN_SEC, allSealsPassed, orderMatches } from './world/chapter3.js';
+import { Chapter4, createChapter4State, TARGET_CELL, LOCK_COLORS, FREQS } from './world/chapter4.js';
+import { Chapter5, createChapter5State, anchorsStable, resolveChoice, ENDINGS } from './world/chapter5.js';
+import { FrozenWatcher } from './engine/frozen.js';
 import { Stalker } from './engine/creature.js';
 
 // ---------------------------------------------------------------------------
@@ -82,7 +85,18 @@ const audio = new HorrorAudio();
 const ch1World = new Chapter1(scene, audio);
 const ch2World = new Chapter2(scene, audio);
 const ch3World = new Chapter3(scene, audio);
-const worlds = { 1: ch1World, 2: ch2World, 3: ch3World };
+const ch4World = new Chapter4(scene, audio);
+const ch5World = new Chapter5(scene, audio);
+const worlds = { 1: ch1World, 2: ch2World, 3: ch3World, 4: ch4World, 5: ch5World };
+const LAST_CHAPTER = 5;
+// Bölüm başlıkları (Claude Duet: Bölüm 4–5 eklendi, tek tabloda toplandı)
+const CHAPTER_INFO = {
+  1: { num: 'BÖLÜM 1', name: 'KABUL & KARANTİNA KORİDORU', obj: 'BÖLÜM 1 · KAÇIŞ' },
+  2: { num: 'BÖLÜM 2', name: 'B2 ARŞİV & ZAMAN KASASI', obj: 'BÖLÜM 2 · B2 ARŞİV' },
+  3: { num: 'BÖLÜM 3', name: 'B3 KRONOBİYOLOJİ LABORATUVARI', obj: 'BÖLÜM 3 · B3 LABORATUVAR' },
+  4: { num: 'BÖLÜM 4', name: 'B4 MÜHÜRLÜ KOĞUŞLAR', obj: 'BÖLÜM 4 · MÜHÜRLÜ KOĞUŞLAR' },
+  5: { num: 'BÖLÜM 5', name: 'KIRIĞIN KALBİ', obj: 'BÖLÜM 5 · KIRIĞIN KALBİ' },
+};
 let world = ch1World;
 
 function createFullState() {
@@ -91,8 +105,12 @@ function createFullState() {
     chapter: 1,
     readyCh2: { past: false, future: false },
     readyCh3: { past: false, future: false },
+    readyCh4: { past: false, future: false },
+    readyCh5: { past: false, future: false },
     ch2: createChapter2State(),
     ch3: createChapter3State(),
+    ch4: createChapter4State(),
+    ch5: createChapter5State(),
   };
 }
 
@@ -143,12 +161,32 @@ const stalker = new Stalker({
     const sp = world.spawnPoint();
     camera.position.set(sp.x, 1.66, sp.z); G.yaw = sp.yaw; G.pitch = 0;
     G.battery = Math.max(G.battery, 35);
-    say(G.chapter === 2
-      ? 'Islak, uzun parmaklar… sonra karanlık. Asansör boşluğunun dibinde, nefes nefese uyanıyorsun.'
-      : 'Soğuk parmaklar… sonra karanlık. Kabul salonunun zemininde, nefes nefese uyanıyorsun.', 5.5);
+    const wakeUp = {
+      2: 'Islak, uzun parmaklar… sonra karanlık. Asansör boşluğunun dibinde, nefes nefese uyanıyorsun.',
+      3: 'Buz gibi parmaklar… sonra karanlık. Laboratuvar girişinin soğuk zemininde uyanıyorsun. Duvar saati hâlâ aynı saniyede.',
+      4: 'Kapitone bir duvara çarptın… sonra karanlık. Koğuşun girişinde, dezenfeksiyon kokusu içinde uyanıyorsun.',
+      5: 'Çekirdeğin ışığı gözlerini yaktı… sonra karanlık. Merdivenin dibinde, kulaklarında uğultuyla uyanıyorsun.',
+    };
+    say(wakeUp[G.chapter] || 'Soğuk parmaklar… sonra karanlık. Kabul salonunun zemininde, nefes nefese uyanıyorsun.', 5.5);
     if (G.mode === 'online') radioLog('sys', 'Telsize çığlığın gitti. Arkadaşın neler olduğunu duydu.');
   },
 });
+
+// Bölüm 3: 2026 Uyku Odası'ndaki donmuş Orhan — bakmayınca yaklaşır (Claude Duet, src/engine/frozen.js)
+const frozen = new FrozenWatcher({ camera, audio, jumpscare, say: (t, sec) => say(t, sec), collides: (x, z) => collides(x, z) });
+const SLEEP_ROOM = (p) => p.x < -4.6 && p.x > -12 && p.z > 4.5 && p.z < 14.5;
+function attachFrozen() {
+  frozen.attach(G.chapter === 3 && G.era === 'future' ? ch3World.orhanMesh : null, SLEEP_ROOM);
+}
+// Bölüm ortam sesi + o bölümün sürekli sesleri (ton jeneratörü, pervane). Zaman/bölüm değişince çağrılır.
+function refreshChapterAudio() {
+  const s = G.state;
+  audio.setChapterAmbience?.(G.chapter, G.era, {
+    drained: !!(s.ch2 && s.ch2.valveOpen),
+    fanOff: !!(s.ch4 && s.ch4.fanOff),
+  });
+  if (G.chapter === 3 && s.ch3 && s.ch3.toneOn) audio.toneHum?.(true, G.era);
+}
 
 // ---------------------------------------------------------------------------
 // Lobi akışı
@@ -182,6 +220,12 @@ document.querySelectorAll('#lobby [data-solo-ch2]').forEach((btn) => {
 });
 document.querySelectorAll('#lobby [data-solo-ch3]').forEach((btn) => {
   btn.addEventListener('click', () => { audio.init(); startGame('solo', btn.dataset.soloCh3, 3); });
+});
+document.querySelectorAll('#lobby [data-solo-ch4]').forEach((btn) => {
+  btn.addEventListener('click', () => { audio.init(); startGame('solo', btn.dataset.soloCh4, 4); });
+});
+document.querySelectorAll('#lobby [data-solo-ch5]').forEach((btn) => {
+  btn.addEventListener('click', () => { audio.init(); startGame('solo', btn.dataset.soloCh5, 5); });
 });
 $('join-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') doJoin(); });
 
@@ -305,6 +349,7 @@ function loadChapter(num) {
 
   for (const w of Object.values(worlds)) w.clear();
   world = worlds[ch];
+  world.state = G.state; // dünya inşa sırasında güncel ortak durumu görsün (rastgele bulmaca değerleri kurucudan)
   stalker.d.world = world;
 
   // Bölüm 3: 1986 (veya solo) 03:04 -> 03:17 13 dakikalık sayacı başlatır
@@ -322,26 +367,29 @@ function loadChapter(num) {
   camera.position.set(sp.x, 1.66, sp.z);
   G.yaw = sp.yaw; G.pitch = 0;
 
-  if (ui.objTitle) {
-    ui.objTitle.textContent = ch === 3 ? 'BÖLÜM 3 · B3 LABORATUVAR' : (ch === 2 ? 'BÖLÜM 2 · B2 ARŞİV' : 'BÖLÜM 1 · KAÇIŞ');
-  }
+  if (ui.objTitle) ui.objTitle.textContent = CHAPTER_INFO[ch].obj;
   updateEraBadge();
   updateObjectives();
   showChapterTitle();
 
   audio.startAmbience(G.era);
-  audio.setChapterAmbience?.(ch, G.era, { drained: !!(G.state.ch2 && G.state.ch2.valveOpen) });
+  refreshChapterAudio();
   jumpscare.reset();
-  if (ch === 1 || ch === 2) {
-    stalker.setChapter(ch);
-    stalker.reset(G.era);
-  } else {
-    // Bölüm 3: Claude Duet'in B3 varlık modu bağlanana kadar eski düğümler devre dışı
-    stalker.reset(null);
-  }
+  stalker.setChapter(ch);
+  stalker.reset(G.era);
+  attachFrozen();
+  toneLeakT = 0; toneLeakCd = 0;
 
   requestPointerLock();
-  if (ch === 3) {
+  if (ch === 5) {
+    say(G.era === 'past'
+      ? 'Çekirdek odası (1986). Rezonatör sütunu nabız gibi atıyor. Üç çapa, üç güç kolu… Aral\'ın son talimatı burada bir yerde olmalı.'
+      : 'Çekirdek odası (2026). Toz havada asılı, kırk yıldır aynı saniyede. Üç çapanın yuvaları boş.', 7);
+  } else if (ch === 4) {
+    say(G.era === 'past'
+      ? 'B4 Tecrit Koğuşu (1986). Floresanlar vızıldıyor, hücrelerin içinden boğuk vuruşlar geliyor. Hemşire istasyonu batıda.'
+      : 'B4 Tecrit Koğuşu (2026). Zifiri karanlık. Koridorun sonu çökmüş… ve bir yerde bir hücre kapısı titriyor.', 7);
+  } else if (ch === 3) {
     say(G.era === 'past'
       ? 'B3 Kronobiyoloji Laboratuvarı (1986). Saat 03:04… Kırığa tam 13 dakika var! Gözlem holünden 2026\'yı yönlendir.'
       : 'B3 Kronobiyoloji Laboratuvarı (2026). Saat 03:17\'de donmuş. Damlalar havada asılı… üç deney odasının mührünü açmalısın.', 7);
@@ -385,8 +433,9 @@ function startGame(mode, role, chapterNum = 1) {
 }
 
 function showChapterTitle() {
-  if (ui.chapterNum) ui.chapterNum.textContent = G.chapter === 3 ? 'BÖLÜM 3' : (G.chapter === 2 ? 'BÖLÜM 2' : 'BÖLÜM 1');
-  if (ui.chapterName) ui.chapterName.textContent = G.chapter === 3 ? 'B3 KRONOBİYOLOJİ LABORATUVARI' : (G.chapter === 2 ? 'B2 ARŞİV & ZAMAN KASASI' : 'KABUL & KARANTİNA KORİDORU');
+  const info = CHAPTER_INFO[G.chapter] || CHAPTER_INFO[1];
+  if (ui.chapterNum) ui.chapterNum.textContent = info.num;
+  if (ui.chapterName) ui.chapterName.textContent = info.name;
   ui.chapterTitle.classList.remove('hidden');
   ui.chapterTitle.style.animation = 'none';
   void ui.chapterTitle.offsetWidth;
@@ -416,9 +465,9 @@ function returnToLobby() {
   G.chapter = 1;
   G.state = createFullState();
   if (ui.ch3Clock) ui.ch3Clock.classList.add('hidden');
-  ch1World.clear();
-  ch2World.clear();
-  ch3World.clear();
+  for (const w of Object.values(worlds)) w.clear();
+  audio.toneHum?.(false);
+  frozen.attach(null);
   world = ch1World;
   stalker.d.world = world;
   stalker.setChapter(1);
@@ -440,6 +489,7 @@ function shiftTimeline() {
   if (G.mode !== 'solo' || !G.playing || G.modal) return;
   const pos = camera.position.clone();
   G.era = G.era === 'past' ? 'future' : 'past';
+  world.state = G.state;
   world.build(G.era);
   world.applyState(G.state);
   world.createEcho();
@@ -451,7 +501,8 @@ function shiftTimeline() {
   updateObjectives();
   audio.timeShift();
   audio.startAmbience(G.era);
-  audio.setChapterAmbience?.(G.chapter, G.era, { drained: !!(G.state.ch2 && G.state.ch2.valveOpen) });
+  refreshChapterAudio();
+  attachFrozen();
   ui.shiftFx.classList.remove('hidden');
   ui.shiftFx.style.animation = 'none'; void ui.shiftFx.offsetWidth; ui.shiftFx.style.animation = '';
   setTimeout(() => ui.shiftFx.classList.add('hidden'), 950);
@@ -479,29 +530,51 @@ function mergeDeep(a, b) {
   }
   return out;
 }
-function mergeStates(a, b) { return mergeDeep(mergeDeep(createFullState(), a), b); }
+// Birleştirme tabanı: rastgele sayılar (Bölüm 4 frekansı) Math.max ile kurucunun değerini ezmesin
+function createMergeBase() { const b = createFullState(); b.ch4.freqIndex = 0; return b; }
+function mergeStates(a, b) { return mergeDeep(mergeDeep(createMergeBase(), a), b); }
+function isPlainObj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
+// Yerel yama: eksik alanları varsayılanla doldurur, var olanları olduğu gibi yazar (geri alınabilir değerler için)
+function withDefaults(base, s) {
+  const out = { ...base, ...(s || {}) };
+  for (const k of Object.keys(base)) if (isPlainObj(base[k]) && isPlainObj(out[k])) out[k] = withDefaults(base[k], out[k]);
+  return out;
+}
+function orArr(a, b) {
+  const n = Math.max((a && a.length) || 0, (b && b.length) || 0);
+  const o = []; for (let i = 0; i < n; i++) o.push(!!(a && a[i]) || !!(b && b[i]));
+  return o;
+}
+// Bölüm 4–5 ağ yarışları (Claude Duet): tek tarafın yazdığı alanlar ve iki konsol seçimi
+function protectCh45(prev, incoming) {
+  const mine = G.era === 'past' ? 'past' : 'future', other = mine === 'past' ? 'future' : 'past';
+  const p4 = prev.ch4 || {}, i4 = (incoming && incoming.ch4) || {};
+  if (G.state.ch4) {
+    const c4 = { ...G.state.ch4 };
+    if (mine === 'past') { if (Array.isArray(p4.cellsOpen)) c4.cellsOpen = p4.cellsOpen; if (typeof p4.dialIndex === 'number') c4.dialIndex = p4.dialIndex; }
+    else { if (Array.isArray(i4.cellsOpen)) c4.cellsOpen = i4.cellsOpen; if (typeof i4.dialIndex === 'number') c4.dialIndex = i4.dialIndex; }
+    G.state.ch4 = c4;
+  }
+  const p5 = prev.ch5 || {}, i5 = (incoming && incoming.ch5) || {};
+  if (G.state.ch5) {
+    const c5 = { ...G.state.ch5 };
+    c5.anchorPower = orArr(p5.anchorPower, i5.anchorPower);
+    c5.rodTaken = orArr(p5.rodTaken, i5.rodTaken);
+    c5.anchorRod = orArr(p5.anchorRod, i5.anchorRod);
+    const ps = p5.splitCount || 0, is = i5.splitCount || 0;
+    const pc = p5.choice || {}, ic = i5.choice || {};
+    if (is > ps) c5.choice = { past: ic.past || '', future: ic.future || '' };          // öbür taraf "ayrıldınız" dedi: seçimler sıfırlandı
+    else if (is < ps) c5.choice = { past: pc.past || '', future: pc.future || '' };     // eski mesaj
+    else c5.choice = { [mine]: pc[mine] || '', [other]: ic[other] || pc[other] || '' };
+    c5.ending = p5.ending || i5.ending || '';
+    G.state.ch5 = c5;
+  }
+}
 
 function applyGameState(newState, fromNet = false) {
   const prev = G.state;
   const base = createFullState();
-  G.state = fromNet
-    ? mergeStates(prev, newState)
-    : {
-        ...base, ...newState,
-        escaped: { ...base.escaped, ...(newState.escaped || {}) },
-        readyCh2: { ...base.readyCh2, ...(newState.readyCh2 || {}) },
-        readyCh3: { ...base.readyCh3, ...(newState.readyCh3 || {}) },
-        ch2: {
-          ...base.ch2, ...(newState.ch2 || {}),
-          vaultSync: { ...base.ch2.vaultSync, ...((newState.ch2 && newState.ch2.vaultSync) || {}) },
-          reachedCore: { ...base.ch2.reachedCore, ...((newState.ch2 && newState.ch2.reachedCore) || {}) },
-        },
-        ch3: {
-          ...base.ch3, ...(newState.ch3 || {}),
-          resonatorInput: { ...base.ch3.resonatorInput, ...((newState.ch3 && newState.ch3.resonatorInput) || {}) },
-          reachedChamber: { ...base.ch3.reachedChamber, ...((newState.ch3 && newState.ch3.reachedChamber) || {}) },
-        },
-      };
+  G.state = fromNet ? mergeStates(prev, newState) : withDefaults(base, newState);
   // Ağ yarışlarına karşı (Claude Duet + Goji B3):
   // 1) Yalnızca 1986'nın yazdığı alanlar: 1986 kendi değerini korur, 2026 ise 1986'dan gelen kesin değeri alır
   //    (mergeDeep'teki || / Math.max yüzünden sleepFactor, toneOn, lightOn geri alınamaz olmasın).
@@ -527,6 +600,7 @@ function applyGameState(newState, fromNet = false) {
       resonatorInput: { ...(G.state.ch3.resonatorInput || {}), future: prev.ch3?.resonatorInput?.future || [] },
     };
   }
+  if (fromNet) protectCh45(prev, newState);
   // 2) İki taraf kolu aynı anda çekerse ikisi de "öbürü henüz çekmedi" sanabilir: birleşen durumdan türet.
   if (G.state.ch2 && G.state.ch2.vaultSync && G.state.ch2.vaultSync.past && G.state.ch2.vaultSync.future && !G.state.ch2.vaultSyncRevealed) {
     G.state.ch2 = { ...G.state.ch2, vaultSyncRevealed: true };
@@ -537,6 +611,15 @@ function applyGameState(newState, fromNet = false) {
     if (orderMatches(ri.past, o) && orderMatches(ri.future, o)) {
       G.state.ch3 = { ...G.state.ch3, resonatorDone: true };
     }
+  }
+  // Bölüm 4: iki zaman da kapak çarkını çevirdiyse kapak açıktır (aynı anda basma yarışı)
+  if (G.state.ch4 && G.state.ch4.hatchPress && G.state.ch4.hatchPress.past && G.state.ch4.hatchPress.future && !G.state.ch4.hatchOpen) {
+    G.state.ch4 = { ...G.state.ch4, hatchOpen: true };
+  }
+  // Bölüm 5: iki seçim de geldiyse sonucu birleşen durumdan hesapla (iki taraf da aynı sonucu bulur)
+  if (G.state.ch5 && !G.state.ch5.ending) {
+    const res = resolveChoice(G.state.ch5);
+    if (res) G.state.ch5 = { ...G.state.ch5, ...res };
   }
   world.cardHeldLocal = G.holdingCard;
   world.applyState(G.state);
@@ -584,15 +667,66 @@ function applyGameState(newState, fromNet = false) {
       audio.heavyDoor();
       say('Rezonatör zırhlı kapısı ağır ağır açılıyor… Çekirdek Ön Odası önünüzde!', 5.5);
     }
+    // Claude Duet: ton jeneratörü iki zamanda da duyulur (2026'da boğuk), interkom gecikmeli yankı yapar
+    if (!!pc3.toneOn !== !!c3.toneOn) audio.toneHum?.(!!c3.toneOn, G.era);
+    if ((c3.intercomCount || 0) > (pc3.intercomCount || 0)) audio.intercomEcho?.();
+    if (G.era === 'future' && !pc3.toneOn && c3.toneOn) say('Duvarların içinden ince, titreyen bir ton yükseldi… Laboratuvarda bir şey o sese döndü.', 4.5);
   }
-  if (G.playing && G.chapter === 1 && ((G.state.readyCh2 && G.state.readyCh2.past && G.state.readyCh2.future) || G.state.chapter === 2)) {
-    G.state.chapter = 2;
-    loadChapter(2);
-    return;
+  const pc4 = prev.ch4 || {};
+  const c4 = G.state.ch4 || {};
+  if (G.chapter === 4) {
+    if ((c4.wrongCells || 0) > (pc4.wrongCells || 0) && G.era === 'future') {
+      audio.distantScream(); world.blackout = 1.4; G.flickerT = 1.4; jumpscare.tension += 0.25;
+      say('Kırk yıl öncesinden bir çığlık… hemşire istasyonu tarafında bir şey kımıldadı.', 4.5);
+    }
+    if (G.era === 'future' && !(pc4.cellsOpen || [])[TARGET_CELL] && (c4.cellsOpen || [])[TARGET_CELL]) {
+      audio.heavyDoor(); say('Koridorda paslı bir kapı kendiliğinden aralandı: Hücre 4. Sanki kırk yıldır açıkmış gibi.', 4.5);
+    }
+    if (G.era === 'future' && !pc4.fanOff && c4.fanOff) {
+      audio.creak(0.5); say('Bakım odasından metal bir gıcırtı… pervanenin paslı kanatları bir anda yer değiştirdi.', 4.5);
+    }
+    if (G.era === 'past' && !pc4.fanOff && c4.fanOff) audio.fanRunning?.(false);
+    if (G.era === 'past' && !pc4.cell0Open && c4.cell0Open) {
+      audio.heavyDoor(); jumpscare.scripted('ch4Cell0', { kind: 'shadow', intensity: 0.8, ignoreGap: true });
+      say('Koridorun sonunda Hücre 0\'ın kapısı kendi kendine kaydı. İçeriden kimse çıkmadı… ama biri kolu çekti.', 5.5);
+    }
+    if (G.era === 'past' && !pc4.crawled && c4.crawled) audio.muffledKnock?.(0.4, 0.6);
+    if (!pc4.hatchOpen && c4.hatchOpen) {
+      audio.heavyDoor(); world.blackout = 1.8; G.flickerT = 1.8;
+      setTimeout(() => jumpscare.scripted('ch4Hatch', { kind: 'face', intensity: 0.9, ignoreGap: true }), 2200);
+      say('Kapak iki zamanda birden açıldı! Aşağıdan mavi bir ışık ve… bir nefes. Kapağın üstüne basıp inin.', 6);
+    }
   }
-  if (G.playing && G.chapter === 2 && ((G.state.readyCh3 && G.state.readyCh3.past && G.state.readyCh3.future) || G.state.chapter === 3)) {
-    G.state.chapter = 3;
-    loadChapter(3);
+  const pc5 = prev.ch5 || {};
+  const c5 = G.state.ch5 || {};
+  if (G.chapter === 5) {
+    const ns = anchorsStable(c5), ps = anchorsStable(pc5);
+    if (ns > ps) {
+      audio.heavyDoor(); world.blackout = 1.3; G.flickerT = 1.3; jumpscare.tension += 0.2;
+      const msg = { 1: 'Çapa kararlı (1/3). Çekirdeğin ışığı güçlendi… ve sütunun ardında biri doğruldu.', 2: 'Çapa kararlı (2/3). Çekirdek çığlık atar gibi uğulduyor. Orhan artık tamamen uyanık. KOŞ!', 3: 'Üç çapa kararlı! İki konsol yandı: DURDUR ve UYU, ORHAN. Telsizden konuşun, birlikte seçin.' };
+      say(msg[ns] || msg[3], 6);
+      // her kararlı çapa Orhan'ı biraz daha uyandırır: 1. ve 3. çapa onu 1986'ya da sızdırır
+      if ((ns === 1 || ns === 3) && G.era === 'past') setTimeout(() => { if (G.chapter === 5 && G.era === 'past') stalker.leak(ns === 3 ? 22 : 16); }, 2200);
+    }
+    if (fromNet && (c5.splitCount || 0) > (pc5.splitCount || 0) && !c5.ending) {
+      world.blackout = 2.5; G.flickerT = 2.5; audio.screech(0.8);
+      say('İki zaman iki farklı emir verdi. Çekirdek çatırdadı! Bir şansınız daha var — birlikte seçin.', 6);
+    }
+    const other = G.era === 'past' ? 'future' : 'past';
+    if (fromNet && !(pc5.choice || {})[other] && (c5.choice || {})[other] && !c5.ending) {
+      audio.radioStatic(0.6);
+      say('Telsizde cızırtı: kırk yıl öteden bir konsola basıldı. Hangisi? Sor.', 5);
+    }
+  }
+  // Bölüm geçişi: iki oyuncu da hazırsa ya da paylaşılan durum ileri bir bölümdeyse oraya geç
+  let targetCh = G.state.chapter || 1;
+  for (let n = 2; n <= LAST_CHAPTER; n++) {
+    const r = G.state['readyCh' + n];
+    if (r && r.past && r.future) targetCh = Math.max(targetCh, n);
+  }
+  if (G.playing && targetCh > G.chapter && worlds[targetCh]) {
+    G.state.chapter = targetCh;
+    loadChapter(targetCh);
     return;
   }
   updateObjectives();
@@ -655,6 +789,23 @@ const game = {
     applyGameState({ ...G.state, ch3: { ...(G.state.ch3 || createChapter3State()), ...obj } });
     syncState();
     updateInventory();
+  },
+  patchCh4(obj) {
+    applyGameState({ ...G.state, ch4: { ...(G.state.ch4 || createChapter4State()), ...obj } });
+    syncState();
+    updateInventory();
+  },
+  patchCh5(obj) {
+    applyGameState({ ...G.state, ch5: { ...(G.state.ch5 || createChapter5State()), ...obj } });
+    syncState();
+    updateInventory();
+  },
+  // Dünya oyuncuyu başka bir noktaya taşır (ör. Bölüm 4 havalandırma kanalı)
+  teleport(x, z, yaw, crouch = false) {
+    G.crouching = !!crouch;
+    camera.position.set(x, crouch ? 0.98 : 1.66, z);
+    if (typeof yaw === 'number') G.yaw = yaw;
+    G.pitch = 0;
   },
   openVaultKeypad() {
     openKeypad('ch2');
@@ -857,7 +1008,25 @@ function updateObjectives() {
   const s = G.state;
   const c2 = s.ch2 || createChapter2State();
   const c3 = s.ch3 || createChapter3State();
-  const items = G.chapter === 3 ? [
+  const c4 = s.ch4 || createChapter4State();
+  const c5 = s.ch5 || createChapter5State();
+  const stable = anchorsStable(c5);
+  const items = G.chapter === 5 ? [
+    { text: 'Odanın nişlerinden üç rezonans çubuğunu topla', who: 'future', done: c5.rodTaken.every(Boolean) },
+    { text: 'Üç çapanın güç kolunu kaldır', who: 'past', done: c5.anchorPower.every(Boolean) },
+    { text: 'Çubukları çapalara tak', who: 'future', done: c5.anchorRod.every(Boolean) },
+    { text: `Üç çapayı iki zamanda kararlı yap (${stable}/3) — her çapa Orhan'ı biraz daha uyandırır`, who: null, done: stable === 3 },
+    { text: 'Telsizden konuşun: DURDUR mu, UYU ORHAN mı? İkiniz de aynı konsolu seçin', who: null, done: !!c5.ending },
+  ] : G.chapter === 4 ? [
+    { text: 'Kilit panosunun çürümüş lejantından Hücre 4\'ün rengini oku, geçmişe söyle', who: 'future', done: c4.legendRead || c4.cellsOpen[TARGET_CELL] },
+    { text: 'Hemşire istasyonunda o renkteki şalteri çevir (yanlış şalter başka hücreyi açar!)', who: 'past', done: c4.cellsOpen[TARGET_CELL] },
+    { text: 'Hücre 4\'ün duvarına kazınmış frekansı oku', who: 'future', done: c4.freqRead },
+    { text: 'Bakım odasında havalandırma pervanesini durdur', who: 'past', done: c4.fanOff },
+    { text: 'Kanaldan sürünüp Hücre 0\'ın acil kilidini içeriden çek', who: 'future', done: c4.cell0Open },
+    { text: 'Hücre 0\'daki rezonans kadranını o frekansa getir ve kapak çarkını çevir', who: 'past', done: c4.hatchPress.past || c4.hatchOpen },
+    { text: 'Kapak çarkını 2026\'da da çevir', who: 'future', done: c4.hatchPress.future || c4.hatchOpen },
+    { text: 'İkiniz de kapaktan aşağı inin', who: null, done: c4.hatchOpen && c4.reachedHeart.past && c4.reachedHeart.future },
+  ] : G.chapter === 3 ? [
     { text: 'Uyku Odası zaman çarpanını ×2 yapıp 2026\'daki donmuş şişeyi düşür', who: 'past', done: c3.sleepFactor === 2 || c3.sleepPassed },
     { text: 'Uyku Odası\'ndan geçip zaman rölesini etkinleştir', who: 'future', done: c3.sleepPassed },
     { text: 'Ton jeneratörünü aç ve Ses Odası akustik mührünü kilitle', who: null, done: c3.soundPassed },
@@ -908,6 +1077,21 @@ function updateInventory() {
     if (G.era === 'past' && s.wedgeTaken && !s.door104Propped) txt = 'Kapı takozu';
     if (G.era === 'past' && G.holdingCard) txt = '🃏 Anahtar kart (1986)';
     if (G.era === 'future' && s.cardTaken && !s.blastOpen) txt = '🃏 Paslı anahtar kart';
+  } else if (G.chapter === 5) {
+    const c5 = s.ch5 || createChapter5State();
+    const parts = [];
+    const held = c5.rodTaken.filter(Boolean).length - c5.anchorRod.filter(Boolean).length;
+    if (G.era === 'future' && held > 0) parts.push('🔩 Rezonans çubuğu ×' + held);
+    parts.push('Çapalar ' + anchorsStable(c5) + '/3');
+    if (c5.splitCount) parts.push('Son şans');
+    txt = parts.join('  ·  ');
+  } else if (G.chapter === 4) {
+    const c4 = s.ch4 || createChapter4State();
+    const parts = [];
+    if (G.era === 'future' && c4.legendRead) parts.push('Hücre 4: ' + LOCK_COLORS[c4.lockColors[TARGET_CELL]].name);
+    if (G.era === 'future' && c4.freqRead) parts.push('Frekans: ' + FREQS[c4.freqIndex] + ' Hz');
+    if (c4.wrongCells) parts.push('Açılan yanlış hücre: ' + c4.wrongCells);
+    txt = parts.join('  ·  ');
   } else if (G.chapter === 3) {
     const c3 = s.ch3 || {};
     const parts = [];
@@ -959,12 +1143,39 @@ function checkEnding() {
     if (ui.endingSmall) ui.endingSmall.textContent = 'BÖLÜM 3 TAMAMLANDI';
     if (ui.endingTitle) ui.endingTitle.textContent = 'ZAMAN KIRIĞININ ÖNÜNDE';
     if (ui.endingText) ui.endingText.textContent = 'Rezonatör iki zamanı aynı frekansta kilitledi. Önünüzde, B4 Mühürlü Koğuşlar ve kırığın kalbi nabız gibi atıyor…';
-    if (ui.endingHint) ui.endingHint.textContent = 'Bölüm 4: Mühürlü Koğuşlar — yakında.';
-    if (ui.btnNextChapter) ui.btnNextChapter.classList.add('hidden');
+    if (ui.endingHint) ui.endingHint.textContent = 'Ön odanın dibindeki merdiven B4 tecrit koğuşuna iniyor.';
+    if (ui.btnNextChapter) { ui.btnNextChapter.classList.remove('hidden'); ui.btnNextChapter.textContent = 'Bölüm 4\'e İn (Mühürlü Koğuşlar)'; }
     setTimeout(() => {
       ui.ending.classList.remove('hidden');
       document.exitPointerLock?.();
     }, 2200);
+  } else if (G.chapter === 4 && s.ch4 && s.ch4.hatchOpen && s.ch4.reachedHeart.past && s.ch4.reachedHeart.future && !G.endingShown) {
+    G.endingShown = true;
+    if (ui.endingSmall) ui.endingSmall.textContent = 'BÖLÜM 4 TAMAMLANDI';
+    if (ui.endingTitle) ui.endingTitle.textContent = 'KAPAĞIN ALTINDA';
+    if (ui.endingText) ui.endingText.textContent = 'Hücre 0\'ın zeminindeki kapaktan iki zaman birlikte indi. Merdivenin dibinde mavi bir ışık nabız gibi atıyor: kırığın kalbi. Orhan\'ın on bir gündür uyumadığı yer.';
+    if (ui.endingHint) ui.endingHint.textContent = 'Son bölüm: Kırığın Kalbi.';
+    if (ui.btnNextChapter) { ui.btnNextChapter.classList.remove('hidden'); ui.btnNextChapter.textContent = 'Bölüm 5\'e İn (Kırığın Kalbi)'; }
+    setTimeout(() => {
+      ui.ending.classList.remove('hidden');
+      document.exitPointerLock?.();
+    }, 2400);
+  } else if (G.chapter === 5 && s.ch5 && s.ch5.ending && ENDINGS[s.ch5.ending] && !G.endingShown) {
+    G.endingShown = true;
+    const e = ENDINGS[s.ch5.ending];
+    world.blackout = 3; G.flickerT = 3;
+    audio.timeShift();
+    audio.toneHum?.(false);
+    if (s.ch5.ending === 'broken') setTimeout(() => jumpscare.trigger({ kind: 'face', intensity: 1, broadcast: false }), 900);
+    if (ui.endingSmall) ui.endingSmall.textContent = 'FİNAL';
+    if (ui.endingTitle) ui.endingTitle.textContent = e.title;
+    if (ui.endingText) ui.endingText.textContent = e.text;
+    if (ui.endingHint) ui.endingHint.textContent = 'Ward 9: Zaman Kırığı — oynadığınız için teşekkürler. Üç son var; başka bir seçimle yeniden deneyin.';
+    if (ui.btnNextChapter) ui.btnNextChapter.classList.add('hidden');
+    setTimeout(() => {
+      ui.ending.classList.remove('hidden');
+      document.exitPointerLock?.();
+    }, 3600);
   }
 }
 
@@ -1031,23 +1242,19 @@ $('btn-quit').addEventListener('click', returnToLobby);
 $('btn-ending-lobby').addEventListener('click', returnToLobby);
 if (ui.btnNextChapter) {
   ui.btnNextChapter.addEventListener('click', () => {
-    const nextCh = G.chapter === 1 ? 2 : 3;
+    const nextCh = Math.min(LAST_CHAPTER, G.chapter + 1);
+    if (nextCh === G.chapter) return;
     if (G.mode === 'solo') {
       G.state.chapter = nextCh;
       loadChapter(nextCh);
-    } else if (nextCh === 2) {
-      const nextReady = { ...(G.state.readyCh2 || { past: false, future: false }), [G.era]: true };
-      const both = nextReady.past && nextReady.future;
-      ui.btnNextChapter.textContent = both ? 'B2\'ye iniliyor…' : 'Arkadaşın bekleniyor…';
-      applyGameState({ ...G.state, readyCh2: nextReady, chapter: both ? 2 : 1 });
-      syncState();
-    } else {
-      const nextReady = { ...(G.state.readyCh3 || { past: false, future: false }), [G.era]: true };
-      const both = nextReady.past && nextReady.future;
-      ui.btnNextChapter.textContent = both ? 'B3\'e iniliyor…' : 'Arkadaşın bekleniyor…';
-      applyGameState({ ...G.state, readyCh3: nextReady, chapter: both ? 3 : 2 });
-      syncState();
+      return;
     }
+    const key = 'readyCh' + nextCh;
+    const nextReady = { ...(G.state[key] || { past: false, future: false }), [G.era]: true };
+    const both = nextReady.past && nextReady.future;
+    ui.btnNextChapter.textContent = both ? 'İniliyor…' : 'Arkadaşın bekleniyor…';
+    applyGameState({ ...G.state, [key]: nextReady, chapter: both ? nextCh : G.chapter });
+    syncState();
   });
 }
 $('btn-dc-lobby').addEventListener('click', returnToLobby);
@@ -1169,6 +1376,36 @@ function updatePrompt() {
 function checkZones() {
   const p = camera.position;
   const s = G.state;
+  if (G.chapter === 5) {
+    const c5 = s.ch5 || {};
+    if (p.z < 10 && p.z > 6) jumpscare.scripted('ch5Enter', { kind: 'flicker', intensity: 0.55 });
+    if (Math.hypot(p.x, p.z) < 3.2 && !c5.ending) {
+      if (jumpscare.scripted('ch5Core', { kind: G.era === 'future' ? 'shadow' : 'flicker', intensity: 0.75 })) {
+        say(G.era === 'future' ? 'Sütunun içinde, mavi ışığın ortasında bir yüz… gözleri kapalı değil.' : 'Rezonatör sütunu ellerini çekiyor gibi. İçinde iki gölge: biri sen, biri… kırk yıl sonrasından biri.', 5);
+      }
+    }
+    return;
+  }
+  if (G.chapter === 4) {
+    const c4 = s.ch4 || {};
+    if (p.z < 16 && p.z > 9 && Math.abs(p.x) < 2.6) {
+      if (jumpscare.scripted('ch4Corridor', { kind: G.era === 'future' ? 'shadow' : 'flicker', intensity: 0.6 })) {
+        say(G.era === 'future' ? 'Hücrelerin gözetleme camları karanlık. Biri… içeriden sana bakıyor mu?' : 'Hücrelerin içinden fısıltılar. Biri senin adını biliyor.', 4.5);
+      }
+    }
+    if (p.x < -6 && p.z < -4 && p.z > -10) jumpscare.scripted('ch4Nurse', { kind: 'flicker', intensity: 0.5 });
+    if (c4.hatchOpen && Math.hypot(p.x, p.z + 13.6) < 1.2) {
+      const key = G.era;
+      if (!c4.reachedHeart[key]) {
+        const nextH = { ...c4.reachedHeart, [key]: true };
+        game.patchCh4({ reachedHeart: nextH });
+        const other = key === 'past' ? 'future' : 'past';
+        if (G.mode === 'solo' && !nextH[other]) say('Kapağın üstündesin. Şimdi T ile diğer zamana geçip onu da getir.', 6);
+        else if (!nextH[other]) say('Kapağın üstündesin, merdiven aşağı iniyor. Arkadaşının da kendi zamanında gelmesi gerek.', 5);
+      }
+    }
+    return;
+  }
   if (G.chapter === 3) {
     const c3 = s.ch3 || {};
     if (p.z < 14.5 && p.z > 8.0 && Math.abs(p.x) < 4.4) {
@@ -1252,6 +1489,8 @@ function checkZones() {
 
 function dangerLevel() {
   const p = camera.position;
+  if (G.chapter === 5) return 0.7;
+  if (G.chapter >= 2) return 0.5;
   if (p.z < -1.5) return 0.8;
   if (p.z < 9) return 0.5;
   return 0.2;
@@ -1279,6 +1518,20 @@ function updateEcho(dt) {
 // ---------------------------------------------------------------------------
 const clock = new THREE.Clock();
 let elapsed = 0;
+
+// Bölüm 3 (Claude Duet): ton jeneratörü 25 sn'den uzun açık kalırsa Nöbetçi sese tutunup 1986'ya sızar
+let toneLeakT = 0, toneLeakCd = 0;
+function updateToneLeak(dt, active) {
+  if (G.era !== 'past' || !active || G.endingShown) return;
+  if (toneLeakCd > 0) toneLeakCd -= dt;
+  if (G.state.ch3 && G.state.ch3.toneOn) toneLeakT += dt; else toneLeakT = 0;
+  if (toneLeakT > 25 && toneLeakCd <= 0) {
+    toneLeakT = 0; toneLeakCd = 60;
+    stalker.leak(15);
+    audio.screech(0.5);
+    say('Ton çatallaştı… Ses Odası\'nın camında uzun bir gölge belirdi. Burada. 1986\'da! Tonu kapat ve saklan!', 6);
+  }
+}
 
 let ch3BeatTimer = 0;
 function updateCh3Clock(dt) {
@@ -1313,6 +1566,7 @@ function updateCh3Clock(dt) {
   if (urgent && !c3.alarm0313Fired && (G.era === 'past' || G.mode === 'solo')) {
     game.patchCh3({ alarm0313Fired: true });
     audio.screech(0.55);
+    audio.labAlarm?.(6);
     jumpscare.scripted('ch3Alarm0313_' + (c3.loopCount || 0), { kind: 'flicker', intensity: 0.9, ignoreGap: true });
     say('ANONS (Dr. Aral): Saat 03:13! Rezonatör kararsız! Herkes B3\'ü derhal boşaltsın!', 6.5);
   }
@@ -1379,12 +1633,14 @@ function animate() {
 
     // jumpscare yönetmeni
     const shake = jumpscare.update(dt, { danger: dangerLevel(), moving });
-    if (G.chapter === 1 || G.chapter === 2) {
-      stalker.update(dt, {
-        active: active && !G.endingShown, era: G.era, mode: G.mode, state: G.state,
-        pos: camera.position, running, moving, flashOn: G.flashOn && G.battery > 0,
-        crouching: !!G.crouching, inWater: typeof world.inWater === 'function' && world.inWater(camera.position),
-      });
+    stalker.update(dt, {
+      active: active && !G.endingShown, era: G.era, mode: G.mode, state: G.state,
+      pos: camera.position, running, moving, flashOn: G.flashOn && G.battery > 0,
+      crouching: !!G.crouching, inWater: typeof world.inWater === 'function' && world.inWater(camera.position),
+    });
+    if (G.chapter === 3) {
+      frozen.update(dt, { active: active && !G.endingShown, era: G.era, flashOn: G.flashOn && G.battery > 0 });
+      updateToneLeak(dt, active);
     }
     if (G.chapter === 3 && active && !G.endingShown) updateCh3Clock(dt);
 
@@ -1440,7 +1696,9 @@ animate();
 
 // Hata ayıklama / test kancası (geliştirme için)
 window.WARD9 = {
-  G, scene, camera, jumpscare, audio, stalker, SECURITY_CODE,
+  G, scene, camera, jumpscare, audio, stalker, frozen, game, SECURITY_CODE,
   get world() { return world; },
+  get toneLeakT() { return toneLeakT; },
+  set toneLeakT(v) { toneLeakT = v; },
   loadChapter,
 };

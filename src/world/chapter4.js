@@ -299,23 +299,25 @@ export class Chapter4 {
     for (let k = 0; k < 6; k++) {
       const z = -7.25 + k * 0.5;
       const col = LOCK_COLORS[k];
-      const cellIdx = cs.indexOf(k); // bu renk hangi hücrenin
+      // bu renk hangi hücrenin: her seferinde güncel durumdan (kurucunun karışımı inşadan sonra gelebilir)
+      const cellOf = (s) => (((s && s.ch4 && s.ch4.lockColors) || cs)).indexOf(k);
       const pv = new THREE.Group(); pv.position.set(-8.74, 1.45, z);
       const arm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 0.06), new THREE.MeshStandardMaterial({ color: past ? col.hex : 0x3a2a1c, roughness: past ? 0.4 : 0.95 }));
       arm.position.y = 0.1; pv.add(arm);
       this.root.add(pv);
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x000000 }));
       lamp.position.set(-8.74, 1.85, z); this.root.add(lamp);
-      this.lockSwitches[k] = { pv, lamp, cellIdx };
+      this.lockSwitches[k] = { pv, lamp, k };
       this.interactables.push({
         id: 'lock' + k, pos: new THREE.Vector3(-8.6, 1.45, z), radius: 1.0,
         label: (s) => {
           if (this.era === 'future') return '[E] Kilit panosu — çürümüş lejant';
-          const open = s.ch4.cellsOpen[cellIdx];
+          const open = s.ch4.cellsOpen[cellOf(s)];
           return `[E] ${col.name} şalter (${open ? 'AÇIK' : 'kapalı'})`;
         },
         action: (s, game) => {
           if (this.era === 'future') { this._readLegend(s, game); return; }
+          const cellIdx = cellOf(s);
           const next = [...s.ch4.cellsOpen];
           next[cellIdx] = !next[cellIdx];
           const patch = { cellsOpen: next };
@@ -565,7 +567,7 @@ export class Chapter4 {
     // şalter lambaları
     for (const sw of this.lockSwitches) {
       if (!sw) continue;
-      const on = !!c.cellsOpen[sw.cellIdx];
+      const on = !!c.cellsOpen[(c.lockColors || []).indexOf(sw.k)];
       sw.pv.rotation.x = past ? (on ? -0.7 : 0.7) : 0.7;
       sw.lamp.material.emissive.setHex(past && on ? 0x33ff55 : 0x000000);
       sw.lamp.material.emissiveIntensity = past && on ? 1.4 : 0;

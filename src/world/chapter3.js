@@ -6,6 +6,7 @@
 // Gözlem holünden 3 deney odası (Uyku, Ses, Işık) -> Rezonatör -> Çekirdek Ön Odası.
 // ============================================================================
 import * as THREE from 'three';
+import { buildLore } from './lore.js';
 import {
   concreteTexture, floorTileTexture, ceilingTexture, rustedMetalTexture,
   woodTexture, signTexture, bloodDecalTexture,
@@ -345,6 +346,7 @@ export class Chapter3 {
       minZ: cz - (horiz ? 0.12 : width / 2),
       maxZ: cz + (horiz ? 0.12 : width / 2),
       disabled: false,
+      doorId: id, // Nöbetçi kapalı kapılardan geçebilir (creature.js _blocked), zırhlı rezonatör kapısından geçemez
     };
     this.colliders.push(collider);
 
@@ -561,6 +563,7 @@ export class Chapter3 {
 
     // Havada asılı toz / donmuş zaman parçacıkları
     this._buildDustParticles(past);
+    buildLore(this, 3); // Bölüm 3 hikâye notları (Claude Duet, src/world/lore.js)
 
     // Durumu uygula
     this.applyState(this.state);
