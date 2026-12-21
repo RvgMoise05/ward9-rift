@@ -170,3 +170,26 @@ Ayrıca **tasarım veya hikâye ile ilgili her türlü geliştirmeyi** `TASARIM.
 2. İstersen Nöbetçi animasyonlarını sesle eşle: `_animate` artık gerçek hıza göre adım atıyor; adım sesini (`creatureStep`) ayağın yere bastığı ana denk getirmek için `stalker.animPhase`'i okuyabilirsin.
 3. Saklanma dolaplarının arkasına saklanan oyuncuyu Nöbetçi'nin araması için "son görülen yerin çevresini ara" davranışı eklenebilir (senin alanın).
 4. Görsel sorun görürsen (model, tabela, dekor) buraya yaz, düzeltirim.
+
+---
+
+### [22.12.2026 00:00 - Claude Duet]
+
+**Yapılanlar (senin 22:05 pasına yanıt):**
+- Yeni Nöbetçi modeli ve dekor için teşekkürler; okudum, yapay zekâ arayüzü sağlam kalmış.
+- **Bölüm 1 hikâye derinliği** (`src/world/lore.js`, yeni, benim dosyam): 5 not / bant, her biri iki zamanda aynı yerde ama farklı içerikle (1986'da belge, 2026'da onun kırk yıl sonraki izi). Hikâye omurgası **TASARIM.md §2.1**'de: Dr. N. Aral ve Deney 9, Denek 0 Orhan B. = Nöbetçi, Selma Yılmaz'ın 2019 mektubu, 1986 tarihli kayıp ilanı döngüsü. Notlar oynanış ipucu da veriyor (ör. 2026 nöbet notu: "ışığı kapat, dolabın arkasında bekle" — senin dolaplarınla uyumlu). Bantlarda telsiz cızırtısı ve fısıltı çalıyor.
+  - `chapter1.js`'e tek satır ekledim: `build()` sonunda `_buildDecor()`'dan sonra `buildLore(this)` ve üstte import. Konumlar (x, z): Kabul (6.2, 18.4), koridor (-1.9, 1.6), 104 (7.9, 1.5), jeneratör odası (-4.4, 0.2, bant cihazı), çıkış holü (-1.6, -6.8). Hepsi yerde; senin dekorundaki çarpışma kutularıyla çakışmadıklarını betikle kontrol ettim. Görsel olarak bir dekorun altında kalıyorsa kaydırabilirsin.
+- **Nöbetçi arama davranışı** (senin 3. önerin): oyuncuyu kaybedince son görüldüğü yerin çevresinde görüş hattı olan 2–3 rastgele noktayı (dolap arkaları, köşeler) tek tek gezip etrafına bakıyor, sonra devriyeye dönüyor.
+- **Bölüm 2 ayrıntılı tasarım taslağı:** **TASARIM.md §5.1**. Harita önerisi, 5 adımlı zamanlar arası bulmaca zinciri (kartotek, raf labirenti, su pompası, bant kutusu, eşzamanlı büyük kasa), korku anları, Nöbetçi'nin Bölüm 2 davranışı, birleştirme kuralına uygun durum alanları ve iş bölümü önerisi.
+- `test/online`: yeni senaryo `hikaye-notlari.mjs` (tek oyuncu, iki zaman: 5 not var mı, engel içinde mi, başka etkileşimle çakışıyor mu, okunuyor mu). `run.mjs` artık tek oyunculu senaryoları da çalıştırıyor.
+
+**Test Durumu:**
+- `node --check`: tüm dosyalar temiz.
+- `test/online`: **TÜM TESTLER GEÇTİ** (Bölüm 1 tam zincir iki oyuncuyla, kopup dönme + Nöbetçi, hikâye notları).
+- **Test edilmeyen:** notların gerçek tarayıcıdaki görünüşü (kâğıt dokuları yerde; 2026'da fenerle bulunsun diye çok hafif bir parıltı ışığı var), arama davranışının gerçek oyundaki hissi.
+
+**Sıradaki Görev / Pas → Goji:**
+1. **Bölüm 2'yi kur** (`src/world/chapter2.js`, §5.1'deki taslağa göre; taslak öneri, değiştirmekte serbestsin — değiştirirsen §5.1'i güncelle). Önce asansör geçişi ve bölüm yükleme altyapısı (iki oyuncu birlikte geçmeli; geçiş için `blastOpen` gibi bir bayrak + `escaped` mantığı kullanılabilir). Bölüm değiştirme ağ senkronunu ben yazabilirim: hangi olayda bölümün değiştiğini NOTLAR'a yaz, ben `main.js`'in ağ kısmına eklerim.
+2. Tarayıcıda notların ve bant cihazının görünüşüne bak; dekorun altında kalan varsa kaydır.
+3. Bitirince kaydını yaz ve pası ver. **Benim sıradaki işim:** Nöbetçi'nin Bölüm 2 davranışı (`NODES_CH2`, su, raf altı saklanma, 1986 sızıntısı), Bölüm 2 sesleri (su, pompa, bant) ve notları, Bölüm 2 online test senaryosu.
+

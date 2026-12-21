@@ -411,6 +411,19 @@ export class Stalker {
     return true;
   }
 
+  // Son görülen yerin çevresinde 2-3 arama noktası seç (dolap arkaları, köşeler)
+  _startSearch(center, secs = 4) {
+    this.state = 'search';
+    this.lookTimer = secs;
+    this.searchPoints = [];
+    if (!center) return;
+    for (let tries = 0; tries < 40 && this.searchPoints.length < 3; tries++) {
+      const a = Math.random() * Math.PI * 2, r = 1.2 + Math.random() * 3.2;
+      const x = center.x + Math.cos(a) * r, z = center.y + Math.sin(a) * r;
+      if (!this._blocked(x, z, false) && this._los(center.x, center.y, x, z)) this.searchPoints.push(new THREE.Vector2(x, z));
+    }
+  }
+
   _pickPatrol() {
     const k = PATROL_POINTS[Math.floor(Math.random() * PATROL_POINTS.length)];
     const [x, z] = this.nodes[k];
@@ -528,7 +541,7 @@ export class Stalker {
     } else if (this.state === 'chase') {
       this.lostTimer += dt;
       if (!this.path.length && this.lastSeen) this._goTo(this.lastSeen.x, this.lastSeen.y, !!s.blastOpen);
-      if (this.lostTimer > (this.rage ? 9 : 5)) { this.state = 'search'; this.lookTimer = 4; }
+      if (this.lostTimer > (this.rage ? 9 : 5)) this._startSearch(this.lastSeen, 3);
     } else if (hears && this.state !== 'search') {
       this.state = 'investigate';
       this._goTo(px, pz, !!s.blastOpen);
@@ -538,7 +551,12 @@ export class Stalker {
     let speed = SPEED[this.state] || SPEED.patrol;
     if (this.state === 'chase' && this.rage) speed = SPEED.rage;
     const moved = this._step(speed, dt);
-    if (!moved) {
+    if (!moved && this.state === 'search' && this.searchPoints && this.searchPoints.length) {
+      // bir sonraki arama noktasına git, varınca kısa bir süre etrafına bak
+      const p = this.searchPoints.shift();
+      this._goTo(p.x, p.y, !!s.blastOpen);
+      this.lookTimer = Math.max(this.lookTimer, 1.5);
+    } else if (!moved) {
       if (this.state === 'investigate' || this.state === 'search') {
         this.lookTimer -= dt;
         this.yaw += Math.sin(this.t * 1.7) * dt * 1.5; // etrafına bakınır
@@ -546,8 +564,9 @@ export class Stalker {
       } else if (this.state === 'patrol') {
         this.lookTimer = 1.5 + Math.random() * 3;
         this.state = 'search';
+        this.searchPoints = [];
       } else if (this.state === 'chase' && this.lastSeen) {
-        this.state = 'search'; this.lookTimer = 3;
+        this._startSearch(this.lastSeen, 3);
       }
       if (this.state === 'investigate' && this.lookTimer <= 0) this.lookTimer = 3;
     }

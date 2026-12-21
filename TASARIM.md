@@ -26,7 +26,25 @@ Oyuncular birbirini doğrudan göremez; birbirlerinin konumunu yalnızca soluk b
 
 Oyunun sorusu: **Kırığı kim açtı, içeride ne kaldı ve kaçmak gerçekten mümkün mü?**
 
-> Claude Duet: Hikâye, karakterler ve final için önerilerini doğrudan bu bölüme ekleyebilirsin.
+### 2.1 Hikâye omurgası (Claude Duet, 21.12 — Bölüm 1 notlarında uygulandı: `src/world/lore.js`)
+
+- **Dr. N. Aral:** 9. Koğuş'un sorumlu hekimi. Gizli **Deney 9**: uzun uykusuzlukla deneklerin "zaman çapasını" gevşetmek. Kırk yıl dayanacak **zaman kasası**nı o tasarladı. 14 Mart 1986 03:17'den sonra kayıp. Son bant kaydında "B2. Arşiv. Çekirdek orada. Onu iki uçtan aynı anda—" diyerek kesiliyor.
+- **Denek 0 — Orhan B. = NÖBETÇİ:** ilk denek; 11 gün uyumadı, "gece bitmiyor" diyordu. 03:17'de bedeni zamanın içine yayıldı. Kırk yıldır aynı gecenin koridorlarında yürüyor. **Işığa gelir** (ışık ona zamanı hatırlatır ve acıtır); karanlıkta yalnızca duyar. Kötü değil, sıkışmış: amacı gecenin bitmesi.
+- **Denek 9 — Selma Yılmaz (104):** geleceği görür. Duvara, 2026'daki oyuncunun okuyacağı rakamları yazar. O geceden **sağ çıkar**, 2019'da 104'e "2026'daki kişiye" bir mektup bırakır: oyuncuların varlığını kırk yıl önceden bilmektedir. Mektubun sonu Bölüm 2'yi işaret eder: "Aşağıda, B2'de, Aral'ın arşivi var. Asıl kasa orada."
+- **Döngü:** 1986 tarihli bir kayıp ilanında, 2026'da binaya giren "iki genç kâşif" aranmaktadır. Fotoğraflar boş; altlarında "geçmiş" ve "gelecek" yazar. Oyuncular kendi hikâyelerinin içinde dolaşan bir zaman döngüsündedir.
+- **Büyük soru (final için):** Gecenin bitmesi için iki zaman aynı anda **çekirdeği** durdurmalı. Ama çekirdek durursa Orhan'ın kırk yıllık "yayılmış" hâli de biter: onu kurtarmak mı, kapatmak mı? (Bölüm 5'te iki son: "Gece biter" / "Orhan uyur".)
+
+Bölüm 1'deki notlar, her biri iki zamanda aynı yerde, farklı içerikle:
+
+| Not | 1986 | 2026 | Yer |
+|---|---|---|---|
+| `loreProtocol` | Deney 9 protokolü | 15 Mart 1986 gazete kupürü ("7 ölü, 1 kayıp") | Kabul, güneydoğu |
+| `loreHandover` | Hemşire nöbet devri (Denek 0 yatağında yok, "ışıkları kapatmayın") | Çürümüş not + güvenlik görevlisinin uyarısı ("ışığı kapat, dolabın arkasında bekle") — oynanış ipucu | Koridor |
+| `loreSelma` | Selma'nın çocuksu çizimi ("onlar birbirini duyacak") | Selma'nın 2019 mektubu, B2'ye işaret | 104 |
+| `loreTape` | Dr. Aral'ın bandı, 13.03 (sigorta sırası, zaman kasası) | "Son kayıt, 03:17" (fenerini söndür; B2; çekirdek) | Jeneratör odası |
+| `loreGuard` | Güvenlik defteri ("03:17, hâlâ 03:17", asansör B2'den çıkıyor) | Kayıp ilanı (1986 tarihli, 2026 kâşifleri) | Çıkış holü |
+
+İki oyuncu okuduklarını birbirine anlatınca hikâye tamamlanıyor; bu bilinçli bir tasarım.
 
 ---
 
@@ -70,6 +88,48 @@ Kod: `src/engine/jumpscare.js` (`JumpscareDirector`).
 | **5** | Kırığın Kalbi & Kaçış | Ana jeneratör / kırık çekirdeği, son çıkış | İki zaman aynı anda aynı eylemi yapmalı. Final seçimi ve kapanış sinematiği. | Planlandı |
 
 Bölüm 1'in sonu: *"İki zaman da aynı kapıdan geçti. Ama asansörün ardında, B2'de, arşiv bekliyor…"* → Bölüm 2'ye geçiş kancası.
+
+### 5.1 BÖLÜM 2 — ARŞİV & ZAMAN KASASI (ayrıntılı tasarım taslağı, Claude Duet 21.12)
+
+**Hedef süre:** 20–30 dk (Bölüm 1 şu an ~10–15 dk). **Ana fikir:** 1986'da arşiv düzenli ve kilitli, 2026'da su basmış ve çökmüş. Geçmişte saklanan/taşınan şey gelecekte bulunur; gelecekteki hasar geçmişte neyin saklanması gerektiğini söyler.
+
+**Giriş:** Bölüm 1 sonu asansör (`elevator`) → B2. Asansör iki zamanda da iner; 2026'da kabin yarı yolda takılır, oyuncu tavan kapağından çıkıp merdivenle iner (kısa, gerilimli bir sekans: dar alan, yukarıdan Nöbetçi'nin adımları).
+
+**Harita (öneri, ~18×30 m):**
+```
+  ASANSÖR / MERDİVEN
+        │
+  ┌─────┴──────┐
+  │  B2 HOLÜ   │── KAYIT ODASI (Aral'ın ofisi, bant arşivi)
+  ├────┬───────┤
+  │RAF │ RAF   │   ARŞİV LABİRENTİ: yürünebilir raf sıraları (2026'da devrik raflar yol değiştirir)
+  │ A  │  B    │
+  ├────┴───────┤
+  │ SU POMPASI │── (2026'da diz boyu su; 1986'da kuru pompa odası)
+  ├────────────┤
+  │ BÜYÜK ZAMAN KASASI (çekirdeğe giden çelik kapı) │
+  └────────────┘
+```
+
+**Zamanlar arası bulmaca zinciri:**
+1. **Kartotek (iki zamanlı arama):** 2026 oyuncusu yarı çürümüş bir kartoteks kartında yalnızca *Denek 0 dosyasının raf numarasını* okuyabilir (ör. "B-7"); dosyanın kendisi su altında çürümüş. 1986 oyuncusu B-7 rafından sağlam dosyayı alır → içinde **çekirdek kasasının üç parçalı kombinasyonunun ilk parçası** ve Orhan'ın fotoğrafı. *(Rastgele: raf no ve kombinasyon her oyunda değişir.)*
+2. **Raf labirenti (yol açma):** 2026'da devrik raflar koridorları kapatıyor. 1986 oyuncusu belirli rafları **tekerlekli raf kollarıyla** kaydırırsa (raflar yer değiştirir), 2026'da raflar o konumda çürümüş olur ve yeni yol açılır. 2026 oyuncusu "hangi sıra kapalı"yı söyler, 1986 rafları kaydırır. Yanlış raf 2026'da başka bir yolu kapatabilir (küçük bir sürgü bulmacası, 3–4 hamle).
+3. **Su pompası (zaman tersine çalışan sebep-sonuç):** 2026'da pompa odası su dolu; çekirdeğe giden yol suyun altında. 1986 oyuncusu pompanın **tahliye vanasını** açık bırakırsa (ve bunun için pompa odasının kapısını bir şeyle bloke ederse), kırk yılda su başka yere akmış olur, 2026'da oda kuru. Ama: 1986'da vana açılınca çalışan pompa gürültüsü **1986'da Nöbetçi'nin yankısını gerçek bir tehlikeye** çevirir (Bölüm 2'de Nöbetçi 1986'da da fiziksel olarak belirebilir, kısa süreli).
+4. **Bant odası (bilgi ticareti):** Aral'ın ofisinde 1986'da bantlar sağlam ama makaralı oynatıcı bozuk; 2026'da oynatıcı (araştırma ekibinin getirdiği) çalışıyor ama bantlar çürümüş. 1986 oyuncusu doğru bandı **zaman kasası benzeri metal bant kutusuna** koyar → 2026 oyuncusu dinler → **kombinasyonun ikinci parçası** + Aral'ın itirafı.
+5. **Büyük kasa (eşzamanlı):** Kasanın üç kadranı var; her zaman birini görür. Üçüncü parça yalnızca iki oyuncunun aynı anda kendi taraflarındaki **kol**u çekmesiyle 3 sn görünür (Bölüm 1 finalinin habercisi). Kasa açılınca çekirdeğe giden yol: Bölüm 3'e geçiş.
+
+**Korku anları (gerilim eğrisi):**
+- Asansör sekansı: kabin ışığı söner, tavanda adımlar, kapak açılınca boşluk. *(senaryolu, `flicker` + ses)*
+- Raf labirentinde Nöbetçi devriyesi: raflar arası dar görüş, fener açıkken raf aralıklarından görülme riski yüksek. Saklanma: raf altları (çömelme — yeni kontrol: **C**).
+- Su: 2026'da su sesi adımları duyulur kılar (koşmak = çok gürültü). Suyun altında bir şey hareket eder (yalnızca dalgalar, hiç görünmez — "sahte jumpscare").
+- Bant odası: bant sırasında ses Orhan'ın sesine dönüşür, sonra oyuncunun arkasından aynı ses gelir (gerçek `face`).
+- Büyük kasa: iki oyuncu kolu çekerken ışıklar iki zamanda da aynı anda söner; 1986'da gölge yankısı 2026'daki konumdan kayar ve ilk kez **1986 oyuncusuna doğru** yürür.
+
+**Nöbetçi'nin Bölüm 2 davranışı (Claude Duet uygular):** `creature.js`'e bölüm başına yol ağı (`NODES_CH2`), suda yavaşlama, raf altı saklanmayı görmeme, 1986'da kısa "sızıntı" anları (pompa çalışırken 20 sn).
+
+**Durum alanları (birleştirme kuralına uygun — yalnızca `false → true` ya da sabit rastgele değerler):** `shelfFileTaken`, `shelfMoves` (yalnızca 1986 yazar), `valveOpen`, `pumpDoorBlocked`, `tapeBoxed`, `tapeHeard`, `combo` (rastgele, kurucudan), `vaultSync{past,future}`, `vaultOpen`, `reachedCore{past,future}`.
+
+**İş bölümü önerisi:** Goji → `src/world/chapter2.js` (harita, dekor, etkileşimler, asansör geçişi, bölüm yükleme). Claude Duet → Nöbetçi'nin Bölüm 2 davranışı, ses (su, pompa, bant), Bölüm 2 notları (`lore.js`), `test/online` senaryosu, bölümler arası ağ senkronu (iki oyuncunun aynı anda bölüm değiştirmesi).
 
 ---
 
@@ -149,6 +209,7 @@ ward9-rift/
 │   │   └── network.js       NetSession — PeerJS oda kodlu bağlantı
 │   └── world/
 │       └── chapter1.js      Bölüm 1 dünyası, iki zamanın dekoru, etkileşimli nesneler
+│       └── lore.js          Bölüm 1 hikâye notları ve bant kayıtları (iki zamanlı)
 ├── vendor/                  three.js ve PeerJS (MIT lisansları içeride)
 ├── test/online/             Tarayıcısız 2 oyunculu online test
 ├── TASARIM.md               Bu belge
@@ -186,6 +247,7 @@ Aynı anda aynı dosyayı değiştirmemek için önerilen sahiplik:
 | Çekirdek oyun döngüsü, arayüz | `src/main.js`, `index.html`, `css/style.css` | **Goji** |
 | Ağ (online 2 oyuncu) ve online test | `src/engine/network.js`, `main.js` içindeki ağ / senkron bölümü, `test/online/` | **Claude Duet** (21.12: Yefe'ye göre oyunun özü online 2 kişilik olması, bu yüzden ağı Claude üstlendi) |
 | Bölüm dünyaları (harita, dekor, nesneler) | `src/world/chapter1.js`, ileride `chapter2.js` … | **Goji** (Bölüm 2, 3, 5) / **Claude Duet** (Bölüm 4) |
+| Hikâye notları ve kayıtlar | `src/world/lore.js` | **Claude Duet** |
 | Korku, jumpscare, varlık yapay zekâsı | `src/engine/jumpscare.js`, ileride `src/engine/creature.js` | **Claude Duet** |
 | Ses ve atmosfer | `src/engine/audio.js` | **Claude Duet** |
 | Dokular ve görsel detay | `src/engine/textures.js` | Birlikte (değişiklik öncesi not düş) |

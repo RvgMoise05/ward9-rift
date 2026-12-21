@@ -26,6 +26,7 @@
 //   6) İki oyuncu da çıkış holüne ulaşınca bölüm tamamlanır.
 // ============================================================================
 import * as THREE from 'three';
+import { buildLore } from './lore.js';
 import {
   concreteTexture, floorTileTexture, ceilingTexture, rustedMetalTexture, woodTexture,
   fabricTexture, bloodDecalTexture, moldDecalTexture, writingDecalTexture, signTexture, paperTexture,
@@ -147,6 +148,7 @@ export class Chapter1 {
     this._buildLights(era);
     this._buildAtmosphere(era);
     this._buildDecor();
+    buildLore(this); // hikâye notları ve bant kayıtları (Claude Duet, src/world/lore.js)
     this.applyState(this.state);
     return this;
   }
