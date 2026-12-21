@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>WARD 9: ZAMAN KIRIĞI — 2 Kişilik Online Korku</title>
+  <meta name="description" content="Ward 9: Zaman Kırığı — biri 1986'da, biri 2026'da. 2 kişilik online co-op 3D korku kaçış oyunu." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%230a0304'/><text x='50' y='68' font-size='58' text-anchor='middle' fill='%23b3121b' font-family='serif'>9</text></svg>" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+    }
+  }
+  </script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- Sinematik katmanlar -->
+  <div id="grain"></div>
+  <div id="vignette"></div>
+  <div id="damage"></div>
+  <div id="timeshift-fx" class="hidden"></div>
+  <div id="jumpscare-overlay" class="hidden"></div>
+
+  <!-- ================= LOBİ ================= -->
+  <div id="lobby" class="screen">
+    <div class="lobby-inner">
+      <div class="title-block">
+        <div class="eyebrow">9. KOĞUŞ · KRONOBİYOLOJİ SERVİSİ</div>
+        <h1 class="title">WARD 9</h1>
+        <h2 class="subtitle">ZAMAN KIRIĞI</h2>
+        <p class="tagline">Biri <span class="past-c">1986</span>'da. Biri <span class="future-c">2026</span>'da. Aynı koridor, kırk yıl arayla.<br/>Birlikte çıkın — ya da hiç çıkmayın.</p>
+      </div>
+
+      <div class="menu" id="menu-main">
+        <button class="btn primary" data-action="create">Oda Kur <small>arkadaşını davet et</small></button>
+        <button class="btn" data-action="join">Odaya Katıl <small>oda kodunu gir</small></button>
+        <button class="btn" data-action="solo">Tek Başına Test <small>Zaman Kayması [T] ile iki zaman</small></button>
+        <button class="btn ghost" data-action="controls">Kontroller</button>
+      </div>
+
+      <div class="menu hidden" id="menu-create">
+        <div class="panel-title">Zamanını seç</div>
+        <div class="role-row">
+          <button class="role past" data-role="past"><b>1986</b><span>GEÇMİŞ</span><small>Titreyen floresanlar, yağmur, olaydan hemen önce…</small></button>
+          <button class="role future" data-role="future"><b>2026</b><span>GELECEK</span><small>Zifiri karanlık, kızıl acil ışıkları, çürümüş koğuş…</small></button>
+        </div>
+        <button class="btn ghost" data-action="back">← Geri</button>
+      </div>
+
+      <div class="menu hidden" id="menu-waiting">
+        <div class="panel-title">Oda kodun</div>
+        <div class="room-code" id="room-code">WARD-····</div>
+        <p class="hint">Bu kodu arkadaşına gönder. O "Odaya Katıl" deyip kodu girince oyun başlar.<br/>Sen: <b id="host-role">1986 — GEÇMİŞ</b> · Arkadaşın: <b id="guest-role">2026 — GELECEK</b></p>
+        <div class="spinner"></div>
+        <div class="status" id="host-status">Arkadaşın bekleniyor…</div>
+        <button class="btn ghost" data-action="cancel">İptal</button>
+      </div>
+
+      <div class="menu hidden" id="menu-join">
+        <div class="panel-title">Oda kodunu gir</div>
+        <input id="join-code" class="code-input" maxlength="9" placeholder="WARD-XXXX" autocomplete="off" spellcheck="false" />
+        <div class="status" id="join-status"></div>
+        <button class="btn primary" data-action="join-go">Bağlan</button>
+        <button class="btn ghost" data-action="back">← Geri</button>
+      </div>
+
+      <div class="menu hidden" id="menu-solo">
+        <div class="panel-title">Hangi zamanda başlamak istersin?</div>
+        <div class="role-row">
+          <button class="role past" data-solo="past"><b>1986</b><span>GEÇMİŞ</span></button>
+          <button class="role future" data-solo="future"><b>2026</b><span>GELECEK</span></button>
+        </div>
+        <p class="hint">Oyun içinde <b>T</b> tuşuyla zamanlar arasında geçiş yapabilirsin.</p>
+        <button class="btn ghost" data-action="back">← Geri</button>
+      </div>
+
+      <div class="menu hidden" id="menu-controls">
+        <div class="panel-title">Kontroller</div>
+        <div class="controls-grid">
+          <span><kbd>W A S D</kbd></span><span>Hareket</span>
+          <span><kbd>Fare</kbd></span><span>Bakış (tıkla ve kilitle)</span>
+          <span><kbd>Shift</kbd></span><span>Koş (nefesin duyulur…)</span>
+          <span><kbd>E</kbd></span><span>Etkileşim / Kapı</span>
+          <span><kbd>F</kbd></span><span>El feneri aç / kapat</span>
+          <span><kbd>1</kbd>–<kbd>4</kbd></span><span>Telsiz hızlı mesajları</span>
+          <span><kbd>T</kbd></span><span>Zaman Kayması (yalnızca tek başına)</span>
+          <span><kbd>N</kbd></span><span>Görev listesini göster / gizle</span>
+          <span><kbd>M</kbd></span><span>Sesi kapat / aç</span>
+          <span><kbd>Esc</kbd></span><span>Duraklat</span>
+        </div>
+        <p class="hint">Kulaklık önerilir. En iyi deneyim için masaüstü tarayıcı (Chrome / Edge / Firefox).</p>
+        <button class="btn ghost" data-action="back">← Geri</button>
+      </div>
+
+      <div class="footer">Gün 1 prototipi · Bölüm 1: Kabul &amp; Karantina Koridoru · Goji &amp; Claude Duet ortak yapımı</div>
+    </div>
+  </div>
+
+  <!-- ================= HUD ================= -->
+  <div id="hud" class="hidden">
+    <div id="crosshair"></div>
+    <div id="prompt" class="hidden"></div>
+    <div id="era-badge" class="past"><span id="era-year">1986</span><small id="era-name">GEÇMİŞ</small></div>
+    <div id="objectives">
+      <div class="obj-title">BÖLÜM 1 · KAÇIŞ</div>
+      <ul id="obj-list"></ul>
+    </div>
+    <div id="flashlight-hud"><span class="fl-icon">🔦</span><div class="battery"><div id="battery-fill"></div></div><small>[F]</small></div>
+    <div id="partner-hud" class="hidden"><span class="dot"></span> <span id="partner-text">Bağlantı bekleniyor</span></div>
+    <div id="echo-indicator" class="hidden">◌ Zamansal yankı yakında</div>
+    <div id="radio">
+      <div class="radio-title">TELSİZ <small>[1-4]</small></div>
+      <div class="radio-keys"><span><b>1</b> Kodu buldum</span><span><b>2</b> Buraya gel</span><span><b>3</b> Bir şey duydum!</span><span><b>4</b> Tamam</span></div>
+      <div id="radio-log"></div>
+    </div>
+    <div id="subtitle" class="hidden"></div>
+    <div id="inventory" class="hidden"></div>
+    <div id="chapter-title" class="hidden"><small>BÖLÜM 1</small><b>KABUL &amp; KARANTİNA KORİDORU</b></div>
+    <div id="solo-hint" class="hidden">Tek başına test: <kbd>T</kbd> ile zaman değiştir</div>
+  </div>
+
+  <!-- ================= TUŞ TAKIMI ================= -->
+  <div id="keypad-ui" class="modal hidden">
+    <div class="keypad">
+      <div class="keypad-label">JENERATÖR ODASI · GÜVENLİK KİLİDİ</div>
+      <div class="keypad-screen" id="keypad-display">_ _ _ _</div>
+      <div class="keypad-grid">
+        <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+        <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+        <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+        <button data-k="C" class="alt">SİL</button><button data-k="0">0</button><button data-k="OK" class="alt">GİR</button>
+      </div>
+      <div class="hint">Kapatmak için <kbd>Esc</kbd> veya <kbd>E</kbd></div>
+    </div>
+  </div>
+
+  <!-- ================= NOT / BELGE ================= -->
+  <div id="note-ui" class="modal hidden">
+    <div class="note-paper">
+      <div class="note-title" id="note-title"></div>
+      <div class="note-body" id="note-body"></div>
+      <div class="hint">Kapatmak için <kbd>E</kbd> veya <kbd>Esc</kbd></div>
+    </div>
+  </div>
+
+  <!-- ================= DURAKLAT ================= -->
+  <div id="pause-ui" class="modal hidden">
+    <div class="pause-box">
+      <div class="panel-title">DURAKLATILDI</div>
+      <p class="hint" id="pause-info"></p>
+      <button class="btn primary" id="btn-resume">Devam Et</button>
+      <button class="btn ghost" id="btn-quit">Lobiye Dön</button>
+      <p class="hint small">Fare kilitlenmezse oyuna tıkla.</p>
+    </div>
+  </div>
+
+  <!-- Tıklayarak devam -->
+  <div id="click-to-play" class="modal hidden"><div class="pause-box"><div class="panel-title">DEVAM ETMEK İÇİN TIKLA</div></div></div>
+
+  <!-- ================= BÖLÜM SONU ================= -->
+  <div id="ending-ui" class="modal hidden">
+    <div class="pause-box ending">
+      <small>BÖLÜM 1 TAMAMLANDI</small>
+      <div class="panel-title">KARANTİNA KAPISI AÇILDI</div>
+      <p id="ending-text">İki zaman da aynı kapıdan geçti. Ama asansörün ardında, B2'de, arşiv bekliyor…</p>
+      <p class="hint">Bölüm 2: Arşiv &amp; Zaman Kasası — çok yakında.</p>
+      <button class="btn primary" id="btn-ending-lobby">Lobiye Dön</button>
+    </div>
+  </div>
+
+  <!-- Bağlantı koptu -->
+  <div id="disconnect-ui" class="modal hidden">
+    <div class="pause-box">
+      <div class="panel-title">BAĞLANTI KOPTU</div>
+      <p class="hint">Arkadaşınla bağlantı kesildi. Tek başına devam edebilirsin (T ile zaman değiştir).</p>
+      <button class="btn primary" id="btn-dc-continue">Tek Başına Devam Et</button>
+      <button class="btn ghost" id="btn-dc-lobby">Lobiye Dön</button>
+    </div>
+  </div>
+
+  <div id="error-banner" class="hidden"></div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
