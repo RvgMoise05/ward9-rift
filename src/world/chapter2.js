@@ -21,6 +21,7 @@
 //  z=23  └──────────┴───────────┴──────────┘
 // ============================================================================
 import * as THREE from 'three';
+import { buildLore } from './lore.js';
 import {
   concreteTexture, floorTileTexture, ceilingTexture, rustedMetalTexture, woodTexture,
   fabricTexture, bloodDecalTexture, moldDecalTexture, writingDecalTexture, signTexture,
@@ -290,6 +291,7 @@ export class Chapter2 {
     this._buildFloodwater(era);
     this._buildLights(era);
     this._buildAtmosphere(era);
+    buildLore(this, 2); // Bölüm 2 hikâye notları (Claude Duet, src/world/lore.js)
     this.applyState(this.state);
   }
 
@@ -560,6 +562,7 @@ export class Chapter2 {
           return;
         }
         this.audio.radioStatic(1.1);
+        this.audio.tapeReel?.(4); // makara sesi (Claude Duet)
         setTimeout(() => this.audio.whisper(), 450);
         const firstTime = !c2.tapeHeard;
         if (firstTime) game.patchCh2({ tapeHeard: true });

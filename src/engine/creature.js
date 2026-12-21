@@ -13,6 +13,7 @@
 // `{ t: 'creature', ... }` mesajıyla 5 Hz'de gönderir. 1986 tarafı yalnızca çizer.
 // ============================================================================
 import * as THREE from 'three';
+import { NODES_CH2 } from '../world/chapter2.js';
 import { creatureSkinTexture, patientGownTexture } from './textures.js';
 
 // Bölüm 1 yol ağı (x, z). Kapı boşluklarından geçen düğümler.
@@ -29,6 +30,27 @@ const EDGES_CH1 = [
   ['C3', 'E1'], ['E1', 'E2'],
 ];
 const PATROL_POINTS = ['R5', 'RW', 'RE', 'C1', 'C3', 'P1', 'P2', 'P3', 'R0'];
+
+// Bölüm profilleri: yol ağı, uyanma, son kovalamaca ve kaçış koşulları
+const CHAPTERS = {
+  1: {
+    nodes: NODES_CH1, edges: EDGES_CH1, patrol: PATROL_POINTS, home: 'P2', exitNodes: ['E1', 'E2'],
+    wakeAfter: (s) => (s.generatorUnlocked ? 25 : null), maxDormant: 150,
+    rageOn: (s) => !!s.blastOpen, escaped: (s) => !!(s.escaped && s.escaped.future),
+    gonePoint: [0, 0.6], rageSpawn: (pz) => (pz > 3 ? 'R0' : 'C1'),
+    wakeMsg: 'Uzakta bir şey yere düştü. Sonra... adım sesleri. Biri yürüyor.',
+    echoMsg: 'Bir an... koridorda uzun, eğri bir gölge. Burada değil — sanki kırk yıl sonrasında. Arkadaşını uyar!',
+  },
+  2: {
+    // Bölüm 2: kenarlar görüş hattıyla otomatik kurulur (raflar ve su yolu değiştirir)
+    nodes: NODES_CH2, edges: null, patrol: Object.keys(NODES_CH2).filter((k) => !['EL', 'C1'].includes(k)), home: 'A2W', exitNodes: [],
+    wakeAfter: (s) => (s.ch2 && s.ch2.cardCatalogRead ? 20 : null), maxDormant: 100,
+    rageOn: (s) => !!(s.ch2 && s.ch2.vaultSyncRevealed), escaped: (s) => !!(s.ch2 && s.ch2.reachedCore && s.ch2.reachedCore.future),
+    gonePoint: [0, -6.5], rageSpawn: (pz) => (pz > 1 ? 'H0' : 'AN'),
+    wakeMsg: 'Suyun içinde bir şey kımıldadı. Rafların arasından ıslak, ağır adımlar geliyor.',
+    echoMsg: 'Rafların arasında uzun, eğri bir gölge... sanki diz boyu suda yürüyor. Kırk yıl sonrasında. Arkadaşını uyar!',
+  },
+};
 
 const SPEED = { patrol: 1.25, investigate: 2.1, search: 1.7, chase: 3.55, rage: 3.95 };
 const RADIUS = 0.34;
@@ -49,12 +71,40 @@ export class Stalker {
    */
   constructor(d) {
     this.d = d;
-    this.nodes = NODES_CH1;
-    this.adj = {};
-    for (const k of Object.keys(this.nodes)) this.adj[k] = [];
-    for (const [a, b] of EDGES_CH1) { this.adj[a].push(b); this.adj[b].push(a); }
     this._build();
+    this.setChapter(1);
     this.reset(null);
+  }
+
+  /** Bölüm değişince main.js çağırır (önce setChapter, sonra reset). */
+  setChapter(ch) {
+    this.chapter = CHAPTERS[ch] ? ch : 1;
+    this.P = CHAPTERS[this.chapter];
+    this.nodes = this.P.nodes;
+    this.adj = {};
+    this._adjAt = -1;
+    for (const k of Object.keys(this.nodes)) this.adj[k] = [];
+    if (this.P.edges) for (const [a, b] of this.P.edges) { this.adj[a].push(b); this.adj[b].push(a); }
+  }
+
+  // Otomatik yol ağı (Bölüm 2): birbirini gören ve 9 m'den yakın düğümler bağlanır. 1,5 sn'de bir yenilenir.
+  _adjacency() {
+    if (this.P.edges) return this.adj;
+    if (this._adjAt >= 0 && this.t - this._adjAt < 1.5) return this.adj;
+    this._adjAt = this.t;
+    const keys = Object.keys(this.nodes);
+    for (const k of keys) this.adj[k] = [];
+    for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) {
+      const [ax, az] = this.nodes[keys[i]], [bx, bz] = this.nodes[keys[j]];
+      if (Math.hypot(ax - bx, az - bz) > 9) continue;
+      if (this._los(ax, az, bx, bz, true)) { this.adj[keys[i]].push(keys[j]); this.adj[keys[j]].push(keys[i]); }
+    }
+    return this.adj;
+  }
+
+  /** Bölüm 2: pompa çalışınca Nöbetçi kısa süre 1986'ya fiziksel olarak sızar. */
+  leak(seconds = 20) {
+    this.leakUntil = this.t + seconds;
   }
 
   // ---------------------------------------------------------------- görünüm
@@ -279,7 +329,10 @@ export class Stalker {
     this.era = era;
     this.state = 'dormant';
     this.awakeAt = null;
-    this.pos = new THREE.Vector2(...this.nodes.P2);
+    this.pos = new THREE.Vector2(...this.nodes[this.P.home]);
+    this.leakUntil = 0;
+    this.leakActive = false;
+    this.searchPoints = [];
     this.yaw = 0;
     this.path = [];
     this.target = null;
@@ -337,10 +390,11 @@ export class Stalker {
   }
 
   // İki nokta arasında görüş var mı (kapılar görüşü keser)
-  _los(ax, az, bx, bz) {
+  _los(ax, az, bx, bz, ignoreDoors = false) {
     const dx = bx - ax, dz = bz - az;
     for (const c of this.d.world.colliders) {
       if (c.disabled) continue;
+      if (ignoreDoors && c.doorId && c.doorId !== 'blast' && c.doorId !== 'vault') continue;
       if (c.maxX - c.minX < 0.05 && c.maxZ - c.minZ < 0.05) continue;
       let t0 = 0, t1 = 1;
       const clip = (p, q) => {
@@ -360,7 +414,7 @@ export class Stalker {
   _nearestNode(x, z, allowExit) {
     let best = null, bd = Infinity;
     for (const [k, [nx, nz]] of Object.entries(this.nodes)) {
-      if (!allowExit && (k === 'E1' || k === 'E2')) continue;
+      if (!allowExit && this.P.exitNodes.includes(k)) continue;
       const d = (nx - x) ** 2 + (nz - z) ** 2;
       if (d < bd && this._los(x, z, nx, nz)) { bd = d; best = k; }
     }
@@ -373,8 +427,8 @@ export class Stalker {
     while (q.length) {
       const k = q.shift();
       if (k === toKey) break;
-      for (const n of this.adj[k]) {
-        if (!allowExit && (n === 'E1' || n === 'E2')) continue;
+      for (const n of this._adjacency()[k]) {
+        if (!allowExit && this.P.exitNodes.includes(n)) continue;
         if (!(n in prev)) { prev[n] = k; q.push(n); }
       }
     }
@@ -383,8 +437,65 @@ export class Stalker {
     return out.map((k) => new THREE.Vector2(...this.nodes[k]));
   }
 
+  // Izgara tabanlı yol bulma (Bölüm 2): hareketli raflar ve enkaz yüzünden sabit kenarlar yetmiyor.
+  // 0,4 m'lik ızgara (yalnızca rota istenince, en çok 1,5 sn'de bir) çarpışma kutularından yeniden hesaplanır; BFS + görüş hattıyla yumuşatma.
+  _grid() {
+    if (this._g && this.t - this._gridAt < 1.5 && this._g.world === this.d.world) return this._g;
+    this._gridAt = this.t;
+    const xs = Object.values(this.nodes).map((n) => n[0]), zs = Object.values(this.nodes).map((n) => n[1]);
+    const step = 0.4, minX = Math.min(...xs) - 3, maxX = Math.max(...xs) + 3, minZ = Math.min(...zs) - 3, maxZ = Math.max(...zs) + 3;
+    const W = Math.ceil((maxX - minX) / step) + 1, H = Math.ceil((maxZ - minZ) / step) + 1;
+    const free = new Uint8Array(W * H);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) free[j * W + i] = this._blocked(minX + i * step, minZ + j * step, true) ? 0 : 1;
+    this._g = { minX, minZ, step, W, H, free, world: this.d.world };
+    return this._g;
+  }
+
+  _gridRoute(ax, az, bx, bz) {
+    const g = this._grid();
+    const cellOf = (x, z) => {
+      const ci = Math.round((x - g.minX) / g.step), cj = Math.round((z - g.minZ) / g.step);
+      let best = -1, bd = Infinity;
+      for (let dj = -3; dj <= 3; dj++) for (let di = -3; di <= 3; di++) {
+        const i = ci + di, j = cj + dj;
+        if (i < 0 || j < 0 || i >= g.W || j >= g.H || !g.free[j * g.W + i]) continue;
+        const d = di * di + dj * dj; if (d < bd) { bd = d; best = j * g.W + i; }
+      }
+      return best;
+    };
+    const a = cellOf(ax, az), b = cellOf(bx, bz);
+    if (a < 0 || b < 0) return [new THREE.Vector2(bx, bz)];
+    const prev = new Int32Array(g.W * g.H).fill(-1); prev[a] = a;
+    const q = [a];
+    for (let qi = 0; qi < q.length; qi++) {
+      const c = q[qi]; if (c === b) break;
+      const i = c % g.W, j = (c - i) / g.W;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const ni = i + di, nj = j + dj;
+        if (ni < 0 || nj < 0 || ni >= g.W || nj >= g.H) continue;
+        const n = nj * g.W + ni;
+        if (!g.free[n] || prev[n] >= 0) continue;
+        if (di && dj && (!g.free[j * g.W + ni] || !g.free[nj * g.W + i])) continue; // köşe kesme
+        prev[n] = c; q.push(n);
+      }
+    }
+    if (prev[b] < 0) return []; // ulaşılamıyor (ör. raflar yolu kapatmış)
+    const cells = []; for (let c = b; c !== a; c = prev[c]) cells.unshift(c);
+    const pts = cells.map((c) => { const i = c % g.W, j = (c - i) / g.W; return new THREE.Vector2(g.minX + i * g.step, g.minZ + j * g.step); });
+    pts.push(new THREE.Vector2(bx, bz));
+    // yumuşatma: görüş hattı olan en uzak noktaya atla
+    const out = []; let cur = new THREE.Vector2(ax, az), k = 0;
+    while (k < pts.length) {
+      let far = k;
+      for (let m = pts.length - 1; m > k; m--) if (this._los(cur.x, cur.y, pts[m].x, pts[m].y, true)) { far = m; break; }
+      out.push(pts[far]); cur = pts[far]; k = far + 1;
+    }
+    return out;
+  }
+
   _goTo(x, z, allowExit) {
     if (this._los(this.pos.x, this.pos.y, x, z)) { this.path = [new THREE.Vector2(x, z)]; return; }
+    if (!this.P.edges) { this.path = this._gridRoute(this.pos.x, this.pos.y, x, z); return; }
     const a = this._nearestNode(this.pos.x, this.pos.y, allowExit);
     const b = this._nearestNode(x, z, allowExit);
     this.path = this._route(a, b, allowExit);
@@ -425,7 +536,7 @@ export class Stalker {
   }
 
   _pickPatrol() {
-    const k = PATROL_POINTS[Math.floor(Math.random() * PATROL_POINTS.length)];
+    const k = this.P.patrol[Math.floor(Math.random() * this.P.patrol.length)];
     const [x, z] = this.nodes[k];
     this._goTo(x + (Math.random() - 0.5), z + (Math.random() - 0.5), false);
   }
@@ -450,8 +561,26 @@ export class Stalker {
   update(dt, c) {
     this.t += dt;
     if (!c.active) return;
-    if (c.era === 'past') { this._updateEcho(dt, c); return; }
-    this._updateBody(dt, c);
+    if (c.era === 'past') {
+      if (this.leakUntil > this.t) {
+        if (!this.leakActive) {
+          // sızıntı başlıyor: pompa odasının kapısından çıkar
+          this.leakActive = true;
+          this.cooldown = 0; this.lastSeen = null; this.searchPoints = [];
+          const start = this.nodes.PD || this.nodes[this.P.home];
+          this.pos.set(start[0], start[1]);
+          this.state = 'investigate';
+          this._goTo(c.pos.x, c.pos.z, true);
+          this.d.audio.screech(0.6);
+          this.d.say('Pompanın gürültüsü… ve rafların arasından bir şey BU zamana sızdı. Saklan ya da kaç!', 5);
+        }
+        this._updateBody(dt, c, true);
+        return;
+      }
+      if (this.leakActive) { this.leakActive = false; this.state = 'dormant'; this.mesh.visible = false; this.d.audio.whisper(); this.d.say('Gölge söndü. Kırk yıl sonrasına geri çekildi.', 4); }
+      this._updateEcho(dt, c); return;
+    }
+    this._updateBody(dt, c, false);
   }
 
   _updateEcho(dt, c) {
@@ -473,46 +602,48 @@ export class Stalker {
     if (!this.echoIntroShown && dist < 9) {
       this.echoIntroShown = true;
       this.d.audio.whisper();
-      this.d.say('Bir an... koridorda uzun, eğri bir gölge. Burada değil — sanki kırk yıl sonrasında. Arkadaşını uyar!', 6);
+      this.d.say(this.P.echoMsg, 6);
     }
     this.soundAcc -= dt;
     if (this.soundAcc < 0) { this.soundAcc = 6 + Math.random() * 8; if (dist < 10) this.d.audio.whisper(); }
   }
 
-  _updateBody(dt, c) {
+  _updateBody(dt, c, leak = false) {
     const s = c.state || {};
+    const P = this.P;
     const px = c.pos.x, pz = c.pos.z;
 
-    // uyanma: kod 1986'ya ulaştıktan bir süre sonra ya da 2,5 dakika sonra
-    if (this.state === 'dormant') {
+    // uyanma: bölüme özel olaydan bir süre sonra ya da en geç maxDormant saniyede
+    if (this.state === 'dormant' && !leak) {
       this.mesh.visible = false;
-      if (this.awakeAt === null && s.generatorUnlocked) this.awakeAt = this.t + 25;
-      if (this.awakeAt === null && this.t > 150) this.awakeAt = this.t;
+      const after = P.wakeAfter(s);
+      if (this.awakeAt === null && after !== null) this.awakeAt = this.t + after;
+      if (this.awakeAt === null && this.t > P.maxDormant) this.awakeAt = this.t;
       if (this.awakeAt !== null && this.t >= this.awakeAt) {
         this.state = 'patrol';
-        this.pos.set(...this.nodes.P2);
+        this.pos.set(...this.nodes[P.home]);
         this._pickPatrol();
         this.d.audio.distantBang();
         setTimeout(() => this.d.audio.whisper(), 900);
-        this.d.say('Uzakta bir şey yere düştü. Sonra... adım sesleri. Biri yürüyor.', 5);
+        this.d.say(P.wakeMsg, 5);
       }
       this._net(dt);
       return;
     }
 
-    // kapı açılınca son kovalamaca: hızlanır, çıkış holüne kadar gelebilir
-    if (s.blastOpen && !this.rage && !(s.escaped && s.escaped.future)) {
+    // bölüm finali: son kovalamaca (hızlanır, oyuncunun arkasından gelir)
+    if (!leak && P.rageOn(s) && !this.rage && !P.escaped(s)) {
       this.rage = true;
       this.state = 'chase';
+      this.cooldown = 0;
       this.lastSeen = new THREE.Vector2(px, pz);
-      // koridorun dibinden, oyuncunun arkasından gelir
-      const spawn = pz > 3 ? this.nodes.R0 : this.nodes.C1;
-      if (Math.hypot(this.pos.x - px, this.pos.y - pz) > 8) this.pos.set(...spawn);
+      const spawn = this.nodes[P.rageSpawn(pz)];
+      if (spawn && Math.hypot(this.pos.x - px, this.pos.y - pz) > 8) this.pos.set(...spawn);
       this.d.audio.distantScream();
     }
-    if (s.escaped && s.escaped.future) {
-      // oyuncu kaçtı: kapının eşiğinde durur
-      if (this.state !== 'gone') { this.state = 'gone'; this._goTo(0, 0.6, false); this.d.audio.screech(0.5); }
+    if (!leak && P.escaped(s)) {
+      // oyuncu kaçtı: eşikte durur
+      if (this.state !== 'gone') { this.state = 'gone'; this._goTo(P.gonePoint[0], P.gonePoint[1], false); this.d.audio.screech(0.5); }
       this._step(SPEED.patrol, dt);
       this._place(dt, 1);
       this._net(dt);
@@ -525,8 +656,15 @@ export class Stalker {
     const dist = Math.hypot(dx, dz);
     const los = dist < 16 && this._los(this.pos.x, this.pos.y, px, pz);
     const lit = c.flashOn;
-    const sees = los && (dist < 4.5 || (lit && dist < 15) || (c.moving && dist < 8));
-    const hears = (c.running && dist < 11) || (c.moving && dist < 3.5);
+    // çömelmiş + saklanma noktasında (raf altı): fener kapalıysa yalnızca dibindeyken fark eder
+    const hidden = c.crouching && !lit && (this.d.world.hideSpots || []).some((h) => Math.hypot(px - h.x, pz - h.z) < (h.r || 1.2));
+    let sees;
+    if (hidden) sees = los && dist < 1.2;
+    else if (c.crouching) sees = los && (dist < 2.8 || (lit && dist < 15) || (c.moving && dist < 5));
+    else sees = los && (dist < 4.5 || (lit && dist < 15) || (c.moving && dist < 8));
+    // suda her adım şapırdar: daha uzaktan duyulur
+    const wet = !!c.inWater;
+    const hears = (c.running && dist < (wet ? 15 : 11)) || (c.moving && !c.crouching && dist < (wet ? 7 : 3.5)) || (c.moving && c.crouching && wet && dist < 3);
 
     if (sees) {
       if (this.state !== 'chase') {
@@ -550,6 +688,9 @@ export class Stalker {
     // hareket
     let speed = SPEED[this.state] || SPEED.patrol;
     if (this.state === 'chase' && this.rage) speed = SPEED.rage;
+    const selfWet = this.d.world.inWater ? this.d.world.inWater({ x: this.pos.x, z: this.pos.y }) : false;
+    if (selfWet) speed *= 0.72;   // suda yavaşlar
+    if (leak) speed *= 0.92;      // sızıntıda biraz daha yavaş (1986 oyuncusu kaçabilsin)
     const moved = this._step(speed, dt);
     if (!moved && this.state === 'search' && this.searchPoints && this.searchPoints.length) {
       // bir sonraki arama noktasına git, varınca kısa bir süre etrafına bak
@@ -572,14 +713,17 @@ export class Stalker {
     }
 
     // yakalama
-    if (dist < CATCH_DIST && this.state === 'chase') this._catch(c);
+    if (dist < CATCH_DIST && this.state === 'chase') this._catch(c, leak);
 
     // ses ve gerilim
     const sp = this._spatial(px, pz);
     const stride = this.state === 'chase' ? 1.4 : 1.1;
     if (this.stepAcc > stride) {
       this.stepAcc = 0;
-      if (sp.vol > 0.01) this.d.audio.creatureStep?.(sp.vol * (this.state === 'chase' ? 1 : 0.6), sp.pan);
+      if (sp.vol > 0.01) {
+        this.d.audio.creatureStep?.(sp.vol * (this.state === 'chase' ? 1 : 0.6), sp.pan);
+        if (selfWet) this.d.audio.waterStep?.(sp.vol * 0.8, sp.pan);
+      }
     }
     this.soundAcc -= dt;
     if (this.soundAcc < 0) {
@@ -594,15 +738,16 @@ export class Stalker {
     this._net(dt);
   }
 
-  _catch(c) {
+  _catch(c, leak = false) {
     this.d.jumpscare.trigger({ kind: 'face', intensity: 1, broadcast: false });
     this.d.send({ t: 'creature', caught: true });
     this.state = 'patrol';
     this.lastSeen = null;
     this.cooldown = 18;
     this.mesh.visible = false;
+    if (leak) this.leakUntil = 0; // sızıntı yakalayınca biter
     // en uzak devriye noktasına çekil
-    this.pos.set(...this.nodes.P2);
+    this.pos.set(...this.nodes[this.P.home]);
     this.path = [];
     setTimeout(() => this.d.onCatch(), 1100);
   }
@@ -700,6 +845,7 @@ export class Stalker {
   }
 
   _net(dt) {
+    if (this.era === 'past' || this.leakActive) return; // yalnızca 2026 tarafı yayınlar
     this.netAcc += dt;
     if (this.netAcc < 1 / NET_HZ) return;
     this.netAcc = 0;

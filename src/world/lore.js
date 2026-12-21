@@ -84,13 +84,72 @@ const LORE = [
   },
 ];
 
+// Bölüm 2 — B2 Arşiv. Araştırma ekibinden Kerem'in izi, hemşire Nermin'in saklanma notu,
+// pompanın Orhan'ı çağıran gürültüsü ve Selma'nın ikinci mektubu (Bölüm 3'e kanca).
+const LORE_CH2 = [
+  {
+    id: 'lore2Memo', x: -5, z: 16, y: 0.01, rot: 0.3,
+    past: {
+      lines: ['#İÇ YAZI', 'Dr. Aral', '', 'B2 arşivi', 'KİLİTLİ'],
+      title: 'İÇ YAZI — DR. N. ARAL (1986)',
+      text: 'Kime: B2 Arşiv sorumlusu\n\nDeney 9 dosyalarının tamamı bu gece B2\'ye indirilecek. Denek 0\'ın dosyası ayrı rafta, kartoteks kaydı değiştirilmiş olarak saklanacak.\n\nBüyük Kasa\'nın kombinasyonu üç parçaya bölündü. Parçalardan biri dosyada, biri bantta, biri de… kasanın kendisinde. Onu ancak "iki uç" birlikte görebilir.\n\nBu cümleyi neden yazdığımı bilmiyorum. Selma öyle söyledi.',
+    },
+    future: {
+      lines: ['#EKİP', 'GÜNLÜĞÜ', 'gün 3', '', 'Kerem?'],
+      title: 'ARAŞTIRMA EKİBİ GÜNLÜĞÜ — GÜN 3 (2026)',
+      text: 'Gün 3. Kerem B2\'ye tek başına indi; telsizi 11 dakika sonra sustu. Son söylediği: "Suyun içinde biri yürüyor ama dalga yapmıyor."\n\nAsansör kendi kendine iki kez B2\'ye indi ve boş geri geldi. Kabinin tabanı ıslaktı.\n\nAşağıda bir oynatıcı bırakıyoruz. Bantlar çürümüş; belki biri sağlam bir tane bulur.\n\nNot: Telsizde bazen eski bir kanal açılıyor. Biri "bin dokuz yüz seksen altı" diyor.',
+    },
+  },
+  {
+    id: 'lore2Nurse', x: -6, z: 6.8, y: 0.01, rot: -0.6,
+    past: {
+      lines: ['#NERMİN', 'not', '', 'rafların', 'altı'],
+      title: 'HEMŞİRE NERMİN\'İN NOTU (1986)',
+      text: 'Dün gece arşivde dosya ararken onu gördüm. Orhan. Ama Orhan değildi artık: çok uzun, başı yana düşmüş.\n\nIşığı söndürdüm, en alt rafın altına eğildim, nefesimi tuttum. Yanımdan geçti. Ayakları yere değmiyordu ama adım sesleri vardı. Önce ses, sonra adım.\n\nBeni görmedi. Karanlıkta ve yere yakınken bizi göremiyor. Bunu birine söylemem lazım.',
+    },
+    future: {
+      lines: ['#KİMLİK', 'KARTI', '', 'KEREM A.', 'ekip'],
+      title: 'SUDA BULUNAN KİMLİK KARTI VE NOT',
+      text: 'Araştırma ekibinden Kerem A.\'nın plastik kimlik kartı. Arkasına keçeli kalemle, titrek bir el yazısıyla yazılmış:\n\n"rafların altına eğil. feneri kapat. o ışığı arıyor. suda koşma, ses yapıyor. ben koştum."',
+    },
+  },
+  {
+    id: 'lore2Pump', x: -5.9, z: -3.7, y: 0.01, rot: 0.2,
+    past: {
+      lines: ['#İŞ EMRİ', 'tahliye', 'pompası', '', 'GECE DEĞİL'],
+      title: 'TEKNİK İŞ EMRİ — TAHLİYE POMPASI (1986)',
+      text: 'Tahliye pompası yalnızca gündüz çalıştırılacak.\n\nGerekçe (teknisyen notu): Pompa çalışınca bütün kat titriyor. Geçen hafta gece çalıştırdık; arşiv tarafından bir şey pompa odasına doğru yürüdü. Kapıyı ağır bir çubukla tutturduk. Sabaha kadar kapının öbür tarafında nefes sesi vardı.\n\nO gürültüyü seviyor. Pompayı açarsanız saklanacak bir yer bulun.',
+    },
+    future: {
+      lines: ['#SU', 'SEVİYESİ', '', '1986→2026', '+120 cm'],
+      title: 'SU SEVİYESİ KAYDI (duvara asılı, 2026)',
+      text: 'Belediye ölçüm kaydı: B2 su seviyesi 1986\'dan beri her yıl yaklaşık 3 cm yükselmiş.\n\nAltına biri el yazısıyla eklemiş: "Bu bodrum hiç yağmur almıyor. Su dışarıdan gelmiyor. Bu su o geceden kalma; o gece bitmediği için çekilmiyor."\n\n"Pompa 1986\'da çalıştırılmış olsaydı…"',
+    },
+  },
+  {
+    id: 'lore2Selma', x: -5, z: -9.9, y: 0.01, rot: 0.5,
+    past: {
+      lines: ['#ARAL', 'el yazısı', '', 'İKİ UÇ', '1986 / 2026'],
+      title: 'DR. ARAL\'IN KASA ÖNÜNDEKİ NOTU (1986)',
+      text: 'Çekirdek bu kasanın arkasında. Rezonatör iki uçlu: biri bu gece, 14 Mart 1986. Diğeri… 2026.\n\nNeden 2026? Çünkü Selma öyle dedi. Çünkü duvara o yılı yazdı. Çünkü o yılın birileri kasayı benimle aynı anda açacak.\n\nKimsiniz?',
+    },
+    future: {
+      lines: ['#MEKTUP II', 'Selma', '', 'Orhan\'ı', 'uyut'],
+      title: 'SELMA\'NIN İKİNCİ MEKTUBU',
+      text: 'Buraya kadar geldiyseniz ikiniz de hâlâ birbirinizi duyuyorsunuz demektir. Güzel.\n\nKasanın arkasında çekirdek var. Aral onu durdurmak istedi ve yarım bıraktı. Durdurursanız gece biter. Ama Orhan da biter. Kırk yıldır o gecenin içinde yürüyen adam… artık sadece uyumak istiyor.\n\nBelki ikisi aynı şeydir. Belki değildir. Buna siz karar vereceksiniz, B3\'te.\n\n— S.',
+    },
+  },
+];
+
 /**
- * Bölüm 1 dünyasına hikâye notlarını ekler. Chapter1.build() sonunda çağrılır.
- * @param {import('./chapter1.js').Chapter1} world
+ * Bölüme hikâye notlarını ekler. Chapter1.build() ve Chapter2.build() sonunda çağrılır.
+ * @param {object} world  Chapter1 ya da Chapter2
+ * @param {number} chapter 1 | 2
  */
-export function buildLore(world) {
+export function buildLore(world, chapter = 1) {
   const era = world.era;
-  for (const L of LORE) {
+  const list = chapter === 2 ? LORE_CH2 : LORE;
+  for (const L of list) {
     const d = L[era];
     if (!d) continue;
     const g = new THREE.Group();

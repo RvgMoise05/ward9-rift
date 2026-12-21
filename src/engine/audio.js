@@ -123,6 +123,145 @@ export class HorrorAudio {
     this.ambientGain = null;
     clearTimeout(this.randomTimer);
     clearTimeout(this.heartbeatTimer);
+    this._clearLayer();
+  }
+
+  // -------------------------------------------------------------------------
+  // Bölüm ortam katmanı (Claude Duet): startAmbience'tan SONRA çağrılır.
+  // ch 2 / 2026: akan su, damlalar, kıvılcım cızırtıları. ch 2 / 1986: uzak kazan uğultusu, seyrek damla.
+  // opts.drained: 2026'da su çekildiyse yalnızca damlalar kalır.
+  // -------------------------------------------------------------------------
+  _clearLayer() {
+    for (const t of this._layerTimers || []) clearTimeout(t);
+    this._layerTimers = [];
+    for (const n of this._layerNodes || []) { try { n.stop(); } catch (e) {} }
+    this._layerNodes = [];
+    if (this._layerGain) { try { this._layerGain.disconnect(); } catch (e) {} }
+    this._layerGain = null;
+    this.pumpRunning(false);
+  }
+
+  setChapterAmbience(ch, era, opts = {}) {
+    if (!this.ctx) return;
+    this._clearLayer();
+    if (ch !== 2) return;
+    const g = this.ctx.createGain(); g.gain.value = 1; g.connect(this.master);
+    this._layerGain = g;
+    const loop = (fn, min, max) => {
+      const tick = () => { if (!this._layerGain) return; fn(); this._layerTimers.push(setTimeout(tick, (min + Math.random() * (max - min)) * 1000)); };
+      this._layerTimers.push(setTimeout(tick, (min + Math.random() * (max - min)) * 500));
+    };
+    if (era === 'future') {
+      if (!opts.drained) {
+        // durgun ama hareketli su: alçak geçiren gürültü + yavaş dalgalanma
+        const w = this._noiseSource(true);
+        const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 520; f.Q.value = 1.5;
+        const wg = this.ctx.createGain(); wg.gain.value = 0.07;
+        const lfo = this.ctx.createOscillator(); lfo.frequency.value = 0.21;
+        const lg = this.ctx.createGain(); lg.gain.value = 0.035;
+        lfo.connect(lg); lg.connect(wg.gain);
+        w.connect(f); f.connect(wg); wg.connect(g); w.start(); lfo.start();
+        this._layerNodes.push(w, lfo);
+        loop(() => this.sparkCrackle(0.25 + Math.random() * 0.25, Math.random() * 2 - 1), 6, 15);
+        loop(() => this.waterStep(0.12, Math.random() * 2 - 1), 9, 20); // görünmeyen bir şey suyun içinde
+      }
+      loop(() => this._drip(0.15 + Math.random() * 0.15), 1.2, 4);
+    } else {
+      // 1986: kazan dairesinin uzak uğultusu
+      const o = this.ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 41;
+      const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 140;
+      const og = this.ctx.createGain(); og.gain.value = 0.035;
+      o.connect(lp); lp.connect(og); og.connect(g); o.start();
+      this._layerNodes.push(o);
+      loop(() => this._drip(0.08), 5, 12);
+      loop(() => this.creak(0.18), 14, 28); // raflar esniyor
+      if (opts.drained) this.pumpRunning(true); // vana açıksa pompa 1986'da hâlâ çalışıyor
+    }
+  }
+
+  _drip(vol = 0.2) {
+    if (!this.ctx) return;
+    const t = this.t;
+    const o = this.ctx.createOscillator(); o.type = 'sine';
+    const f0 = 900 + Math.random() * 900;
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 0.45, t + 0.09);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    const d = this.ctx.createDelay(); d.delayTime.value = 0.18 + Math.random() * 0.1;
+    const dg = this.ctx.createGain(); dg.gain.value = 0.3;
+    o.connect(g); this._panned(g, Math.random() * 2 - 1); g.connect(d); d.connect(dg); dg.connect(this.master);
+    o.start(t); o.stop(t + 0.2);
+  }
+
+  // suda adım: şapırtı + alçak çalkantı
+  waterStep(vol = 0.4, pan = 0) {
+    if (!this.ctx || vol <= 0.005) return;
+    const t = this.t;
+    const n = this._noiseSource();
+    const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(1400, t); f.frequency.exponentialRampToValueAtTime(500, t + 0.3); f.Q.value = 1.2;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5 * vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+    n.connect(f); f.connect(g); this._panned(g, pan); n.start(t, Math.random() * 3); n.stop(t + 0.5);
+    const o = this.ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(180, t + 0.05); o.frequency.exponentialRampToValueAtTime(70, t + 0.35);
+    const og = this.ctx.createGain(); og.gain.setValueAtTime(0.0001, t + 0.05); og.gain.exponentialRampToValueAtTime(0.18 * vol, t + 0.08); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+    o.connect(og); this._panned(og, pan); o.start(t + 0.05); o.stop(t + 0.42);
+  }
+
+  // elektrikli su / sarkan kablo cızırtısı
+  sparkCrackle(vol = 0.4, pan = 0) {
+    if (!this.ctx) return;
+    const t = this.t;
+    const count = 3 + Math.floor(Math.random() * 6);
+    for (let i = 0; i < count; i++) {
+      const t0 = t + Math.random() * 0.35;
+      const n = this._noiseSource();
+      const f = this.ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2500 + Math.random() * 3000;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol * (0.3 + Math.random() * 0.7), t0 + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.03 + Math.random() * 0.04);
+      n.connect(f); f.connect(g); this._panned(g, pan); n.start(t0, Math.random() * 3); n.stop(t0 + 0.08);
+    }
+    const hum = this.ctx.createOscillator(); hum.type = 'square'; hum.frequency.value = 100;
+    const hg = this.ctx.createGain(); hg.gain.setValueAtTime(0.012 * vol, t); hg.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+    hum.connect(hg); this._panned(hg, pan); hum.start(t); hum.stop(t + 0.5);
+  }
+
+  // makaralı bant: motor uğultusu + tıslama, sonunda klik
+  tapeReel(seconds = 3) {
+    if (!this.ctx) return;
+    const t = this.t;
+    const n = this._noiseSource();
+    const f = this.ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 3000;
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05, t + 0.3); g.gain.setValueAtTime(0.05, t + seconds - 0.3); g.gain.linearRampToValueAtTime(0.0001, t + seconds);
+    n.connect(f); f.connect(g); g.connect(this.master); n.start(t); n.stop(t + seconds + 0.1);
+    const m = this.ctx.createOscillator(); m.type = 'triangle'; m.frequency.setValueAtTime(55, t); m.frequency.linearRampToValueAtTime(62, t + 0.5);
+    const wow = this.ctx.createOscillator(); wow.frequency.value = 0.7; const wg = this.ctx.createGain(); wg.gain.value = 2.5;
+    wow.connect(wg); wg.connect(m.frequency);
+    const mg = this.ctx.createGain(); mg.gain.setValueAtTime(0.0001, t); mg.gain.linearRampToValueAtTime(0.03, t + 0.3); mg.gain.linearRampToValueAtTime(0.0001, t + seconds);
+    m.connect(mg); mg.connect(this.master); m.start(t); wow.start(t); m.stop(t + seconds + 0.1); wow.stop(t + seconds + 0.1);
+    setTimeout(() => this.flashlightClick(false), seconds * 1000);
+  }
+
+  // 1986 tahliye pompası çalışırken: ağır, titreşimli makine uğultusu
+  pumpRunning(on) {
+    if (!this.ctx) return;
+    if (!on) {
+      if (this._pump) { const { nodes, g } = this._pump; const t = this.t; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0.0001, t + 1.5); setTimeout(() => nodes.forEach((n) => { try { n.stop(); } catch (e) {} }), 1700); }
+      this._pump = null; return;
+    }
+    if (this._pump) return;
+    const t = this.t;
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.09, t + 2.5); g.connect(this.master);
+    const nodes = [];
+    for (const fq of [47, 94, 141]) {
+      const o = this.ctx.createOscillator(); o.type = fq === 47 ? 'sawtooth' : 'sine'; o.frequency.value = fq;
+      const og = this.ctx.createGain(); og.gain.value = fq === 47 ? 0.5 : 0.25;
+      o.connect(og); og.connect(g); o.start(t); nodes.push(o);
+    }
+    const am = this.ctx.createOscillator(); am.frequency.value = 3.1; const ag = this.ctx.createGain(); ag.gain.value = 0.03;
+    am.connect(ag); ag.connect(g.gain); am.start(t); nodes.push(am);
+    const n = this._noiseSource(true); const nf = this.ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 300; nf.Q.value = 0.8;
+    const ng = this.ctx.createGain(); ng.gain.value = 0.25; n.connect(nf); nf.connect(ng); ng.connect(g); n.start(t); nodes.push(n);
+    this._pump = { nodes, g };
   }
 
   setTension(v) { this.tension = Math.max(0, Math.min(1, v)); }

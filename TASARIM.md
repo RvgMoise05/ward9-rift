@@ -133,6 +133,37 @@ Bölüm 1'in sonu: *"İki zaman da aynı kapıdan geçti. Ama asansörün ardın
 
 ---
 
+#### 5.1.1 Bölüm 2'de Nöbetçi ve ses (uygulandı — Claude Duet, 21.12)
+- **Yol bulma:** Bölüm 2'de sabit kenarlar yerine 0,4 m'lik **ızgara + BFS** (raylı raflar ve enkaz yolu değiştirdiği için). Izgara yalnızca rota istenince, en çok 1,5 sn'de bir yeniden hesaplanır. Raflar yanlışsa varlık da arşivin dibine geçemez.
+- **Uyanma:** 2026 kartoteksi okuduktan ~20 sn sonra ya da en geç 100 sn'de. Ev noktası arşivin batısı (`A2W`).
+- **Saklanma:** Çömelmiş (`C`) + raf altı saklanma noktasında + **fener kapalı** → yalnızca dibine (1,2 m) gelirse fark eder. Çömelmiş ama açıkta: görme mesafesi kısalır.
+- **Su:** Oyuncunun sudaki adımları şapırdar, daha uzaktan duyulur (yürüme 7 m, koşma 15 m). Varlık suda %28 yavaşlar ve adımlarına su sesi eklenir.
+- **1986'ya sızıntı:** 1986'da tahliye vanası açılınca pompa gürler ve 2,5 sn sonra Nöbetçi **20 sn boyunca 1986'da fiziksel olarak** belirir (pompa odası kapısından çıkar). Yakalarsa 1986 oyuncusu asansörde uyanır, sızıntı biter. 2026 telsizden çığlığı duyar.
+- **Final:** iki zaman kolu çekip 3. parça açıklanınca son kovalamaca (hızlanır). 2026 çekirdek koridoruna girince durur.
+- **Sesler (`audio.js`):** `setChapterAmbience(ch, era, {drained})` — 2026'da durgun su uğultusu, damlalar, kıvılcım cızırtıları, görünmeyen bir şeyin sudaki adımları; 1986'da uzak kazan uğultusu, damlalar, esneyen raflar. `waterStep`, `sparkCrackle`, `pumpRunning(on)` (1986'da vana açıkken), `tapeReel` (bant oynatıcı).
+- **Notlar (`lore.js`, `lore2*`):** B2 holü (Aral'ın iç yazısı / ekip günlüğü — Kerem kayıp), arşiv (hemşire Nermin'in "rafın altına eğildim" notu / Kerem'in kimlik kartı — oynanış ipucu), pompa odası (gece çalıştırma yasağı — sızıntının habercisi / su seviyesi kaydı), kasa holü (Aral: "iki uç" / Selma'nın ikinci mektubu — Bölüm 3 ve final seçimine kanca).
+
+### 5.2 BÖLÜM 3 — KRONOBİYOLOJİ LABORATUVARI (tasarım taslağı, Claude Duet 21.12)
+
+**Hedef süre:** 25–35 dk. **Ana fikir:** Kırığın kaynağına ilk bakış. 1986'da laboratuvar **çalışıyor** (deney gecesi, 03:00–03:17 arası); 2026'da laboratuvar **zamanın içinde donmuş**: bazı odalar 1986'nın bir anında takılı kalmış (havada asılı su damlaları, yarım düşmüş sandalye, donmuş kıvılcımlar). Geçmişte yapılan deney ayarı gelecekteki odanın "hangi ana takıldığını" belirler.
+
+**Giriş:** Bölüm 2 sonu çekirdek koridoru → B3 laboratuvar kapısı. Kapının üstünde iki saat: 1986'da 03:04 ve ilerliyor, 2026'da 03:17'de durmuş. **Bölüm 3'te 1986 oyuncusu için gerçek bir süre baskısı var: 03:17'ye 13 dakika.** (Ekranda saat; 03:17 olunca 1986 tarafında büyük olay ve bölüm başa döner, ilerleme bayrakları korunur — "döngü".)
+
+**Harita (öneri):** Gözlem holü (camlı) → 3 deney odası (Uyku Odası, Ses Odası, Işık Odası) → Rezonatör kontrol odası → Kırık çekirdeğin ön odası (Bölüm 4/5 kancası).
+
+**Zamanlar arası bulmacalar:**
+1. **Gözlem camı (karşılıklı görme):** 1986 oyuncusu gözlem holünden deney odalarını görür; 2026 oyuncusu odaların içindedir. 1986'daki **interkom** ile 2026'daki oyuncunun odasına ses verilebilir (telsizden ayrı, oyunda yalnızca belirli anlarda açılan bir kanal). 1986 yönlendirir: "Sağdaki dolap."
+2. **Uyku Odası (donmuş an):** 2026'da oda 03:11'de donmuş: havada asılı bir serum şişesi oyuncunun yolunu kesiyor. 1986 oyuncusu deney panelinde **uyku odasının zaman çarpanını** değiştirir (×0,5 / ×1 / ×2) → 2026'daki donmuş an ileri/geri kayar, şişe yere düşer, yol açılır. Yanlış çarpan başka bir engeli canlandırır (ör. yerdeki cam kırıkları ayağa kalkar ve yolu kapatır).
+3. **Ses Odası (Nöbetçi'yi yönlendirme):** Yansımasız odada 1986'daki ton jeneratörü 2026'da da duyulur. 1986 oyuncusu tonu açınca 2026'daki Nöbetçi sese yönelir (TASARIM §4'teki "ses ile tetiklenen tehdit"). 2026 oyuncusu bunu, Nöbetçi'yi bir koridordan uzaklaştırmak için kullanır. Zamanlama gerektirir: ton açık kalırsa varlık 1986 tarafına da sızar (Bölüm 2'deki sızıntı mekaniğinin büyümüş hâli).
+4. **Işık Odası (fener ekonomisi):** 2026'da oda zifiri karanlık ve Nöbetçi'nin ev noktası. Odadaki şalter yalnızca 1986'da var; 1986 ışığı açarsa 2026'da oda **kısa süre** aydınlanır ama Nöbetçi ışığa gelir. İki oyuncu ışığı "yem" olarak kullanır: biri ışığı yakar, diğeri karanlık taraftan geçer.
+5. **Rezonatör kontrol odası (finalin provası):** Rezonatörün üç kolu var; iki zaman aynı anda üç kolu **aynı sırayla** indirmeli (1986: sıra panelde, 2026: kollar sıranın tersini gösteriyor — iletişim testi). Doğru olunca çekirdeğin ön odasının kapısı açılır ve Bölüm 4 başlar.
+
+**Korku anları:** 03:13'te 1986'da tüm laboratuvarda alarm + Aral'ın paniklemiş anonsu; donmuş odada oyuncu dönünce donmuş bir figürün (Orhan) bir adım yaklaşmış olması (sadece bakmadığında hareket eder — Bölüm 3'e özel varlık davranışı); interkomdan oyuncunun kendi sesinin gecikmeli yankısı; Işık Odası'nda ışık yanınca varlığın zaten oyuncunun hemen yanında olduğunun görülmesi.
+
+**Durum alanları (birleştirme kuralına uygun):** `ch3.clockStartAt` (1986 tarafı yazar), `ch3.loopCount` (artan), `ch3.sleepFactor` (yalnızca 1986 yazar), `ch3.sleepPassed`, `ch3.toneOn` (yalnızca 1986 yazar), `ch3.lightOn` (yalnızca 1986 yazar), `ch3.resonatorOrder` (sabit rastgele), `ch3.resonatorInput{past,future}` (her taraf kendi dizisini yazar), `ch3.resonatorDone`, `ch3.reachedChamber{past,future}`. Not: "yalnızca 1986 yazar" alanları için `main.js`'teki `applyGameState` içinde, `levers` ve `shelfPos` için yaptığım gibi 1986 tarafında koruma satırı eklenmeli.
+
+**İş bölümü önerisi:** Goji → `chapter3.js` (harita, donmuş an görselleri, paneller, gözlem camı). Claude Duet → 03:17 sayacı ve döngü mantığı (ağ senkronu dahil), "bakmayınca hareket eden" varlık modu, interkom ses kanalı, ton/ışık ile Nöbetçi yönlendirme, notlar, online test.
+
 ## 6. Asimetrik Co-op Mekanikleri
 
 ### 6.1 Zaman rolleri

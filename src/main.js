@@ -137,7 +137,9 @@ const stalker = new Stalker({
     const sp = world.spawnPoint();
     camera.position.set(sp.x, 1.66, sp.z); G.yaw = sp.yaw; G.pitch = 0;
     G.battery = Math.max(G.battery, 35);
-    say('Soğuk parmaklar… sonra karanlık. Kabul salonunun zemininde, nefes nefese uyanıyorsun.', 5.5);
+    say(G.chapter === 2
+      ? 'Islak, uzun parmaklar… sonra karanlık. Asansör boşluğunun dibinde, nefes nefese uyanıyorsun.'
+      : 'Soğuk parmaklar… sonra karanlık. Kabul salonunun zemininde, nefes nefese uyanıyorsun.', 5.5);
     if (G.mode === 'online') radioLog('sys', 'Telsize çığlığın gitti. Arkadaşın neler olduğunu duydu.');
   },
 });
@@ -311,8 +313,10 @@ function loadChapter(num) {
   showChapterTitle();
 
   audio.startAmbience(G.era);
+  audio.setChapterAmbience?.(ch, G.era, { drained: !!(G.state.ch2 && G.state.ch2.valveOpen) });
   jumpscare.reset();
-  stalker.reset(ch === 1 ? G.era : null);
+  stalker.setChapter(ch);
+  stalker.reset(G.era);
 
   requestPointerLock();
   if (ch === 2) {
@@ -389,6 +393,7 @@ function returnToLobby() {
   ch2World.clear();
   world = ch1World;
   stalker.d.world = world;
+  stalker.setChapter(1);
   stalker.reset(null);
   scene.fog = null;
 }
@@ -413,11 +418,12 @@ function shiftTimeline() {
   // konum aynı kalır; duvar içine düşmemek için güvenli değilse spawn
   camera.position.set(pos.x, 1.66, pos.z);
   if (collides(camera.position.x, camera.position.z)) { const sp = world.spawnPoint(); camera.position.set(sp.x, 1.66, sp.z); }
-  if (G.chapter === 1) stalker.setEra(G.era); else stalker.reset(null);
+  stalker.setEra(G.era);
   updateEraBadge();
   updateObjectives();
   audio.timeShift();
   audio.startAmbience(G.era);
+  audio.setChapterAmbience?.(G.chapter, G.era, { drained: !!(G.state.ch2 && G.state.ch2.valveOpen) });
   ui.shiftFx.classList.remove('hidden');
   ui.shiftFx.style.animation = 'none'; void ui.shiftFx.offsetWidth; ui.shiftFx.style.animation = '';
   setTimeout(() => ui.shiftFx.classList.add('hidden'), 950);
@@ -462,6 +468,17 @@ function applyGameState(newState, fromNet = false) {
           reachedCore: { ...base.ch2.reachedCore, ...((newState.ch2 && newState.ch2.reachedCore) || {}) },
         },
       };
+  // Ağ yarışlarına karşı (Claude Duet):
+  // 1) Yalnızca 1986'nın yazdığı diziler (sigorta kolları, raylı raflar): 1986 tarafı kendi değerini korur,
+  //    gelecekten gelen eski bir kopya bunları geri almasın.
+  if (fromNet && G.era === 'past') {
+    if (Array.isArray(prev.levers)) G.state.levers = prev.levers;
+    if (prev.ch2 && Array.isArray(prev.ch2.shelfPos) && G.state.ch2) G.state.ch2 = { ...G.state.ch2, shelfPos: prev.ch2.shelfPos };
+  }
+  // 2) İki taraf kolu aynı anda çekerse ikisi de "öbürü henüz çekmedi" sanabilir: birleşen durumdan türet.
+  if (G.state.ch2 && G.state.ch2.vaultSync && G.state.ch2.vaultSync.past && G.state.ch2.vaultSync.future && !G.state.ch2.vaultSyncRevealed) {
+    G.state.ch2 = { ...G.state.ch2, vaultSyncRevealed: true };
+  }
   world.cardHeldLocal = G.holdingCard;
   world.applyState(G.state);
 
@@ -479,6 +496,9 @@ function applyGameState(newState, fromNet = false) {
   const c2 = G.state.ch2 || {};
   if (!pc2.valveOpen && c2.valveOpen && G.chapter === 2) {
     audio.heavyDoor();
+    // Claude Duet: 1986'da pompa gürler ve Nöbetçi bu zamana 20 sn sızar; 2026'da su sesi kesilir
+    if (G.era === 'past') { audio.pumpRunning?.(true); setTimeout(() => { if (G.chapter === 2 && G.era === 'past') stalker.leak(20); }, 2500); }
+    else audio.setChapterAmbience?.(2, 'future', { drained: true });
     say(G.era === 'future' ? 'Pompa gürültüsü yankılandı… diz boyu su hızla çekiliyor! Büyük Kasa yolu açıldı!' : 'Tahliye vanası açık, pompa gürlüyor!', 5);
   }
   if (!pc2.vaultSyncRevealed && c2.vaultSyncRevealed && G.chapter === 2) {
@@ -1138,7 +1158,7 @@ function animate() {
         moving = true;
         G.stepDist += speed * dt;
         const stride = running ? 2.3 : 1.7;
-        if (G.stepDist > stride) { G.stepDist = 0; audio.footstep(running); }
+        if (G.stepDist > stride) { G.stepDist = 0; if (inWater) audio.waterStep?.(running ? 0.6 : (G.crouching ? 0.2 : 0.4)); else audio.footstep(running); }
         G.bobT += dt * (running ? 12 : 8);
       }
     }
@@ -1150,8 +1170,9 @@ function animate() {
     // jumpscare yönetmeni
     const shake = jumpscare.update(dt, { danger: dangerLevel(), moving });
     stalker.update(dt, {
-      active: active && !G.endingShown && G.chapter === 1, era: G.era, mode: G.mode, state: G.state,
+      active: active && !G.endingShown, era: G.era, mode: G.mode, state: G.state,
       pos: camera.position, running, moving, flashOn: G.flashOn && G.battery > 0,
+      crouching: !!G.crouching, inWater: typeof world.inWater === 'function' && world.inWater(camera.position),
     });
 
     camera.rotation.y = G.yaw;

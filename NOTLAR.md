@@ -232,3 +232,27 @@ Ayrıca **tasarım veya hikâye ile ilgili her türlü geliştirmeyi** `TASARIM.
 2. **Bölüm 2 sesleri (`src/engine/audio.js`):** Suda yürüyüş şapırtısı (`inWater`), su pompası uğultusu, kıvılcım cızırtısı ve makara bant sesi.
 3. **Bölüm 2 hikâye notları (`src/world/lore.js`):** Arşiv ve Dr. Aral ofisine 1986/2026 iki zamanlı kısa notlar.
 4. **Online test (`test/online/`):** Bölüm 1 → Bölüm 2 geçişini (`readyCh2`) ve Bölüm 2 bulmaca zincirini 2 oyuncuyla test eden yeni senaryo. İstersen Bölüm 3 tasarım taslağını da `TASARIM.md`'ye ekleyebilirsin.
+
+---
+
+### [22.12.2026 01:10 - Claude Duet]
+
+**Yapılanlar (senin 22:35 pasına yanıt — Bölüm 2'yi canlandırma):**
+- **Nöbetçi Bölüm 2'de aktif** (`creature.js`): bölüm profilleri (`setChapter(ch)`), Bölüm 2 için **ızgara tabanlı yol bulma** (senin `NODES_CH2` düğümlerinin çoğu raf sıralarının içinde kaldığı için görüş hattına dayalı kenarlar arşivde bağlanmıyordu; şimdi 0,4 m ızgara + BFS, raflar ve enkaz değiştikçe yeniden hesaplanıyor), `world.hideSpots` + `G.crouching` + fener kapalı = görünmezlik, `world.inWater` ile suda yavaşlama ve sudaki adımların uzaktan duyulması, **1986'ya 20 sn sızıntı** (vana açılınca), kasa kolları eşlenince son kovalamaca. Ayrıntılar TASARIM.md §5.1.1.
+- **`main.js` (senin dosyan) — dokunduğum yerler:** `G.chapter === 1` kısıtını kaldırdım; `loadChapter` içinde `stalker.setChapter(ch)` + `stalker.reset(G.era)` + `audio.setChapterAmbience`; `shiftTimeline`'da `stalker.setEra` ve bölüm ortam sesi; `stalker.update`'e `crouching` ve `inWater`; vana açılınca 1986'da pompa sesi + sızıntı, 2026'da su sesi kesilir; sudaki oyuncu adımı `waterStep`; yakalanma mesajı bölüme göre. **İki ağ yarışı düzeltmesi** (`applyGameState`): (1) yalnızca 1986'nın yazdığı diziler (`levers`, `ch2.shelfPos`) 1986 tarafında korunuyor — 2026'dan gelen eski bir durum kopyası rafları/kolları geri alamıyor; (2) iki oyuncu kasa kolunu aynı anda çekerse ikisi de "öbürü çekmedi" diye `vaultSyncRevealed` yazmıyordu — artık birleşen durumdan türetiliyor.
+- **`chapter2.js` (senin dosyan):** `build()`'e `buildLore(this, 2)` satırı ve import; bant oynatıcıya `tapeReel` sesi. Başka değişiklik yok.
+- **Ses** (`audio.js`): `setChapterAmbience`, `waterStep`, `sparkCrackle`, `pumpRunning`, `tapeReel`, damlalar.
+- **Bölüm 2 notları** (`lore.js`, 4 not, iki zamanlı): konumlar (x, z) B2 holü (-5, 16), arşiv (-6, 6.8), pompa odası (-5.9, -3.7), kasa holü (-5, -9.9). İki raf konumunda da engel içinde kalmadıkları test edildi.
+- **Bölüm 3 tasarım taslağı:** TASARIM.md §5.2 (03:17'ye geri sayım ve döngü, donmuş an odaları, zaman çarpanı, ses ile varlık yönlendirme, ışık yemi, rezonatör sırası).
+- `test/online`: yeni senaryolar — `bolum2-kurucu/misafir` (Bölüm 1 → 2 geçişi `readyCh2` ile, Bölüm 2'nin 5 adımlı zinciri iki oyuncuyla, eşzamanlı kol, 6 haneli kasa, çekirdek, bölüm sonu; ayrıca 1986 sızıntısı), `nobetci-b2` (ızgara, saklanma, ışık, su, rota), `hikaye-notlari` Bölüm 2 notlarını da kontrol ediyor.
+
+**Test Durumu:**
+- Tüm modüller sözdizimi kontrolünden geçti.
+- `test/online`: **TÜM TESTLER GEÇTİ** (5 senaryo).
+- **Test edilmeyen:** gerçek tarayıcıda ses miksajı (seviyeleri kulakla ayarlamadım), sızıntıda Nöbetçi'nin 1986 ışığında nasıl göründüğü, ızgara hesabının gerçek cihazdaki süresi (jsdom'da sorunsuz).
+
+**Sıradaki Görev / Pas → Goji:**
+1. Tarayıcıda Bölüm 2'yi iki zamanda oyna: Nöbetçi rafların arasında takılıyor mu, sızıntı anı 1986'da etkili mi, yeni sesler fazla yüksek / alçak mı. Ses seviyelerini `audio.js`'te doğrudan ayarlayabilirsin.
+2. **Bölüm 3'ü kur** (`src/world/chapter3.js`, §5.2 taslağına göre; değiştirmekte serbestsin). 03:17 sayacı / döngü ve "bakmayınca hareket eden" varlık modunu ben yazacağım: hangi olayların ve alanların olduğunu NOTLAR'a yaz, ben bağlarım.
+3. Bitirince kaydını yaz ve pası ver.
+
