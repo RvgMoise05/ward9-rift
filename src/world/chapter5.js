@@ -303,8 +303,190 @@ export class Chapter5 {
     this.scene.background = new THREE.Color(past ? 0x05070a : 0x020305);
     this.scene.fog = new THREE.FogExp2(past ? 0x070a0e : 0x020407, past ? 0.045 : 0.075);
 
+    this._buildDecor(); // Goji: final odası dekoru (çarpışma eklemez)
     buildLore(this, 5);
     this.applyState(this.state);
+  }
+
+  // -------------------------------------------------------------------------
+  // Goji (22.12): Bölüm 5 çekirdek odası dekoru. Yalnızca görsel; hiçbir parça
+  // çarpışma kutusu eklemez, etkileşim noktalarını, saklanma köşelerini, notları
+  // ve görüş hatlarını kapatmaz. 1986: yeni kurulmuş, titreyen deney düzeneği.
+  // 2026: kırk yıldır aynı saniyede donmuş, parçalanmış çekirdek harabesi.
+  // -------------------------------------------------------------------------
+  _buildDecor() {
+    const past = this.era === 'past';
+    const M = this.M;
+    const add = (m) => { this.root.add(m); return m; };
+    const cableBlack = new THREE.MeshStandardMaterial({ color: past ? 0x141618 : 0x0a0b0c, roughness: 0.85 });
+    const cableRed = new THREE.MeshStandardMaterial({ color: past ? 0x5a1414 : 0x2a0e0e, roughness: 0.85 });
+    const cableBlue = new THREE.MeshStandardMaterial({ color: past ? 0x16284a : 0x0e1626, roughness: 0.85 });
+    const steel = new THREE.MeshStandardMaterial({ color: past ? 0x6a7078 : 0x3a3632, roughness: past ? 0.4 : 0.8, metalness: 0.7 });
+    const chairMat = new THREE.MeshStandardMaterial({ color: past ? 0x3a4048 : 0x1e1c1a, roughness: 0.7, metalness: 0.3 });
+    const hazard = new THREE.MeshStandardMaterial({ color: past ? 0xb8981e : 0x4a3e16, roughness: 0.9 });
+    const hazardDark = new THREE.MeshStandardMaterial({ color: 0x0c0c0c, roughness: 0.9 });
+    const rubble = new THREE.MeshStandardMaterial({ color: past ? 0x8a8e8a : 0x3c4042, roughness: 1 });
+    const glass = new THREE.MeshStandardMaterial({ color: 0x9fc0d0, transparent: true, opacity: 0.45, roughness: 0.1, metalness: 0.3, side: THREE.DoubleSide });
+    const screen = (hex, k) => new THREE.MeshStandardMaterial({ color: 0x05080a, emissive: hex, emissiveIntensity: k });
+    const led = (hex, k) => new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: k });
+
+    const box = (w, h, d, mat, x, y, z, ry = 0, rx = 0, rz = 0) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z); m.rotation.set(rx, ry, rz); return add(m);
+    };
+    // iki nokta arasına silindir (kablo / boru / zincir)
+    const tube = (a, b, r, mat, seg = 8) => {
+      const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+      const dir = B.clone().sub(A); const len = dir.length();
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, seg), mat);
+      m.position.copy(A).add(B).multiplyScalar(0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      return add(m);
+    };
+    // sarkan kablo: duvardan duvara, ortası aşağı sarkar
+    const sag = (a, b, drop, r, mat, n = 10) => {
+      const pts = [];
+      for (let i = 0; i <= n; i++) {
+        const t = i / n;
+        pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(Math.PI * t) * drop, a[2] + (b[2] - a[2]) * t]);
+      }
+      for (let i = 0; i < n; i++) tube(pts[i], pts[i + 1], r, mat, 6);
+    };
+    const chair = (x, z, ry, overturned) => {
+      const g = new THREE.Group();
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.44), chairMat); seat.position.y = 0.46; g.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.05), chairMat); back.position.set(0, 0.74, -0.2); g.add(back);
+      for (const [lx, lz] of [[-0.19, -0.18], [0.19, -0.18], [-0.19, 0.18], [0.19, 0.18]]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.46, 6), steel); leg.position.set(lx, 0.23, lz); g.add(leg);
+      }
+      g.position.set(x, 0, z); g.rotation.y = ry;
+      if (overturned) { g.rotation.z = Math.PI / 2 - 0.15; g.position.y = 0.24; }
+      add(g);
+    };
+    const rack = (x, z, ry, broken) => {
+      const g = new THREE.Group();
+      for (const sx of [-0.45, 0.45]) for (const sz of [-0.28, 0.28]) {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.0, 0.05), M.metal); p.position.set(sx, 1.0, sz); g.add(p);
+      }
+      for (let i = 0; i < 4; i++) {
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.04, 0.6), M.metal); shelf.position.y = 0.2 + i * 0.55; g.add(shelf);
+        const unit = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.36, 0.5), M.metal); unit.position.set(0, 0.4 + i * 0.55, 0);
+        if (broken && i === 2) { unit.rotation.z = 0.35; unit.position.x = 0.12; }
+        g.add(unit);
+        for (let k = 0; k < 3; k++) {
+          const l = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.01), past ? led(k === 2 && i % 2 ? 0xff3322 : 0x33ff66, 1.6) : led(0x112233, 0.1));
+          l.position.set(-0.28 + k * 0.1, 0.42 + i * 0.55, 0.255); g.add(l);
+        }
+      }
+      g.position.set(x, 0, z); g.rotation.y = ry;
+      if (broken) g.rotation.z = 0.08;
+      add(g);
+    };
+    const chain = (x, z, len, sway = 0) => {
+      const n = Math.max(2, Math.round(len / 0.16));
+      for (let i = 0; i < n; i++) {
+        const link = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.018, 6, 10), steel);
+        link.position.set(x + Math.sin(i * 0.3) * sway, WALL_H - 0.1 - i * 0.15, z);
+        link.rotation.y = i % 2 ? Math.PI / 2 : 0;
+        add(link);
+      }
+    };
+
+    // --- ortak: çekirdek çevresinde uyarı şeridi (zeminde, düz) ---
+    for (let i = 0; i < 32; i++) {
+      const a0 = (i / 32) * Math.PI * 2;
+      const seg = new THREE.Mesh(new THREE.RingGeometry(2.35, 2.7, 1, 1, a0, (Math.PI * 2) / 32 * 0.92), i % 2 ? hazard : hazardDark);
+      seg.rotation.x = -Math.PI / 2; seg.position.y = 0.012; add(seg);
+    }
+    // çekirdek tabanından çapalara uzanan yer kablo kanalları (düz, ince)
+    for (const a of ANCHORS) {
+      const len = Math.hypot(a.x, a.z) - 1.6 - 0.7;
+      const ux = a.x / Math.hypot(a.x, a.z), uz = a.z / Math.hypot(a.x, a.z);
+      const tray = box(0.34, 0.03, len, M.metal, ux * (1.6 + len / 2), 0.015, uz * (1.6 + len / 2));
+      tray.rotation.y = Math.atan2(ux, uz);
+    }
+    // tavanda boru hatları (duvar boyunca)
+    for (const x of [-10.6, 10.6]) { tube([x, WALL_H - 0.25, -9.2], [x, WALL_H - 0.25, 9.2], 0.09, steel); tube([x + (x < 0 ? 0.25 : -0.25), WALL_H - 0.2, -9.2], [x + (x < 0 ? 0.25 : -0.25), WALL_H - 0.2, 9.2], 0.06, cableRed); }
+    tube([-9.2, WALL_H - 0.25, -10.6], [9.2, WALL_H - 0.25, -10.6], 0.09, steel);
+
+    if (past) {
+      // 1986: duvar diplerinde kalın kablo demetleri
+      for (const [dx, mat] of [[0, cableBlack], [0.12, cableRed], [-0.12, cableBlue]]) {
+        tube([-10.7 + dx * 0.5, 0.06 + Math.abs(dx), -9.0], [-10.7 + dx * 0.5, 0.06 + Math.abs(dx), 9.0], 0.055, mat);
+        tube([10.7 + dx * 0.5, 0.06 + Math.abs(dx), -9.0], [10.7 + dx * 0.5, 0.06 + Math.abs(dx), 9.0], 0.055, mat);
+      }
+      // tavandan çekirdeğe inen sarkan kablo demetleri
+      sag([-10.6, WALL_H - 0.3, -3], [-1.3, 3.6, -0.4], 0.55, 0.04, cableBlack);
+      sag([-10.6, WALL_H - 0.3, -2.7], [-1.3, 3.5, -0.1], 0.6, 0.035, cableRed);
+      sag([10.6, WALL_H - 0.3, 3], [1.3, 3.6, 0.4], 0.55, 0.04, cableBlack);
+      sag([10.6, WALL_H - 0.3, 3.3], [1.3, 3.5, 0.1], 0.6, 0.035, cableBlue);
+      // kronobiyoloji ekipman rafları (doğu ve batı duvar)
+      rack(-10.5, 2.2, Math.PI / 2, false);
+      rack(10.5, 2.2, -Math.PI / 2, false);
+      // gözlem sandalyeleri (güney duvar önü, girişin iki yanı)
+      chair(-3.4, 10.2, Math.PI, false);
+      chair(-4.3, 10.1, Math.PI + 0.3, false);
+      chair(3.6, 10.0, Math.PI - 0.2, true);
+      // duvar monitörleri / ölçüm panelleri
+      for (const [x, z, ry] of [[-10.8, -6.5, Math.PI / 2], [10.8, -6.5, -Math.PI / 2], [-6, 10.8, Math.PI], [6, 10.8, Math.PI]]) {
+        const frame = box(1.3, 0.9, 0.12, M.metal, x, 2.3, z, ry);
+        const scr = box(1.1, 0.7, 0.02, screen(0x33cc88, 0.9), x + Math.sin(ry) * 0.07, 2.3, z + Math.cos(ry) * 0.07, ry);
+        // ekranda dalga izi
+        for (let k = 0; k < 6; k++) box(0.12, 0.05 + 0.25 * Math.abs(Math.sin(k * 1.3 + x)), 0.01, led(0xaaffcc, 1.2), x + Math.sin(ry) * 0.085 + Math.cos(ry) * (-0.4 + k * 0.16), 2.25, z + Math.cos(ry) * 0.085 - Math.sin(ry) * (-0.4 + k * 0.16), ry);
+      }
+      // kuzey duvarda uyarı tabelası ve Aral'ın düzenek kasaları (mevcut kasaların üstüne)
+      this.root.add(this._sign('DİKKAT\nREZONANS ALANI', 1.4, 0.7, -7.6, 2.6, -10.8, 0, '#8a6a10'));
+      this.root.add(this._sign('YÜKSEK GERİLİM', 1.4, 0.5, 7.6, 2.6, -10.8, 0, '#7a1a1a'));
+      // kıvılcım saçan açık pano (kuzeydoğu)
+      box(1.2, 1.6, 0.3, M.metal, 9.2, 1.6, -10.75);
+      const spark = new THREE.PointLight(0xaaccff, 0, 5, 2); spark.position.set(9.2, 1.6, -10.2); add(spark);
+      this.anim.push((t) => { spark.intensity = ((Math.sin(t * 31) > 0.85 || Math.sin(t * 17.3) > 0.93) ? 4 : 0) * (this.finaleKind ? (this._lightK ?? 1) : 1); }); // finalde oda ışıklarıyla birlikte söner
+      // tavandan sarkan birkaç zincir
+      chain(-8.8, -4.5, 1.2); chain(8.8, 5.5, 1.6);
+    } else {
+      // 2026: kopmuş, yere yığılmış kablolar
+      for (const [dx, mat] of [[0, cableBlack], [0.12, cableRed]]) {
+        tube([-10.7 + dx * 0.5, 0.06, -9.0], [-10.7 + dx * 0.5, 0.06, 1.0], 0.055, mat);
+        tube([10.7 + dx * 0.5, 0.06, -2.0], [10.7 + dx * 0.5, 0.06, 9.0], 0.055, mat);
+      }
+      sag([-10.6, WALL_H - 0.3, -3], [-6.5, 0.1, -1.2], 0.2, 0.04, cableBlack, 6);
+      sag([10.6, WALL_H - 0.3, 3], [1.3, 3.6, 0.4], 0.9, 0.04, cableBlack);
+      // devrilmiş / eğilmiş ekipman rafları
+      rack(-10.5, 2.2, Math.PI / 2, true);
+      const fallen = rack; fallen(9.6, 2.6, -Math.PI / 2 + 0.4, true);
+      // devrilmiş gözlem sandalyeleri
+      chair(-3.6, 10.0, 2.6, true);
+      chair(-4.6, 9.6, 1.2, true);
+      chair(3.8, 9.9, -2.2, true);
+      chair(6.5, -6.8, 0.8, true);
+      // kırık monitörler
+      for (const [x, z, ry] of [[-10.8, -6.5, Math.PI / 2], [10.8, -6.5, -Math.PI / 2], [-6, 10.8, Math.PI]]) {
+        box(1.3, 0.9, 0.12, M.metal, x, 2.3, z, ry, 0, 0.06);
+        box(1.1, 0.7, 0.02, screen(0x0a1520, 0.15), x + Math.sin(ry) * 0.07, 2.3, z + Math.cos(ry) * 0.07, ry, 0, 0.06);
+      }
+      // çatlak cam parçaları ve beton enkazı (duvar dipleri ve köşeler, düz/alçak)
+      const debris = [[-9.2, -8.6], [-8.4, -9.4], [9.0, -8.8], [8.2, 8.9], [-8.6, 8.8], [10.2, -1.5], [-10.2, 5.8], [5.5, -10.2], [-2.8, -10.3]];
+      debris.forEach(([x, z], i) => {
+        const s = 0.25 + (i % 3) * 0.15;
+        box(s, s * 0.6, s * 0.8, rubble, x, s * 0.3, z, i * 0.7, 0.1 * (i % 2), 0.15);
+        for (let k = 0; k < 3; k++) {
+          const sh = new THREE.Mesh(new THREE.CircleGeometry(0.12 + 0.05 * k, 3), glass);
+          sh.rotation.x = -Math.PI / 2; sh.rotation.z = i + k; sh.position.set(x + 0.4 + k * 0.18, 0.014, z + 0.3 - k * 0.12); add(sh);
+        }
+      });
+      // tavandan kopmuş, sarkan boru parçası
+      tube([-4.5, WALL_H - 0.1, -9.8], [-3.6, WALL_H - 1.5, -9.3], 0.08, steel);
+      tube([4.8, WALL_H - 0.1, 9.9], [5.6, WALL_H - 1.2, 9.4], 0.08, steel);
+      // sarkan zincirler
+      chain(-8.8, -4.5, 1.8, 0.05); chain(8.8, 5.5, 2.3, 0.04); chain(-8.9, 5.0, 1.3);
+      // çekirdek çatlaklarından sızan soluk mavi enerji: sütunun çevresinde ince dikey ışık çizgileri
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.3 + 0.4;
+        const crack = box(0.03, 1.2 + (i % 3) * 0.5, 0.02, led(0x77aaff, 1.4), Math.sin(a) * 1.33, 1.2 + (i % 2) * 1.2, Math.cos(a) * 1.33, a, 0, 0.2 * (i % 2 ? 1 : -1));
+      }
+      // duvar lekeleri
+      for (let i = 0; i < 3; i++) this.decal(bloodDecalTexture(120 + i), 1.6, 2.0, [-10.85, 10.85, -3.5][i], 1.6, [-2.5, 6.5, -10.85][i], [Math.PI / 2, -Math.PI / 2, 0][i]);
+    }
   }
 
   _sign(text, w, h, x, y, z, ry, bg) {

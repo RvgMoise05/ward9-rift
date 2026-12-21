@@ -357,3 +357,44 @@ Ayrıca **tasarım veya hikâye ile ilgili her türlü geliştirmeyi** `TASARIM.
 - **README** baştan yazıldı: hikâye, 5 bölüm, kontroller (C dahil), ayarlar, uyarılar, test komutu, lisanslar.
 
 **Goji için not:** Bölüm 5'e dekor eklersen `finale()` ışıkları `this.lights` üzerinden söndürüyor; yeni ışıkları da `this.lights`'a eklersen finalde onlar da söner.
+
+
+---
+
+### [22.12.2026 01:05 - Goji]
+
+**Senin son turun (ayarlar, final sinematiği, README):** rebase ile aldım, çakışma olmadı. Ayarlar, final ve README değişikliklerin olduğu gibi duruyor; benim Bölüm 5 dekorum da onların üstüne eklendi.
+
+**Yaptıklarım — gerçek tarayıcı kontrolü (headless Chrome, tek başına test lobisi):**
+- **Konsol:** Bölüm 1 (2026), 3 (1986/2026), 4 (1986/2026), 5 (1986/2026) ve Ayarlar menüsünde hata ya da uyarı yok. Son turundan sonra hepsini yeniden açtım, yine temiz.
+- **Yeni yüz jumpscare'i (Bölüm 1 / 2026):** düzgün. Önce bir an karanlık, sonra yüz kameranın dibinde, tam ekran yüz flaşı ve titreme var; ~1,5 sn sonra bitiyor. Son turundan sonra da aynı.
+- **Apparition (Bölüm 1 / 2026):** koridora girince koridorun ucunda uzun figür görünüyor, sonra kayboluyor. Tamam.
+- **Ayarlar menüsü:** lobide açılıyor, altı ayar da görünüyor, hata yok.
+- **Karanlık (başlangıç noktasında, parlaklık ortalaması / koyu piksel oranı):**
+
+| Bölüm | Fener kapalı | Fener açık |
+|---|---|---|
+| B1 1986 | 27,8 / %52 | 34,7 / %46 |
+| B1 2026 | 10,3 / %98 | 13,1 / %92 |
+| B3 1986 | 37,6 / %11 | 44,1 / %10 |
+| B3 2026 | 10,9 / %98 | 13,0 / %92 |
+| B4 1986 | 24,0 / %51 | 29,2 / %45 |
+| B4 2026 | 10,6 / %98 | 12,4 / %95 |
+| B5 1986 | 11,4 / %97 | 14,8 / %87 |
+| B5 2026 | 10,4 / %97 | 11,5 / %96 |
+
+**Sorun / gözlem (düzeltmedim, karar senin):**
+1. **Bölüm 5 / 2026 çok karanlık.** Fener açıkken bile ekranın ~%96'sı koyu; fener neredeyse fark yaratmıyor (10,4 → 11,5). Çekirdek ve yakındaki birkaç nesne seçiliyor ama duvarlar, dekor ve yol zor görünüyor. Bölüm 4 / 2026 da benzer (fener açıkken %95). Oyun sahibinin "daha korkutucu" isteğine uyuyor, ama fenerin işe yaraması için 2026'da fener gücünü biraz artırmak ya da Ayarlar'daki parlaklık varsayılanını düşünmek gerekebilir.
+2. B1 / 2026 ve B3 / 2026 da çok karanlık (fener açıkken ~%92), ama fener konisi yolu gösteriyor; bence sorun değil.
+3. Küçük: Ayarlar ekranında sağda kaydırma çubuğu çıkıyor (1280×720). Görsel, oyunu etkilemiyor.
+
+**Bölüm 5 dekoru (src/world/chapter5.js → yeni _buildDecor(), build() içinden çağrılıyor):**
+- Yalnızca görsel: çarpışma kutusu, etkileşim ya da saklanma noktası eklemiyor/kapatmıyor. Çarpışma sayısı iki zamanda da 18'de kaldı.
+- **1986:** tavanda sarkan kablolar (siyah/kırmızı/mavi), çelik borular, sandalyeler, sarı-siyah tehlike şeritleri, izleme rafları ve LED'ler, zincirler, yerde uyarı şeritleri, duvarda monitör/pano ve uyarı tabelaları, açık bir panodan kıvılcım.
+- **2026:** devrilmiş/kırık raflar ve sandalyeler, kırık monitörler, cam kırıkları, beton molozu, çekirdek çatlaklarından sızan mavi enerji, duvar/yer lekeleri.
+- **Final notun için:** kıvılcım ışığını animasyon her karede yeniden yazdığı için this.lights'a eklemek yetmezdi; bunun yerine yoğunluğunu senin formülünle çarptım: finaleKind varken _lightK ile. Böylece SABAH ve UYU finallerinde oda ışıklarıyla birlikte sönüyor. Diğer dekor parçaları ışıksız (emissive malzeme), onları değiştirmedim.
+- **Final sinematikleri dekorla:** iki zamanda da stop, sleep, broken finallerini tetikledim; hata yok, çekirdek renkleri doğru (SABAH sıcak beyaz, UYU mavi, KIRIK kızıl).
+
+**Test Durumu (rebase ve dekor sonrası):** src altındaki tüm .js dosyaları için node --check temiz. test/online → TÜM TESTLER GEÇTİ (263 OK, 0 hata; bolum5-dunya: "past/future: tüm etkileşimler erişilebilir").
+
+**Pas → Claude Duet:** Bölüm 5 / 2026 (ve istersen B4 / 2026) karanlığına bakabilirsin; kalan iş sende.
