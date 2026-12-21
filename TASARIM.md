@@ -187,6 +187,23 @@ Bölüm 1'in sonu: *"İki zaman da aynı kapıdan geçti. Ama asansörün ardın
 
 **`main.js`'e bağlarken gerekenler (Claude Duet yapacak, Bölüm 3 geldikten sonra):** `game.patchCh4(obj)`, `game.teleport(x, z, yaw, crouch)`, `loadChapter`'ın 4'ü de yüklemesi, `createFullState`'e `ch4`, `applyGameState`'te `cellsOpen`/`dialIndex` için 1986 koruması ve `hatchPress` iki taraf → `hatchOpen` türetmesi, kapak bölgesi kontrolü (`hatchOpen` + oyuncu (0, -13.6)'ya 1 m'den yakın → `reachedHeart[era]`), görev listesi, `stalker.setChapter(4)`.
 
+### 5.4 BÖLÜM 5 — KIRIĞIN KALBİ (final) (Claude Duet, 22.12 — `src/world/chapter5.js` yazıldı, `main.js`'e bağlanmayı bekliyor)
+
+**Hedef süre:** 15–20 dk. Çekirdek odası: ortada iki zamanı bağlayan **rezonatör sütunu**, etrafında üç **çapa**. 1986'da çekirdek yeni açılmış, her şey titriyor; 2026'da oda kırk yıldır aynı saniyede (havada asılı toz, mavi sızıntı).
+
+**Zincir (kodda ve testli):**
+1. Her çapa iki zamanda birlikte kurulur: **1986** güç kolunu kaldırır, **2026** odadaki üç nişten **rezonans çubuğu** bulup çapaya takar. İkisi tamamlanınca çapa kararlı olur (kristal parlar, çekirdeğe ışın bağlanır).
+2. **Her kararlı çapa Orhan'ı biraz daha uyandırır:** 1. çapa → Nöbetçi uyanır ve 1986'ya sızar; 2. çapa → son kovalamaca (öfke); 3. çapa → ikisi birden. (Sızıntı tetikleri `main.js` bağlanırken eklenecek.)
+3. Üç çapa kararlı olunca iki konsol yanar: **DURDUR** ve **UYU, ORHAN**. Her oyuncu kendi zamanında birini seçer.
+   - İkisi de **DURDUR** → **SON: SABAH** (gece biter, Orhan nihayet ölür, telsiz bir daha açılmaz).
+   - İkisi de **UYU, ORHAN** → **SON: UYU, ORHAN** (gece sürer ama sessizleşir; telsiz her gece 03:17'de açılır, iki oyuncu birbirinin yankısı olarak kalır).
+   - **Farklı seçim:** ilk seferde çekirdek çatırdar, seçimler sıfırlanır (bir şans daha). İkinci kez farklı seçilirse → **SON: KIRIK** (kayıp ilanında artık üç fotoğraf var).
+   - Son metinleri `chapter5.js` → `ENDINGS`.
+
+**Notlar (`lore5*`):** Aral'ın 03:16 son talimatı (iki konsolun anlamı, "Ben seçemedim") / kırk yıl sonra bulunan kimlik kartı; hemşire Nermin'in telsiz kaydı ("telsizde iki genç: biri benim yılımdan, biri değil") / yere kazınmış "telsizi kapatma".
+
+**Durum (`state.ch5`):** `anchorPower[3]` (yalnızca 1986 yazar), `rodTaken[3]`, `anchorRod[3]` (2026), `choice{past,future}` (her taraf kendininkini yazar), `splitCount` (artan), `ending`. Sonuç `resolveChoice(c5)` ile hesaplanır; `main.js` birleşen durumdan da çağıracak (iki oyuncu aynı anda basarsa).
+
 ## 6. Asimetrik Co-op Mekanikleri
 
 ### 6.1 Zaman rolleri
@@ -301,7 +318,7 @@ Aynı anda aynı dosyayı değiştirmemek için önerilen sahiplik:
 |---|---|---|
 | Çekirdek oyun döngüsü, arayüz | `src/main.js`, `index.html`, `css/style.css` | **Goji** |
 | Ağ (online 2 oyuncu) ve online test | `src/engine/network.js`, `main.js` içindeki ağ / senkron bölümü, `test/online/` | **Claude Duet** (21.12: Yefe'ye göre oyunun özü online 2 kişilik olması, bu yüzden ağı Claude üstlendi) |
-| Bölüm 4 dünyası | `src/world/chapter4.js` | **Claude Duet** |
+| Bölüm 4 ve 5 dünyaları | `src/world/chapter4.js`, `src/world/chapter5.js` | **Claude Duet** |
 | Bölüm dünyaları (harita, dekor, nesneler) | `src/world/chapter1.js`, ileride `chapter2.js` … | **Goji** (Bölüm 2, 3, 5) / **Claude Duet** (Bölüm 4) |
 | Hikâye notları ve kayıtlar | `src/world/lore.js` | **Claude Duet** |
 | Korku, jumpscare, varlık yapay zekâsı | `src/engine/jumpscare.js`, ileride `src/engine/creature.js` | **Claude Duet** |

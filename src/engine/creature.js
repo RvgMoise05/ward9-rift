@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import { NODES_CH2 } from '../world/chapter2.js';
 import { NODES_CH4 } from '../world/chapter4.js';
+import { NODES_CH5, anchorsStable } from '../world/chapter5.js';
 import { creatureSkinTexture, patientGownTexture } from './textures.js';
 
 // Bölüm 1 yol ağı (x, z). Kapı boşluklarından geçen düğümler.
@@ -63,6 +64,17 @@ const CHAPTERS = {
     wakeMsg: 'Koridorun karanlığında bir hücre kapısı kendi kendine titredi. Sonra yavaş, sürüklenen adımlar.',
     echoMsg: 'Koridorda, hücrelerin önünde uzun bir gölge yürüyor. Kapıların gözetleme camlarına tek tek bakıyor. Kırk yıl sonrasında. Arkadaşını uyar!',
     leakStart: 'K1',
+  },
+  5: {
+    // Bölüm 5 — Kırığın Kalbi: her kararlı çapa Orhan'ı biraz daha uyandırır
+    nodes: NODES_CH5, edges: null, patrol: Object.keys(NODES_CH5).filter((k) => k !== 'ST'), home: 'N0', exitNodes: [],
+    wakeAfter: (s) => (anchorsStable(s.ch5) >= 1 ? 4 : null), maxDormant: 1e9,
+    rageOn: (s) => anchorsStable(s.ch5) >= 2 && !(s.ch5 && s.ch5.ending), escaped: (s) => !!(s.ch5 && s.ch5.ending),
+    gonePoint: [0, -9.5], rageSpawn: () => 'N0',
+    noise: (s) => (s.ch5 ? { key: anchorsStable(s.ch5), point: [0, -4] } : null),
+    wakeMsg: 'Çekirdeğin ışığı bir an söndü. Karanlıkta, sütunun öbür tarafında biri doğruldu.',
+    echoMsg: 'Çekirdeğin etrafında uzun bir gölge dönüyor, çapaları tek tek koklar gibi. Kırk yıl sonrasında. Arkadaşını uyar!',
+    leakStart: 'N0',
   },
 };
 

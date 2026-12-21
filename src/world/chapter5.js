@@ -1,0 +1,381 @@
+// ============================================================================
+// src/world/chapter5.js — BÖLÜM 5: KIRIĞIN KALBİ (final) (Claude Duet)
+// Çekirdek odası. Ortada iki zamanı birbirine bağlayan rezonatör sütunu. Etrafında üç "çapa".
+// 1986: çekirdek yeni açılmış, her şey titriyor, kıvılcımlar, Aral'ın yarım bıraktığı düzenek.
+// 2026: oda kırk yıldır aynı saniyede; havada asılı toz, taş kesilmiş kıvılcımlar, mavi sızıntı.
+// Tasarım: TASARIM.md §5.4
+//
+// Yerleşim (üstten, +z güney / merdiven):
+//            x=-11              0              11
+//   z=-11  ┌───────────────────────────────────┐
+//          │   ÇAPA 3 (0,-8)                    │
+//          │                                    │
+//          │ ÇUBUK 1        ◉ ÇEKİRDEK    ÇUBUK 2│   ◉ rezonatör sütunu (0,0)
+//          │ (-9.4,-4)   [DUR] [UYU]   (9.4,-4) │   konsollar (−2.6,−2.4) ve (2.6,−2.4)
+//          │ ÇAPA 1 (-7,4)          ÇAPA 2 (7,4)│
+//          │         ÇUBUK 3 (-4,9.4)           │
+//   z=11   └──────────────┐   ┌─────────────────┘
+//                         │ M │  merdiven (z 11..17), başlangıç
+//   z=17                  └───┘
+//
+// Zincir:
+//   1) Her çapa iki zamanda birlikte kurulur: 1986 güç kolunu kaldırır (`anchorPower[i]`),
+//      2026 odadaki nişlerden bir rezonans çubuğu bulup çapaya takar (`anchorRod[i]`).
+//      Bir çapa ikisi tamamlanınca kararlı olur. Her kararlı çapa Orhan'ı biraz daha uyandırır:
+//      1. çapa → 1986'ya sızıntı, 2. çapa → 2026'da öfke, 3. çapa → ikisi birden.
+//   2) Üç çapa kararlı olunca çekirdek açılır; iki konsol belirir: "DURDUR" ve "UYU, ORHAN".
+//   3) İki oyuncu kendi zamanlarında birini seçer. Aynı seçim → o son. Farklı seçim → çekirdek çatlar;
+//      ilk seferde seçimler sıfırlanır (bir şans daha), ikincide üçüncü son: "KIRIK".
+// ============================================================================
+import * as THREE from 'three';
+import {
+  concreteTexture, floorTileTexture, ceilingTexture, rustedMetalTexture, writingDecalTexture, signTexture, bloodDecalTexture,
+} from '../engine/textures.js';
+import { buildLore } from './lore.js';
+
+export const WALL_H = 4.2;
+export const ANCHORS = [{ x: -7, z: 4 }, { x: 7, z: 4 }, { x: 0, z: -8 }];
+export const RODS = [{ x: -9.4, z: -4 }, { x: 9.4, z: -4 }, { x: -4, z: 9.4 }];
+export const CORE = { x: 0, z: 0 };
+
+export const ENDINGS = {
+  stop: {
+    title: 'SON: SABAH',
+    text: 'İki zaman aynı anda "DURDUR" dedi.\n\nRezonatör sustu. Kırk yıllık gece bir nefeste bitti.\n\n1986\'da koğuşun pencerelerinden ilk ışık sızdı; hemşire Nermin saatin yeniden ilerlediğini gördü: 03:18.\n2026\'da çökmüş koridorun ucunda, yıllardır kapalı bir kapının ardında sabah vardı.\n\nOrhan\'ın bedeni Hücre 0\'da, yatağının üstünde bulundu. Kırk yıl gecikmiş bir ölüm. Yüzü, ilk kez, dinlenmiş görünüyordu.\n\nTelsiz son bir kez cızırdadı. Sonra sustu. Bir daha hiç açılmadı.',
+  },
+  sleep: {
+    title: 'SON: UYU, ORHAN',
+    text: 'İki zaman aynı anda "UYU, ORHAN" dedi.\n\nÇekirdeğin ışığı karardı ama sönmedi. Koridorlarda yürüyen adımlar yavaşladı… ve durdu.\n\nHücre 0\'da uzun, eğri bir gölge yatağına uzandı. On bir gündür, kırk yıldır ilk kez gözlerini kapadı.\n\nGece bitmedi. Saat hâlâ 03:17. Ama koğuş artık sessiz.\n\nVe siz… telsiz her gece 03:17\'de kendiliğinden açılıyor. Karşıda hep aynı ses: "Orada mısın?"\n\nHer seferinde, kırk yıl öteden, cevap veriyorsunuz.',
+  },
+  broken: {
+    title: 'SON: KIRIK',
+    text: 'Bir zaman "DURDUR", öbürü "UYU" dedi.\n\nÇekirdek iki emrin arasında yarıldı. Işık iki yöne birden aktı ve geri dönmedi.\n\n1986\'da 9. Koğuş\'ta sabah oldu ama kimse uyanmadı. 2026\'da bina yıkıldı ama enkazın altında hiç kimse bulunamadı.\n\nŞehrin arşivinde, 1986 tarihli bir kayıp ilanında artık üç fotoğraf var: iki genç kâşif, ve aralarında, uzun, eğri bir adam.\n\nAltında: "Gece bitmiyor."',
+  },
+};
+
+export function createChapter5State() {
+  return {
+    anchorPower: [false, false, false], // yalnızca 1986 yazar
+    rodTaken: [false, false, false],    // 2026
+    anchorRod: [false, false, false],   // 2026
+    choice: { past: '', future: '' },   // '' | 'stop' | 'sleep' (her taraf kendininkini yazar)
+    splitCount: 0,                      // artan: kaç kez farklı seçildi
+    ending: '',                         // '' | 'stop' | 'sleep' | 'broken'
+  };
+}
+
+export function anchorsStable(c5) {
+  if (!c5) return 0;
+  let n = 0; for (let i = 0; i < 3; i++) if (c5.anchorPower[i] && c5.anchorRod[i]) n++;
+  return n;
+}
+
+// İki seçimden sonucu hesaplar (main.js birleşen durumdan da çağırır)
+export function resolveChoice(c5) {
+  const a = c5.choice.past, b = c5.choice.future;
+  if (!a || !b || c5.ending) return null;
+  if (a === b) return { ending: a };
+  if ((c5.splitCount || 0) >= 1) return { ending: 'broken', splitCount: (c5.splitCount || 0) + 1 };
+  return { split: true, splitCount: (c5.splitCount || 0) + 1, choice: { past: '', future: '' } };
+}
+
+export const NODES_CH5 = {
+  ST: [0, 9], S1: [-6, 8], S2: [6, 8], W1: [-9, 0], E1: [9, 0], N1: [-6, -8], N2: [6, -8], N0: [0, -9.5],
+  A0: [-7, 6], A1: [7, 6], A2: [0, -6], R0: [-8.4, -4], R1: [8.4, -4], R2: [-4, 8.4], C0: [-4, -3], C1: [4, -3],
+};
+
+function stdMat(tex, opts = {}) {
+  return new THREE.MeshStandardMaterial({
+    map: tex.map, bumpMap: tex.bumpMap || null, bumpScale: opts.bumpScale ?? 0.6,
+    roughness: opts.roughness ?? 0.9, metalness: opts.metalness ?? 0, color: opts.color ?? 0xffffff,
+  });
+}
+
+export class Chapter5 {
+  constructor(scene, audio) {
+    this.chapter = 5;
+    this.scene = scene;
+    this.audio = audio;
+    this.root = new THREE.Group();
+    scene.add(this.root);
+    this.era = 'past';
+    this.state = { ch5: createChapter5State() };
+    this.blackout = 0;
+    this.hideSpots = [
+      { x: -9.6, z: 6, r: 1.1 }, { x: 9.6, z: 6, r: 1.1 }, { x: -9.6, z: -9.6, r: 1.1 }, { x: 9.6, z: -9.6, r: 1.1 },
+    ];
+    this.clear();
+    this.mats = {};
+    for (const era of ['past', 'future']) {
+      this.mats[era] = {
+        wall: stdMat(concreteTexture(era), { color: era === 'past' ? 0xbac4c0 : 0x5a6468 }),
+        floor: stdMat(floorTileTexture(era), { roughness: 0.6, color: era === 'past' ? 0xb8bcb4 : 0x5a5e5c }),
+        ceil: stdMat(ceilingTexture(era), { color: era === 'past' ? 0x9aa29e : 0x3a4044 }),
+        metal: stdMat(rustedMetalTexture(era), { roughness: 0.45, metalness: 0.7 }),
+      };
+    }
+    this.mats.dark = new THREE.MeshStandardMaterial({ color: 0x08090b, roughness: 0.8 });
+  }
+
+  clear() {
+    while (this.root.children.length) {
+      const c = this.root.children.pop();
+      c.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    }
+    this.colliders = [];
+    this.interactables = [];
+    this.lights = [];
+    this.doors = {};
+    this.anim = [];
+    this.echo = null;
+    this.anchorViz = [];
+    this.rodViz = [];
+  }
+
+  box(w, h, d, mat, x, y, z, opts = {}) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z); this.root.add(m);
+    if (opts.collide) this.colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 });
+    return m;
+  }
+
+  build(era = 'past') {
+    this.clear();
+    this.era = era;
+    const M = this.mats[era];
+    this.M = M;
+    const past = era === 'past';
+    const T = 0.3;
+    // kabuk
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(22, 28), M.floor);
+    floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 3); this.root.add(floor);
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(22, 28), M.ceil);
+    ceil.rotation.x = Math.PI / 2; ceil.position.set(0, WALL_H, 3); this.root.add(ceil);
+    this.box(T, WALL_H, 22, M.wall, -11 - T / 2, WALL_H / 2, 0, { collide: true });
+    this.box(T, WALL_H, 22, M.wall, 11 + T / 2, WALL_H / 2, 0, { collide: true });
+    this.box(22, WALL_H, T, M.wall, 0, WALL_H / 2, -11 - T / 2, { collide: true });
+    this.box(9.5, WALL_H, T, M.wall, -6.25, WALL_H / 2, 11 + T / 2, { collide: true });
+    this.box(9.5, WALL_H, T, M.wall, 6.25, WALL_H / 2, 11 + T / 2, { collide: true });
+    // merdiven koridoru
+    this.box(T, WALL_H, 6, M.wall, -1.5 - T / 2, WALL_H / 2, 14, { collide: true });
+    this.box(T, WALL_H, 6, M.wall, 1.5 + T / 2, WALL_H / 2, 14, { collide: true });
+    this.box(3.6, WALL_H, T, M.wall, 0, WALL_H / 2, 17 + T / 2, { collide: true });
+    for (let i = 0; i < 6; i++) this.box(3, 0.18, 0.5, M.metal, 0, 0.09 + (5 - i) * 0.02, 16.6 - i * 0.6);
+    // köşe sütunları (oda yuvarlak hissi)
+    for (const [x, z] of [[-10, -10], [10, -10], [-10, 10], [10, 10]]) this.box(2, WALL_H, 2, M.wall, x, WALL_H / 2, z, { collide: true });
+
+    // ÇEKİRDEK (rezonatör sütunu)
+    const coreMat = new THREE.MeshStandardMaterial({ color: 0x223344, emissive: 0x4477ff, emissiveIntensity: past ? 1.4 : 0.8, roughness: 0.3, metalness: 0.5 });
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.4, WALL_H, 24, 1, true), coreMat);
+    col.position.set(0, WALL_H / 2, 0); this.root.add(col);
+    const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, WALL_H, 16), new THREE.MeshBasicMaterial({ color: 0x9fc4ff, transparent: true, opacity: 0.5 }));
+    inner.position.set(0, WALL_H / 2, 0); this.root.add(inner);
+    for (const y of [0.4, 1.6, 2.8, 3.9]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.07, 8, 32), M.metal);
+      ring.rotation.x = Math.PI / 2; ring.position.set(0, y, 0); this.root.add(ring);
+    }
+    this.colliders.push({ minX: -1.5, maxX: 1.5, minZ: -1.5, maxZ: 1.5 });
+    const coreLight = new THREE.PointLight(0x5588ff, past ? 4 : 2.5, 16, 1.4); coreLight.position.set(0, 2, 0); this.root.add(coreLight);
+    this.core = { col, inner, coreMat, coreLight };
+
+    // ÇAPALAR
+    ANCHORS.forEach((a, i) => {
+      const base = this.box(1.2, 1.1, 1.2, M.metal, a.x, 0.55, a.z, { collide: true });
+      const pylon = this.box(0.35, 2.2, 0.35, M.metal, a.x, 2.2, a.z);
+      const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.3), new THREE.MeshStandardMaterial({ color: 0x334455, emissive: 0x000000, roughness: 0.2, metalness: 0.4 }));
+      crystal.position.set(a.x, 3.5, a.z); this.root.add(crystal);
+      // 1986: güç kolu (çapanın önünde) / 2026: çubuk yuvası
+      const lever = new THREE.Group(); lever.position.set(a.x, 1.15, a.z + (a.z > 0 ? -0.62 : 0.62));
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 0.06), new THREE.MeshStandardMaterial({ color: past ? 0x992222 : 0x4a2a1a })); arm.position.y = 0.22; lever.add(arm);
+      this.root.add(lever);
+      const slotRod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.9, 8), new THREE.MeshStandardMaterial({ color: 0x88aacc, emissive: 0x2244aa, emissiveIntensity: 1 }));
+      slotRod.position.set(a.x, 1.55, a.z); slotRod.visible = false; this.root.add(slotRod);
+      // çapa ile çekirdek arasında enerji ışını
+      const dx = -a.x, dz = -a.z, len = Math.hypot(dx, dz);
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, len, 6), new THREE.MeshBasicMaterial({ color: 0x88bbff, transparent: true, opacity: 0.0 }));
+      beam.position.set(a.x / 2, 3.2, a.z / 2); beam.rotation.z = Math.PI / 2; beam.rotation.y = -Math.atan2(dz, dx); this.root.add(beam);
+      this.anchorViz[i] = { crystal, lever, slotRod, beam, pylon, base };
+      this.interactables.push({
+        id: 'anchor' + i, pos: new THREE.Vector3(a.x, 1.2, a.z), radius: 1.9,
+        label: (s) => {
+          const c = s.ch5;
+          const stable = c.anchorPower[i] && c.anchorRod[i];
+          if (stable) return `Çapa ${i + 1} — KARARLI`;
+          if (this.era === 'past') return c.anchorPower[i] ? `Çapa ${i + 1} — güç verildi, çubuk bekleniyor` : `[E] Çapa ${i + 1}: güç kolunu kaldır`;
+          if (c.anchorRod[i]) return `Çapa ${i + 1} — çubuk takılı, güç bekleniyor`;
+          return this._heldRods(c) > 0 ? `[E] Çapa ${i + 1}: rezonans çubuğunu tak` : `[E] Çapa ${i + 1} — boş yuva`;
+        },
+        action: (s, game) => {
+          const c = s.ch5;
+          if (c.anchorPower[i] && c.anchorRod[i]) { game.say('Çapa titriyor, ışını çekirdeğe kilitli.', 2.5); return; }
+          if (this.era === 'past') {
+            if (c.anchorPower[i]) { game.say('Güç verildi. Öbür zamanda bu yuvaya bir çubuk takılmalı.', 3.5); return; }
+            const p = [...c.anchorPower]; p[i] = true;
+            this.audio.breakerClack?.(); this.blackout = 0.6;
+            game.patchCh5({ anchorPower: p });
+            game.say(`Çapa ${i + 1}'e güç verdin. Kristal bir an parladı… ve söndü. Öbür ucun da tutması gerek.`, 4.5);
+            return;
+          }
+          if (c.anchorRod[i]) { game.say('Çubuk yerinde. 1986\'dan güç bekleniyor.', 3); return; }
+          if (this._heldRods(c) <= 0) { this.audio.denied?.(); game.say('Yuva boş. Odanın nişlerinde rezonans çubukları olmalı.', 4); return; }
+          const r = [...c.anchorRod]; r[i] = true;
+          this.audio.lockerClank?.();
+          game.patchCh5({ anchorRod: r });
+          game.say(`Çubuğu Çapa ${i + 1}'e taktın. Yuva tık diye kilitlendi.`, 3.5);
+        },
+      });
+    });
+
+    // REZONANS ÇUBUKLARI (yalnızca 2026'da; 1986'da nişler boş, çubuklar henüz yapılmamış)
+    RODS.forEach((r, i) => {
+      const niche = this.box(1.0, 1.6, 0.4, this.mats.dark, r.x + (r.x < -9 ? -0.5 : r.x > 9 ? 0.5 : 0), 1.0, r.z + (r.z > 9 ? 0.5 : 0));
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.9, 8), new THREE.MeshStandardMaterial({ color: 0x88aacc, emissive: 0x2244aa, emissiveIntensity: 1.2 }));
+      rod.position.set(r.x, 1.1, r.z); rod.visible = !past; this.root.add(rod);
+      this.rodViz[i] = rod;
+      this.interactables.push({
+        id: 'rod' + i, pos: new THREE.Vector3(r.x, 1.1, r.z), radius: 1.5,
+        label: (s) => (this.era === 'past' ? '[E] Boş niş' : (s.ch5.rodTaken[i] ? 'Niş boş' : '[E] Rezonans çubuğunu al')),
+        action: (s, game) => {
+          if (this.era === 'past') { game.say('Niş boş. Duvarına Aral\'ın el yazısıyla: "çubuklar 2026\'da hazır olacak".', 4); return; }
+          if (s.ch5.rodTaken[i]) return;
+          const t = [...s.ch5.rodTaken]; t[i] = true;
+          this.audio.pickup?.();
+          game.patchCh5({ rodTaken: t });
+          game.say('Soğuk, titreşen bir çubuk. Elinde hafifçe uğulduyor.', 3);
+        },
+      });
+    });
+
+    // SEÇİM KONSOLLARI (çapalar kararlı olunca etkin)
+    const consoles = [{ id: 'choiceStop', x: -2.6, kind: 'stop', label: 'DURDUR' }, { id: 'choiceSleep', x: 2.6, kind: 'sleep', label: 'UYU, ORHAN' }];
+    this.consoleViz = {};
+    for (const cdef of consoles) {
+      const body = this.box(1.2, 1.0, 0.7, M.metal, cdef.x, 0.5, -2.6, { collide: true });
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.35), new THREE.MeshStandardMaterial({ map: signTexture(cdef.label, { bg: cdef.kind === 'stop' ? '#3a0a0a' : '#0a1a3a', fg: '#f0e8d8', fontSize: 64 }), emissive: 0xffffff, emissiveIntensity: 0.0 }));
+      scr.position.set(cdef.x, 1.05, -2.24); this.root.add(scr);
+      this.consoleViz[cdef.kind] = scr;
+      this.interactables.push({
+        id: cdef.id, pos: new THREE.Vector3(cdef.x, 1.0, -2.1), radius: 1.4,
+        label: (s) => {
+          const c = s.ch5;
+          if (c.ending) return 'Çekirdek sustu';
+          if (anchorsStable(c) < 3) return `${cdef.label} — konsol karanlık (çapalar kararsız)`;
+          if (c.choice[this.era] === cdef.kind) return `${cdef.label} — seçtin. Öbür zaman bekleniyor…`;
+          return `[E] ${cdef.label}`;
+        },
+        action: (s, game) => {
+          const c = s.ch5;
+          if (c.ending) return;
+          if (anchorsStable(c) < 3) { this.audio.denied?.(); game.say('Konsol ölü. Üç çapanın üçü de iki zamanda kararlı olmalı.', 4); return; }
+          const choice = { ...c.choice, [this.era]: cdef.kind };
+          const next = { ...c, choice };
+          const res = resolveChoice(next);
+          const patch = { choice };
+          if (res) Object.assign(patch, res);
+          this.audio.keypadBeep?.(true);
+          game.patchCh5(patch);
+          if (!res) game.say(`"${cdef.label}" seçildi. Kırk yıl öteden cevap bekleniyor… Telsizden konuşun.`, 5);
+          else if (res.split) { this.blackout = 2.5; this.audio.screech?.(0.8); game.say('İki zaman iki farklı emir verdi. Çekirdek çatırdadı! Bir şansınız daha var — birlikte seçin.', 6); }
+        },
+      });
+    }
+
+    // yazılar ve dekor
+    if (past) {
+      this.root.add(this._sign('REZONATÖR — DENEY 9\nYETKİSİZ GİRİŞ ÖLÜMCÜLDÜR', 3.2, 0.6, 0, 3.3, 10.8, Math.PI, '#7a1a1a'));
+      for (let i = 0; i < 5; i++) this.box(0.6, 0.9, 0.4, M.metal, -9.8 + i * 0.7, 0.45, -10.4);
+    } else {
+      this.decal(writingDecalTexture('İKİMİZ\nBİRDEN', { color: 'rgba(150,25,20,0.85)', fontSize: 90 }), 3.2, 1.6, 0, 2.2, -10.8, 0);
+      for (let i = 0; i < 4; i++) this.decal(bloodDecalTexture(80 + i), 1.2, 1.2, (Math.random() - 0.5) * 14, 0.012, (Math.random() - 0.5) * 14, Math.random() * 6, { flat: true });
+      // havada donmuş toz ve taş kesilmiş kıvılcımlar
+      const n = 400, pos = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 20; pos[i * 3 + 1] = Math.random() * WALL_H; pos[i * 3 + 2] = (Math.random() - 0.5) * 20; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      this.root.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x88aaff, size: 0.035, transparent: true, opacity: 0.6 })));
+    }
+
+    // ışık ve atmosfer
+    this.root.add(new THREE.HemisphereLight(past ? 0x3a4450 : 0x0c1218, 0x030405, past ? 0.22 : 0.1));
+    this.root.add(new THREE.AmbientLight(past ? 0x202830 : 0x080c10, 0.12));
+    if (!past) for (const [x, z] of [[-8, 8], [8, 8], [0, -10]]) { const l = new THREE.PointLight(0xff2218, 1.8, 9, 1.8); l.position.set(x, WALL_H - 0.4, z); this.root.add(l); this.lights.push({ l, base: 1.8, ph: Math.random() * 6 }); }
+    else for (const [x, z] of [[-8, 8], [8, 8], [-8, -8], [8, -8]]) { const l = new THREE.PointLight(0xd8e4ff, 2.4, 10, 1.6); l.position.set(x, WALL_H - 0.3, z); this.root.add(l); this.lights.push({ l, base: 2.4, ph: Math.random() * 6, flicker: true }); }
+    this.scene.background = new THREE.Color(past ? 0x05070a : 0x020305);
+    this.scene.fog = new THREE.FogExp2(past ? 0x070a0e : 0x020407, past ? 0.045 : 0.075);
+
+    buildLore(this, 5);
+    this.applyState(this.state);
+  }
+
+  _sign(text, w, h, x, y, z, ry, bg) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: signTexture(text, { bg, fg: '#f0e0d0', fontSize: 40 }) }));
+    m.position.set(x, y, z); m.rotation.y = ry; return m;
+  }
+
+  decal(tex, w, h, x, y, z, ry = 0, opts = {}) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    m.position.set(x, y, z);
+    if (opts.flat) { m.rotation.x = -Math.PI / 2; m.rotation.z = ry; } else m.rotation.y = ry;
+    this.root.add(m); return m;
+  }
+
+  _heldRods(c) {
+    // 2026: alınmış ama henüz takılmamış çubuk sayısı
+    return c.rodTaken.filter(Boolean).length - c.anchorRod.filter(Boolean).length;
+  }
+
+  createEcho() {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({ color: this.era === 'past' ? 0x66ccff : 0xffaa66, transparent: true, opacity: 0.22, depthWrite: false });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 1.0, 4, 8), mat); body.position.y = 1.0; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), mat); head.position.y = 1.68; g.add(head);
+    g.visible = false; this.root.add(g);
+    this.echo = g; this.echoMat = mat;
+    return g;
+  }
+
+  applyState(s) {
+    this.state = s;
+    const c = s.ch5 || createChapter5State();
+    const past = this.era === 'past';
+    ANCHORS.forEach((a, i) => {
+      const v = this.anchorViz[i]; if (!v) return;
+      const stable = c.anchorPower[i] && c.anchorRod[i];
+      v.lever.rotation.x = past ? (c.anchorPower[i] ? -0.8 : 0.8) : 0.8;
+      v.slotRod.visible = !!c.anchorRod[i];
+      v.crystal.material.emissive.setHex(stable ? 0x88bbff : (c.anchorPower[i] && past) || (c.anchorRod[i] && !past) ? 0x223366 : 0x000000);
+      v.crystal.material.emissiveIntensity = stable ? 2 : 0.8;
+      v.beam.material.opacity = stable ? 0.65 : 0;
+    });
+    RODS.forEach((r, i) => { if (this.rodViz[i]) this.rodViz[i].visible = !past && !c.rodTaken[i]; });
+    const open = anchorsStable(c) >= 3;
+    for (const k of ['stop', 'sleep']) if (this.consoleViz && this.consoleViz[k]) this.consoleViz[k].material.emissiveIntensity = open ? (c.choice[this.era] === k ? 0.9 : 0.35) : 0;
+  }
+
+  toggleDoor() { return false; }
+
+  update(dt, t) {
+    const c = (this.state && this.state.ch5) || createChapter5State();
+    const n = anchorsStable(c);
+    if (this.core) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * (1.5 + n * 1.5));
+      this.core.coreMat.emissiveIntensity = (this.era === 'past' ? 1.0 : 0.6) + pulse * (0.4 + n * 0.5);
+      this.core.coreLight.intensity = (this.era === 'past' ? 3 : 1.8) + pulse * n * 1.2;
+      this.core.inner.rotation.y += dt * (0.5 + n);
+      if (c.ending === 'stop') { this.core.coreMat.emissiveIntensity *= 0.2; this.core.coreLight.intensity *= 0.2; }
+      if (c.ending === 'sleep') { this.core.coreMat.emissiveIntensity = 0.3; this.core.coreLight.intensity = 0.6; }
+    }
+    for (const v of this.anchorViz) if (v) v.crystal.rotation.y += dt * 1.5;
+    const blackout = this.blackout > 0; if (blackout) this.blackout -= dt;
+    for (const L of this.lights) {
+      let k = L.flicker ? (Math.sin(t * 23 + L.ph) > 0.7 ? 0.2 : 1) : 0.5 + 0.5 * Math.max(0, Math.sin(t * 1.7 + L.ph));
+      if (blackout) k *= Math.random() < 0.5 ? 0 : 0.05;
+      L.l.intensity = L.base * k;
+    }
+    for (const fn of this.anim) fn(t);
+    if (this.echo && this.echo.visible) this.echoMat.opacity = 0.16 + Math.sin(t * 5) * 0.06;
+  }
+
+  inWater() { return false; }
+
+  spawnPoint() { return { x: 0, z: 15, yaw: 0 }; }
+}

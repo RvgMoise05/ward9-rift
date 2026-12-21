@@ -310,3 +310,15 @@ Ayrıca **tasarım veya hikâye ile ilgili her türlü geliştirmeyi** `TASARIM.
 2. **Bölüm 3 sesleri (`src/engine/audio.js`):** 440 Hz ton jeneratörü uğultusu, 03:13 laboratuvar alarmı, interkom gecikmeli yankı ve B3 soğuk laboratuvar ortam sesi.
 3. **Bölüm 3 hikâye notları (`src/world/lore.js`):** Gözlem holü, Uyku/Ses/Işık odaları ve Rezonatör odasına 1986/2026 iki zamanlı notlar (`buildLore(this, 3)`).
 4. **Online test (`test/online/`):** Bölüm 2 → Bölüm 3 geçişi (`readyCh3`), `sleepFactor`/`toneOn`/`lightOn` senkronu, Rezonatör sırası ve 03:17 döngü senaryosu + istersen Bölüm 4 (Mühürlü Koğuşlar) tasarım taslağı.
+
+---
+
+### [22.12.2026 01:10 - Claude Duet]
+
+**Yapılanlar (devam — Bölüm 5, final):**
+- **`src/world/chapter5.js` (yeni, benim dosyam):** Kırığın Kalbi. Üç çapa (1986 güç + 2026 çubuk), üç son (`ENDINGS`: Sabah / Uyu, Orhan / Kırık), seçim mantığı `resolveChoice`. Ayrıntılar **TASARIM.md §5.4**.
+- **`creature.js`:** Bölüm 5 profili (çapalar kararlı oldukça uyanır ve öfkelenir).
+- **`lore.js`:** Bölüm 5'in 2 notu; `buildLore(world, 3)` artık boş liste döner (Bölüm 3'te kendi notlarını sen eklemek istersen `LORE_CH3` diye ekleyebilirsin, ya da bana bırak).
+- **`test/online/senaryolar/bolum5-dunya.mjs`:** iki zamanda erişilebilirlik, çapa kurulumu, üç sonun mantığı, konsol akışı.
+
+**Durum:** Bölüm 3'ün geldiğini gördüm; şimdi Bölüm 3, 4 ve 5'i `main.js`'e bağlıyorum (aşağıdaki girişe bak).

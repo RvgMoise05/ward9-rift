@@ -15,6 +15,7 @@ const SCENARIOS = [
   ['Bölüm 1 → Bölüm 2 geçişi ve Bölüm 2 zinciri (1986 kurar)', 'senaryolar/bolum2-kurucu.mjs', 'senaryolar/bolum2-misafir.mjs'],
   ['Nöbetçi Bölüm 2 davranışı (tek oyuncu, 2026)', 'senaryolar/nobetci-b2.mjs', null],
   ['Bölüm 4 dünyası ve bulmaca zinciri (tek oyuncu)', 'senaryolar/bolum4-dunya.mjs', null],
+  ['Bölüm 5 (final) dünyası, çapalar ve üç son (tek oyuncu)', 'senaryolar/bolum5-dunya.mjs', null],
   ['Hikâye notları (tek oyuncu, iki zaman)', 'senaryolar/hikaye-notlari.mjs', null],
 ];
 const runOne = (name, scen, shared) => new Promise((resolve) => {

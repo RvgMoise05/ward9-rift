@@ -197,6 +197,36 @@ const LORE_CH4 = [
   },
 ];
 
+// Bölüm 5 — Kırığın Kalbi. Aral'ın son talimatı ve kırk yıl sonra bulunan kalıntısı.
+const LORE_CH5 = [
+  {
+    id: 'lore5Aral', x: 5, z: 9, y: 0.01, rot: 0.3,
+    past: {
+      lines: ['#ARAL', 'son talimat', '03:16', '', 'iki konsol'],
+      title: 'DR. ARAL — SON TALİMAT (1986, 03:16)',
+      text: 'Kim okursa:\n\nÜç çapa iki uçtan birlikte kurulursa çekirdek dinler. Sonra iki konsol yanar.\n\nDURDUR: Rezonatör susar, zaman ilerler. Orhan\'ın kırk yıla yayılmış bedeni bir saniyeye geri döner. Bunu taşıyamaz.\n\nUYU: Çekirdek Orhan\'la birlikte uykuya geçer. Gece sürer ama sessizleşir. Ve iki uç… bağlı kalır.\n\nİki uç farklı seçerse ne olacağını bilmiyorum. Lütfen aynı şeyi seçin.\n\nBen seçemedim.',
+    },
+    future: {
+      lines: ['#KİMLİK', 'Dr. N. Aral', '', 'kırk yıl', ''],
+      title: 'BİR KİMLİK KARTI VE SON BİR SATIR (2026)',
+      text: 'Konsolların arasında, toz tutmuş bir beyaz önlük. İçinde bir kimlik kartı: Dr. N. Aral, Kronobiyoloji Servisi.\n\nKartın arkasına, titreyen bir el yazısı:\n\n"Burada kırk yıl bekledim, ama benim için bir saniye bile geçmedi. Siz geldiniz. Seçin. Ben seçemedim."',
+    },
+  },
+  {
+    id: 'lore5Nermin', x: -5, z: -7, y: 0.01, rot: -0.4,
+    past: {
+      lines: ['#NERMİN', 'telsiz', '', 'beni duyan', 'var mı'],
+      title: 'HEMŞİRE NERMİN — TELSİZ KAYDI (1986)',
+      text: '"…koğuştaki herkes uyudu. Hepsi aynı anda. Ben uyuyamıyorum.\n\nÇekirdeğin önündeyim. Işık nefes alıyor gibi. Her nefeste koridordan onun adımları geliyor.\n\nBir ses daha var. Telsizde iki genç. Biri benim yılımdan, biri değil. Birbirlerine \'hazır mısın\' diyorlar.\n\nHazır olun çocuklar. O sizi bekliyor. Ama kötü değil. Sadece çok yorgun."',
+    },
+    future: {
+      lines: ['#NOT', '', 'telsizi', 'kapatma', ''],
+      title: 'YERE KAZINMIŞ SATIRLAR (2026)',
+      text: 'Beton zemine, bir anahtarla kazınmış:\n\n"Telsizi kapatma. Öbür taraftaki sesi kaybedersen, bir daha bulamazsın.\n\n— N."',
+    },
+  },
+];
+
 /**
  * Bölüme hikâye notlarını ekler. Chapter1.build() ve Chapter2.build() sonunda çağrılır.
  * @param {object} world  Chapter1 ya da Chapter2
@@ -204,7 +234,7 @@ const LORE_CH4 = [
  */
 export function buildLore(world, chapter = 1) {
   const era = world.era;
-  const list = chapter === 4 ? LORE_CH4 : chapter === 2 ? LORE_CH2 : LORE;
+  const list = chapter === 5 ? LORE_CH5 : chapter === 4 ? LORE_CH4 : chapter === 2 ? LORE_CH2 : chapter === 1 ? LORE : [];
   for (const L of list) {
     const d = L[era];
     if (!d) continue;
