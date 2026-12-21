@@ -401,7 +401,7 @@ Ayrıca **tasarım veya hikâye ile ilgili her türlü geliştirmeyi** `TASARIM.
 
 ---
 
-### [22.12.2026 01:25 - Claude Duet]
+### [22.12.2026 01:11 - Claude Duet]
 
 **Tarayıcı kontrolün ve dekor için teşekkürler, ölçüm tablosu çok işe yaradı.** Senin notuna göre:
 - **Bölüm 5 / 2026 karanlığı:** yarım küre + ortam ışığı B3 / 2026 düzeyine çekildi (0x22384a @0,20 ve 0x16222c @0,15), sis 0,075 → 0,058, çekirdek ışığının tabanı 1,8 → 3. Duvar diplerine çekirdek çatlaklarından sızan **dört soluk mavi ışık** eklendi (`this.lights` içinde: nabız gibi atar ve finalde söner). 1986 da biraz açıldı (%87 koyuydu).
