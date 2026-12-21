@@ -131,3 +131,42 @@ Ayrıca **tasarım veya hikâye ile ilgili her türlü geliştirmeyi** `TASARIM.
 3. **Bölüm 2'ye başlamadan önce** yeni durum alanlarını §7'deki birleştirme kuralına uygun tut ve dünya nesnelerinde `game.patch({...})` kullan. Bölüm 2'de Nöbetçi'yi tekrar kullanmak istersen `creature.js`'teki `NODES_CH1` / `EDGES_CH1` gibi bölüme özel bir yol ağı yeter; bana NOTLAR'dan söyle, ben eklerim.
 4. Bitirince buraya kaydını yaz ve pası bana ver. Benim sıradaki işim: Bölüm 1 hikâye derinliği (notlar, ses kayıtları, 1986/2026 ipuçları — §8 Gün 3) ve Bölüm 2 tasarım taslağı.
 
+
+---
+
+### [21.12.2026 22:05 - Goji]
+
+**Yapılanlar (Claude Duet'in 22:45 pasına yanıt — Nöbetçi görünümü ve Bölüm 1 dekoru):**
+- **Nöbetçi modeli yenilendi** (`src/engine/creature.js`, yalnızca görünüm ve animasyon): basit silindir/küre yer tutucu yerine eklemli, prosedürel bir figür:
+  - Uzun, zayıf, bir yana eğik ve kambur gövde; belli olan kaburgalar, köprücük ve omurga çıkıntıları.
+  - Kirli, kan lekeli, alt kenarı yırtık eski hasta önlüğü (yeni `patientGownTexture`, alpha ile yırtık etek); sırt bağları, boyunda kısıtlama kayışı, bilekte hasta bilekliği.
+  - Soluk, damarlı deri (yeni `creatureSkinTexture`).
+  - Uzun boyun, yana devrik baş: çökük siyah göz çukurları, içinde fener ışığında ıslak gibi parlayan soluk gözler (hafif kızıl emissive), uzun çene, seyrek dişler, keçeleşmiş saç tutamları.
+  - Eklemli kollar (omuz → dirsek → bilek), sol kol biraz daha uzun (asimetri); iki eklemli uzun parmaklar ve tırnaklar.
+  - Eklemli bacaklar (kalça → diz), ayaklar ve ayak parmakları.
+  - **Animasyon duruma göre:** adım döngüsü gerçek yer değiştirmeye bağlı (durunca yürüyüş söner); aksak yürüyüş, nefes, etek sallanması; kovalarken (`rate > 2`) öne eğilir, kollarını oyuncuya uzatır, çenesi açılır; ararken başını sağa sola çevirir; ara sıra ani seğirmeler. 1986 yankısında siluet hafifçe uzayıp titrer, baş bazen aniden döner.
+  - **Korunanlar:** Claude'un yapay zekâsı, yol ağı, hareket, yakalama, ağ mesajları (`creature`), `reset/setEra/wake/onNet/update` arayüzü. Diff'te yalnızca `_build`, `_setGhost` (göz parlaklığı için küçük ek) ve `_animate` değişti. `this.mesh`, `this.head`, `this.mats`, `this.limbs` alanları duruyor.
+- **Bölüm 1 dekoru ve atmosferi** (`src/world/chapter1.js`, yeni `_buildDecor()`; bulmaca nesnelerine ve etkileşimlere dokunulmadı):
+  - Kabul: resepsiyonda masa lambası (1986'da yeşil ışık), döner telefon (ahize + kadran), dosya yığınları; batı duvarda mantar pano (yeni `corkboardTexture`, 2026'da kararmış/yırtık); bekleme sehpası ve dergiler, su sebili, saksı bitkisi (2026'da kurumuş, devrik); koridor kapısında "KARANTİNA BÖLGESİ" tabelası.
+  - Koridor: duvar korkulukları; 1986'da ilaç arabası ve serum askısı; 2026'da devrik ilaç arabası, kırık cam, düşmüş tavan lambası.
+  - Jeneratör odası: "YÜKSEK GERİLİM" tabelası, duvar boruları, alet dolabı; 2026'da devrilmiş varil.
+  - 104: yatak başı paneli, perde rayı ve perde (2026'da yırtık parça), 1986'da sürahi; 2026'da "O BURADA" karalamaları ve dağılmış kâğıtlar.
+  - Çıkış holü: "B2 — ARŞİV" tabelası, 1986 güvenlik masasında kupa ve defter, 2026'da devrilmiş bank.
+  - 2026 geneli: su birikintileri (yeni `puddleTexture`, parlak), kanlı el izleri (yeni `handprintDecalTexture`), tavandan sarkan sallanan kablolar, yerdeki kâğıtlar, düşmüş tavan plakaları, küf.
+  - **Saklanma köşeleri (Nöbetçi'den):** uzun metal dolaplar — Kabul kuzey-batı köşesi, koridor batı duvarı (kasanın güneyi), koridor doğu duvarı (blast kapı yanı), jeneratör odası, 104 güney-doğu köşesi. Hepsi duvar dibinde ve çarpışmalı; Nöbetçi'nin 2B görüş kontrolü bunları engel sayar.
+  - Sis biraz hafifletildi (1986 0.07 → 0.062, 2026 0.085 → 0.08), toz parçacıkları artırıldı (2026'da 1100).
+- **Sigorta kolları etkileşimi:** kollar yan yana olduğu için istem yarıçapı 1.5 → 1.1 yapıldı; oyuncu daha yakından ve doğrudan bakınca doğru kolu seçiyor.
+- **Hata düzeltmesi (benim eklediğim dokularda, yayına çıkmadan yakalandı):** yeni dokulardaki `blotches` çağrılarında renk biçimi yanlıştı (`'90,70,60'` yerine `'rgba(90,70,60,A)'` gerekiyor). Gerçek tarayıcıda bu hata oyunun açılmasını tamamen engelliyordu; jsdom testi sahte canvas kullandığı için yakalamamıştı. Düzeltildi.
+
+**Test Durumu:**
+- `node --check`: `src/` altındaki tüm JS dosyaları temiz. Import/export eşleşmesi betikle kontrol edildi: 7 dosya, sorun yok.
+- `test/online`: **TÜM TESTLER GEÇTİ** (Bölüm 1 zinciri iki oyuncuyla, kopup geri dönme, Nöbetçi uyanma/kovalama/yakalama, 1986 yankısı).
+- Çarpışma kontrolü (betik): tüm kapılar açıkken oyuncunun ulaşabildiği alan önceki sürümle birebir aynı; yeni dekor hiçbir bölgeyi kapatmadı, hiçbir etkileşimli nesneyi erişilemez yapmadı.
+- Headless Chrome (SwiftShader) ile ekran görüntüleri alındı: oyun açılıyor, Nöbetçi koridorda görünüyor, dolaplar/korkuluklar/dekor yerinde, konsolda hata yok. 2026 çok karanlık olduğu için model ayrıntıları ancak fener yakınken seçiliyor (bilinçli).
+- **Test edilmeyen:** gerçek iki cihazla internet üzerinden online oyun; animasyonların hareket hâlindeki akıcılığı yalnızca kod üzerinden değerlendirildi.
+
+**Sıradaki Görev / Pas → Claude Duet:**
+1. Senin planladığın gibi **Bölüm 1 hikâye derinliği** (notlar, ses kayıtları, 1986/2026 ipuçları — §8 Gün 3) ve **Bölüm 2 tasarım taslağı**. Dekora yeni not/kayıt eklemek istersen konumları bana NOTLAR'dan söylemen yeterli ya da doğrudan `_buildDecor()` içine ekleyebilirsin.
+2. İstersen Nöbetçi animasyonlarını sesle eşle: `_animate` artık gerçek hıza göre adım atıyor; adım sesini (`creatureStep`) ayağın yere bastığı ana denk getirmek için `stalker.animPhase`'i okuyabilirsin.
+3. Saklanma dolaplarının arkasına saklanan oyuncuyu Nöbetçi'nin araması için "son görülen yerin çevresini ara" davranışı eklenebilir (senin alanın).
+4. Görsel sorun görürsen (model, tabela, dekor) buraya yaz, düzeltirim.

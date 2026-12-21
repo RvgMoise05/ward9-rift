@@ -13,7 +13,7 @@
 // `{ t: 'creature', ... }` mesajıyla 5 Hz'de gönderir. 1986 tarafı yalnızca çizer.
 // ============================================================================
 import * as THREE from 'three';
-import { entityFaceTexture } from './textures.js';
+import { creatureSkinTexture, patientGownTexture } from './textures.js';
 
 // Bölüm 1 yol ağı (x, z). Kapı boşluklarından geçen düğümler.
 const NODES_CH1 = {
@@ -58,60 +58,219 @@ export class Stalker {
   }
 
   // ---------------------------------------------------------------- görünüm
+  // Goji (21.12): basit geometrik yer tutucu yerine eklemli, gerçekçi Nöbetçi modeli.
+  // Yapay zekâ, hareket ve ağ mantığına dokunulmadı; yalnızca görünüm ve animasyon değişti.
+  // Model yerel +z yönüne bakar (yaw = atan2(dx, dz) ile uyumlu).
   _build() {
     const g = new THREE.Group();
-    const skin = new THREE.MeshStandardMaterial({ color: 0x1a1614, roughness: 0.95, metalness: 0 });
-    const cloth = new THREE.MeshStandardMaterial({ color: 0x3a3a34, roughness: 1 }); // eski hasta önlüğü
-    this.mats = [skin, cloth];
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.24, 1.05, 10), cloth);
-    torso.position.y = 1.45; torso.rotation.x = 0.22; g.add(torso);
-    const hips = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.16, 0.3, 8), cloth);
-    hips.position.y = 0.95; g.add(hips);
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.32, 6), skin);
-    neck.position.set(0, 2.05, 0.12); neck.rotation.x = 0.6; g.add(neck);
-    const head = new THREE.Group(); head.position.set(0, 2.18, 0.26); g.add(head);
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), skin);
-    skull.scale.set(0.85, 1.2, 0.9); head.add(skull);
-    const faceMat = new THREE.MeshBasicMaterial({ map: entityFaceTexture(), transparent: true });
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.36), faceMat);
-    face.position.z = 0.135; head.add(face);
-    this.mats.push(faceMat);
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2a1a });
-    for (const s of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), eyeMat);
-      eye.position.set(s * 0.05, 0.03, 0.15); head.add(eye);
+    const skinTex = creatureSkinTexture();
+    const gownTex = patientGownTexture();
+    const skin = new THREE.MeshStandardMaterial({ map: skinTex.map, bumpMap: skinTex.bumpMap, bumpScale: 0.35, color: 0x9a9086, roughness: 0.78, metalness: 0 });
+    const skinDark = new THREE.MeshStandardMaterial({ map: skinTex.map, color: 0x6e6258, roughness: 0.85 });
+    const gown = new THREE.MeshStandardMaterial({
+      map: gownTex.map, bumpMap: gownTex.bumpMap, bumpScale: 0.25, alphaMap: gownTex.alphaMap, alphaTest: 0.45,
+      color: 0x9a9c8c, roughness: 0.96, side: THREE.DoubleSide,
+    });
+    const gownBack = new THREE.MeshStandardMaterial({ map: gownTex.map, color: 0x9a9c90, roughness: 0.96, side: THREE.DoubleSide });
+    const hair = new THREE.MeshStandardMaterial({ color: 0x14110f, roughness: 1 });
+    const socket = new THREE.MeshBasicMaterial({ color: 0x030202 });
+    const mouth = new THREE.MeshBasicMaterial({ color: 0x0a0303 });
+    const teeth = new THREE.MeshStandardMaterial({ color: 0xb9ad8a, roughness: 0.5 });
+    const nail = new THREE.MeshStandardMaterial({ color: 0x3a3024, roughness: 0.4 });
+    const strap = new THREE.MeshStandardMaterial({ color: 0x5a4a34, roughness: 0.9 });
+    const band = new THREE.MeshStandardMaterial({ map: gownTex.map, color: 0xd8d4c0, roughness: 0.8 });
+    // gözler: fener ışığında ıslak, soluk bir parıltı; kendi kendine çok hafif kızıl
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0xd8d2c4, emissive: 0x5a0a06, emissiveIntensity: 0.6, roughness: 0.08, metalness: 0.1 });
+    this.eyeMat = eyeMat;
+    this.mats = [skin, skinDark, gown, gownBack, hair, socket, mouth, teeth, nail, strap, band, eyeMat];
+
+    const mesh = (geo, mat, parent, x = 0, y = 0, z = 0) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      parent.add(m);
+      return m;
+    };
+    // uzuv parçası: eklemden aşağı (-y) uzanan, hafif sivrilen uzuv
+    const bone = (len, rTop, rBot, mat, parent, seg = 10) => {
+      const m = mesh(new THREE.CapsuleGeometry(rTop, Math.max(0.01, len - rTop * 2), 3, seg), mat, parent, 0, -len / 2, 0);
+      m.scale.set(1, 1, 0.92);
+      if (rBot !== rTop) m.scale.x = (rTop + rBot) / (2 * rTop);
+      return m;
+    };
+
+    // --- gövde kökü (nefes, kamburluk, sallanma burada)
+    const body = new THREE.Group();
+    g.add(body);
+    this.body = body;
+
+    // kalça
+    const pelvis = mesh(new THREE.SphereGeometry(0.17, 12, 10), gown, body, 0, 0.98, 0);
+    pelvis.scale.set(1.05, 0.75, 0.8);
+
+    // göğüs kafesi: öne eğik, zayıf, kaburgaları belli
+    const chest = new THREE.Group(); chest.position.set(0, 1.02, 0); chest.rotation.x = 0.2; body.add(chest);
+    this.chest = chest;
+    const rib = mesh(new THREE.SphereGeometry(0.2, 14, 12), skinDark, chest, 0, 0.36, 0.0);
+    rib.scale.set(1.0, 1.55, 0.62);
+    for (let i = 0; i < 5; i++) {
+      const r = mesh(new THREE.TorusGeometry(0.15 - i * 0.006, 0.009, 5, 14, Math.PI), skin, chest, 0, 0.2 + i * 0.075, 0.075);
+      r.rotation.x = Math.PI / 2 + 0.25; r.scale.set(1.05, 0.7, 1);
     }
-    this.mats.push(eyeMat);
+    // köprücük kemikleri
+    for (const s of [-1, 1]) {
+      const cl = mesh(new THREE.CapsuleGeometry(0.014, 0.15, 2, 6), skin, chest, s * 0.1, 0.58, 0.085);
+      cl.rotation.z = Math.PI / 2 + s * 0.12;
+    }
+    // omurga çıkıntıları (sırt)
+    for (let i = 0; i < 6; i++) mesh(new THREE.SphereGeometry(0.018, 6, 5), skin, chest, 0.01, 0.12 + i * 0.085, -0.12);
+
+    // önlük: gövdeyi saran, yırtık etekli kumaş (açık silindir) + arkadan açık sırt
+    const gownBody = mesh(new THREE.CylinderGeometry(0.215, 0.27, 0.78, 16, 3, true, Math.PI * 0.78, Math.PI * 1.44), gown, chest, 0, 0.3, 0.0);
+    gownBody.scale.set(1, 1, 0.78);
+    const gownBackPanel = mesh(new THREE.CylinderGeometry(0.212, 0.25, 0.7, 12, 2, true, -Math.PI * 0.32, Math.PI * 0.64), gownBack, chest, 0, 0.33, -0.01);
+    gownBackPanel.scale.set(1, 1, 0.8);
+    // etek: kalçadan dizlere inen yırtık kumaş, yürürken hafifçe sallanır
+    const skirtPivot = new THREE.Group(); skirtPivot.position.set(0, 1.0, 0); body.add(skirtPivot);
+    this.skirt = skirtPivot;
+    const skirt = mesh(new THREE.CylinderGeometry(0.25, 0.33, 0.62, 18, 3, true), gown, skirtPivot, 0, -0.31, 0);
+    skirt.scale.set(1, 1, 0.82);
+    // önlük bağları (sırtta)
+    for (const yy of [0.5, 0.28]) {
+      const tie = mesh(new THREE.BoxGeometry(0.26, 0.025, 0.012), gownBack, chest, 0, yy, -0.15);
+      tie.rotation.z = (yy - 0.4) * 0.4;
+    }
+    // omuzdan sarkan yırtık kol parçaları
+    for (const s of [-1, 1]) {
+      const sleeve = mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.22, 10, 1, true), gown, chest, s * 0.25, 0.5, 0.0);
+      sleeve.rotation.z = s * 0.25;
+    }
+
+    // --- boyun ve baş: uzun boyun, öne ve yana devrik
+    const neck = new THREE.Group(); neck.position.set(0.0, 0.62, 0.03); chest.add(neck);
+    this.neck = neck;
+    const neckMesh = mesh(new THREE.CylinderGeometry(0.042, 0.062, 0.34, 8), skin, neck, 0, 0.15, 0.03);
+    neckMesh.rotation.x = 0.35;
+    // gırtlak
+    mesh(new THREE.SphereGeometry(0.028, 8, 6), skin, neck, 0, 0.17, 0.075);
+    // boyunda eski kısıtlama kayışı izi
+    const collar = mesh(new THREE.TorusGeometry(0.058, 0.012, 6, 14), strap, neck, 0, 0.08, 0.015);
+    collar.rotation.x = Math.PI / 2 + 0.3;
+
+    const head = new THREE.Group(); head.position.set(0, 0.33, 0.1); neck.add(head);
+    this.head = head;
+    const skull = mesh(new THREE.SphereGeometry(0.135, 18, 14), skin, head, 0, 0.02, 0);
+    skull.scale.set(0.86, 1.22, 0.95);
+    // çene: uzun, hafif açık
+    const jaw = new THREE.Group(); jaw.position.set(0, -0.07, 0.02); head.add(jaw);
+    this.jaw = jaw;
+    const jawM = mesh(new THREE.SphereGeometry(0.09, 12, 10), skin, jaw, 0, -0.06, 0.035);
+    jawM.scale.set(0.85, 0.9, 1.0);
+    const mouthM = mesh(new THREE.SphereGeometry(0.06, 10, 8), mouth, head, 0, -0.1, 0.085);
+    mouthM.scale.set(0.8, 1.1, 0.5);
+    for (let i = 0; i < 6; i++) {
+      const t = mesh(new THREE.ConeGeometry(0.006, 0.022, 4), teeth, head, (i - 2.5) * 0.016, -0.075, 0.112);
+      t.rotation.x = Math.PI;
+    }
+    // elmacık kemikleri
+    for (const s of [-1, 1]) {
+      const ch = mesh(new THREE.SphereGeometry(0.04, 8, 6), skin, head, s * 0.075, -0.005, 0.085);
+      ch.scale.set(1, 0.7, 0.7);
+    }
+    // çökük göz çukurları ve içindeki gözler
+    this.eyes = [];
+    for (const s of [-1, 1]) {
+      const so = mesh(new THREE.SphereGeometry(0.043, 10, 8), socket, head, s * 0.052, 0.045, 0.1);
+      so.scale.set(1, 1.15, 0.55); so.castShadow = false;
+      const eye = mesh(new THREE.SphereGeometry(0.017, 10, 8), eyeMat, head, s * 0.052, 0.043, 0.112);
+      eye.castShadow = false;
+      this.eyes.push(eye);
+      // kaş çıkıntısı
+      const brow = mesh(new THREE.SphereGeometry(0.04, 8, 6), skinDark, head, s * 0.052, 0.088, 0.1);
+      brow.scale.set(1.2, 0.35, 0.6);
+    }
+    // burun: çökmüş
+    const nose = mesh(new THREE.ConeGeometry(0.02, 0.05, 6), skinDark, head, 0, -0.005, 0.125);
+    nose.rotation.x = Math.PI * 0.55;
+    // saç tutamları: seyrek, uzun, keçeleşmiş
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      const len = 0.18 + ((i * 37) % 10) / 10 * 0.22;
+      const strand = mesh(new THREE.CylinderGeometry(0.004, 0.012, len, 4), hair, head, Math.sin(a) * 0.1, 0.12 - len / 2 + 0.04, Math.cos(a) * 0.1 - 0.02);
+      strand.rotation.x = Math.cos(a) * 0.25 + 0.1; strand.rotation.z = -Math.sin(a) * 0.25;
+      strand.castShadow = false;
+    }
+    const scalp = mesh(new THREE.SphereGeometry(0.138, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.45), hair, head, 0, 0.03, -0.005);
+    scalp.scale.set(0.88, 1.2, 0.97);
+
+    // --- kollar: çok uzun, dirsekten kırık, uzun parmaklı; sol kol biraz daha uzun (asimetri)
+    // --- bacaklar: ince, dizleri ters gibi bükük
     this.limbs = [];
     for (const s of [-1, 1]) {
-      // çok uzun kollar, yere kadar
-      const arm = new THREE.Group(); arm.position.set(s * 0.24, 1.9, 0.08); g.add(arm);
-      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.85, 6), skin);
-      upper.position.y = -0.42; arm.add(upper);
-      const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.8, 6), skin);
-      fore.position.y = -1.2; arm.add(fore);
-      for (let i = 0; i < 4; i++) {
-        const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.01, 0.22, 4), skin);
-        finger.position.set((i - 1.5) * 0.02, -1.7, 0.02); finger.rotation.x = 0.2; arm.add(finger);
+      const longArm = s < 0;
+      const shoulder = new THREE.Group(); shoulder.position.set(s * 0.235, 0.56, 0.0); chest.add(shoulder);
+      mesh(new THREE.SphereGeometry(0.06, 10, 8), skin, shoulder);
+      const upperLen = longArm ? 0.62 : 0.58;
+      bone(upperLen, 0.04, 0.034, skin, shoulder);
+      const elbow = new THREE.Group(); elbow.position.y = -upperLen; shoulder.add(elbow);
+      mesh(new THREE.SphereGeometry(0.036, 8, 6), skin, elbow);
+      const foreLen = longArm ? 0.66 : 0.6;
+      bone(foreLen, 0.032, 0.026, skin, elbow);
+      // bilekte hasta bilekliği
+      if (s > 0) {
+        const wb = mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.035, 10), band, elbow, 0, -foreLen + 0.08, 0);
       }
-      arm.rotation.z = s * 0.08;
-      const leg = new THREE.Group(); leg.position.set(s * 0.1, 0.85, 0); g.add(leg);
-      const l = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.85, 6), skin);
-      l.position.y = -0.42; leg.add(l);
-      this.limbs.push({ arm, leg, s });
+      const wrist = new THREE.Group(); wrist.position.y = -foreLen; elbow.add(wrist);
+      const palm = mesh(new THREE.BoxGeometry(0.07, 0.1, 0.025), skin, wrist, 0, -0.05, 0);
+      palm.rotation.x = 0.1;
+      const fingers = [];
+      for (let i = 0; i < 4; i++) {
+        const f = new THREE.Group(); f.position.set((i - 1.5) * 0.018, -0.1, 0.004); wrist.add(f);
+        const fl = 0.13 + (i === 1 || i === 2 ? 0.035 : 0) + (longArm ? 0.015 : 0);
+        mesh(new THREE.CapsuleGeometry(0.0085, fl, 2, 5), skin, f, 0, -fl / 2, 0);
+        const tip = new THREE.Group(); tip.position.y = -fl; f.add(tip);
+        mesh(new THREE.CapsuleGeometry(0.0065, fl * 0.7, 2, 5), skin, tip, 0, -fl * 0.35, 0);
+        const n = mesh(new THREE.ConeGeometry(0.005, 0.035, 4), nail, tip, 0, -fl * 0.72, 0.002);
+        n.rotation.x = Math.PI;
+        f.rotation.x = 0.25; tip.rotation.x = 0.55;
+        fingers.push({ f, tip });
+      }
+      const thumb = new THREE.Group(); thumb.position.set(s * 0.038, -0.03, 0.005); wrist.add(thumb);
+      mesh(new THREE.CapsuleGeometry(0.009, 0.09, 2, 5), skin, thumb, 0, -0.05, 0);
+      thumb.rotation.z = s * 0.7;
+
+      // bacak
+      const hip = new THREE.Group(); hip.position.set(s * 0.1, 0.96, 0); body.add(hip);
+      bone(0.5, 0.062, 0.05, skin, hip);
+      const knee = new THREE.Group(); knee.position.y = -0.5; hip.add(knee);
+      mesh(new THREE.SphereGeometry(0.048, 8, 6), skin, knee);
+      bone(0.48, 0.045, 0.034, skin, knee);
+      const foot = mesh(new THREE.BoxGeometry(0.085, 0.045, 0.24), skinDark, knee, 0, -0.47, 0.07);
+      foot.rotation.x = 0.05;
+      for (let i = 0; i < 4; i++) mesh(new THREE.SphereGeometry(0.011, 5, 4), skinDark, knee, (i - 1.5) * 0.02, -0.475, 0.19);
+
+      this.limbs.push({ shoulder, elbow, wrist, fingers, hip, knee, foot, s, longArm });
     }
-    this.head = head;
+
     g.visible = false;
     this.mesh = g;
+    this.animPhase = 0;
+    this.moveAmt = 0;
+    this.lastAnimPos = null;
+    this.ghostMode = false;
+    this.twitchT = 0;
     this.d.scene.add(g);
   }
 
   _setGhost(on, opacity = 1) {
+    this.ghostMode = on;
     for (const m of this.mats) {
       m.transparent = true;
       m.opacity = opacity;
       m.depthWrite = !on;
     }
+    // yankıda gözler sönük; bedende geri gelir
+    if (this.eyeMat) this.eyeMat.emissiveIntensity = on ? 0.1 : 0.6;
   }
 
   // ---------------------------------------------------------------- yaşam döngüsü
@@ -440,13 +599,85 @@ export class Stalker {
   }
 
   _animate(rate, dt) {
-    const ph = this.t * rate * 2.2;
-    for (const { arm, leg, s } of this.limbs) {
-      leg.rotation.x = Math.sin(ph + (s > 0 ? 0 : Math.PI)) * 0.45;
-      arm.rotation.x = Math.sin(ph + (s > 0 ? Math.PI : 0)) * 0.25 - (rate > 2 ? 0.5 : 0.05);
+    // gerçek yer değiştirmeye göre adım: durunca yürüme döngüsü söner
+    const mp = this.mesh.position;
+    let moved = 0;
+    if (this.lastAnimPos) moved = Math.hypot(mp.x - this.lastAnimPos.x, mp.z - this.lastAnimPos.z);
+    this.lastAnimPos = { x: mp.x, z: mp.z };
+    if (moved > 1.5) moved = 0; // ışınlanma
+    const speed = dt > 0 ? moved / dt : 0;
+    const targetMove = Math.min(1, speed / 1.2);
+    this.moveAmt += (targetMove - this.moveAmt) * Math.min(1, dt * 6);
+    const chase = rate > 2;
+    const st = this.ghostMode && this.remote ? this.remote.st : this.state;
+    const searching = st === 'search' || st === 'investigate';
+    this.animPhase += dt * (1.6 + speed * 2.4) * (chase ? 1.15 : 1);
+    const ph = this.animPhase;
+    const mv = this.moveAmt;
+    const t = this.t;
+
+    // ara sıra ani seğirme
+    this.twitchT -= dt;
+    if (this.twitchT <= 0 && Math.random() < dt * (chase ? 3 : 1.2)) this.twitchT = 0.12 + Math.random() * 0.1;
+    const twitch = this.twitchT > 0 ? 1 : 0;
+
+    for (const L of this.limbs) {
+      const s = L.s;
+      const lp = ph + (s > 0 ? 0 : Math.PI);
+      // bacaklar: aksak, sürüklenen yürüyüş; bir bacak diğerinden daha sert basar
+      const limp = s < 0 ? 0.75 : 1.0;
+      L.hip.rotation.x = Math.sin(lp) * 0.42 * mv * limp - 0.04;
+      L.hip.rotation.z = s * 0.03;
+      L.knee.rotation.x = (0.12 + Math.max(0, -Math.sin(lp + 0.9)) * 0.75 * limp) * mv + 0.06;
+      L.foot.rotation.x = -Math.sin(lp) * 0.2 * mv;
+
+      // kollar: devriyede sarkık ve sallanır; kovalarken öne, oyuncuya uzanır
+      const reach = chase ? 1 : 0;
+      const swing = Math.sin(lp + Math.PI) * (chase ? 0.35 : 0.18) * mv;
+      const armTargetX = -reach * (L.longArm ? 1.35 : 1.2) - 0.05 + swing - (L.longArm ? 0.05 : 0);
+      L.shoulder.rotation.x += (armTargetX - L.shoulder.rotation.x) * Math.min(1, dt * 5);
+      L.shoulder.rotation.z = s * (0.1 + reach * 0.12) + Math.sin(t * 1.3 + s) * 0.02;
+      L.shoulder.rotation.y = s * reach * 0.15;
+      const elbowTarget = -(reach ? 0.25 : 0.35 + (L.longArm ? 0.1 : 0)) - Math.max(0, Math.sin(lp)) * 0.15 * mv;
+      L.elbow.rotation.x += (elbowTarget - L.elbow.rotation.x) * Math.min(1, dt * 5);
+      L.wrist.rotation.x = reach ? -0.3 : 0.15;
+      // parmaklar kıvrılıp açılır
+      for (let i = 0; i < L.fingers.length; i++) {
+        const { f, tip } = L.fingers[i];
+        const curl = (reach ? 0.05 : 0.3) + Math.sin(t * 2.2 + i * 0.8 + s) * 0.12 + twitch * 0.4;
+        f.rotation.x = curl;
+        tip.rotation.x = 0.45 + curl * 0.8;
+      }
     }
-    // başı yana devrik, ara sıra ani seğirme
-    this.head.rotation.z = 0.35 + Math.sin(this.t * 0.7) * 0.1 + (Math.random() < 0.02 ? (Math.random() - 0.5) * 0.8 : 0);
+
+    // gövde: nefes, kamburluk, adımlarla yana yatma
+    const breathe = Math.sin(t * (chase ? 4.5 : 1.6)) * 0.012;
+    this.body.position.y = Math.abs(Math.sin(ph)) * 0.035 * mv - (chase ? 0.06 : 0) + breathe;
+    this.body.rotation.z = 0.05 + Math.sin(ph) * 0.05 * mv;      // asimetrik, bir yana eğik
+    this.body.rotation.x = (chase ? 0.22 : 0.04) + Math.sin(ph * 2) * 0.02 * mv;
+    this.chest.rotation.x = 0.2 + (chase ? 0.15 : 0) + breathe;
+    this.chest.scale.set(1 + breathe * 0.8, 1, 1 + breathe * 1.5);
+    this.skirt.rotation.x = Math.sin(ph) * 0.12 * mv;
+    this.skirt.rotation.z = Math.cos(ph) * 0.06 * mv;
+
+    // baş: yana devrik, ara sıra ani seğirme; ararken sağa sola bakınır; kovalarken sabitlenir
+    const tilt = chase ? 0.18 : 0.42;
+    const scan = searching && mv < 0.3 ? Math.sin(t * 1.1) * 0.7 : Math.sin(t * 0.6) * 0.08;
+    this.head.rotation.z = tilt + Math.sin(t * 0.7) * 0.06 + twitch * (Math.sin(t * 90) * 0.35);
+    this.head.rotation.y = scan + (chase ? 0 : Math.sin(ph) * 0.05 * mv);
+    this.head.rotation.x = (chase ? 0.05 : 0.18) + twitch * 0.15;
+    this.neck.rotation.x = 0.25 + (chase ? -0.1 : 0.1);
+    this.neck.rotation.z = -0.12;
+    // çene: kovalarken açılır, arada titrer
+    this.jaw.rotation.x = (chase ? 0.35 : 0.08) + Math.max(0, Math.sin(t * 3.1)) * 0.05 + twitch * 0.2;
+
+    // yankı: bozuk, titreyen siluet
+    if (this.ghostMode) {
+      this.mesh.scale.set(1 + (Math.random() - 0.5) * 0.06, 1.04 + (Math.random() - 0.5) * 0.05, 1);
+      if (Math.random() < 0.06) this.head.rotation.z += (Math.random() - 0.5) * 1.2;
+    } else if (this.mesh.scale.x !== 1 || this.mesh.scale.y !== 1) {
+      this.mesh.scale.set(1, 1, 1);
+    }
   }
 
   _net(dt) {

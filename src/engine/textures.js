@@ -486,3 +486,147 @@ export function entityFaceTexture() {
     return t;
   });
 }
+
+// ---------------------------------------------------------------------------
+// Goji (21.12): Nöbetçi ve dekor için ek prosedürel dokular
+// ---------------------------------------------------------------------------
+
+// Nöbetçi'nin derisi: soluk, gri-sarı, damarlı ve lekeli
+export function creatureSkinTexture() {
+  return cached('creature-skin', () => {
+    const size = 512, rand = rng(9091);
+    const c = makeCanvas(size), ctx = c.getContext('2d');
+    ctx.fillStyle = '#9a8f82'; ctx.fillRect(0, 0, size, size);
+    noise(ctx, size, 26, false, rand);
+    blotches(ctx, size, 40, 'rgba(90,70,60,A)', 20, 90, rand, 0.3);
+    blotches(ctx, size, 18, 'rgba(70,20,18,A)', 8, 40, rand, 0.35);
+    ctx.strokeStyle = 'rgba(50,55,80,0.28)'; ctx.lineWidth = 1.2;
+    for (let i = 0; i < 46; i++) {
+      let x = rand() * size, y = rand() * size;
+      ctx.beginPath(); ctx.moveTo(x, y);
+      for (let k = 0; k < 7; k++) { x += (rand() - 0.5) * 40; y += 8 + rand() * 22; ctx.lineTo(x, y); }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(30,22,18,0.25)'; ctx.lineWidth = 0.8;
+    for (let i = 0; i < 120; i++) {
+      const x = rand() * size, y = rand() * size;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (rand() - 0.5) * 30, y + (rand() - 0.5) * 8); ctx.stroke();
+    }
+    const t = toTexture(c);
+    return { map: t, bumpMap: toTexture(heightToBump(c), 1, false) };
+  });
+}
+
+// Eski hasta önlüğü: soluk hastane yeşili-gri, kirli, kan lekeli; alt kenarı yırtık (alpha)
+export function patientGownTexture() {
+  return cached('patient-gown', () => {
+    const size = 512, rand = rng(4242);
+    const c = makeCanvas(size), ctx = c.getContext('2d');
+    ctx.fillStyle = '#a9ad9c'; ctx.fillRect(0, 0, size, size);
+    ctx.strokeStyle = 'rgba(60,65,55,0.12)'; ctx.lineWidth = 1;
+    for (let i = 0; i < size; i += 4) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, size); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(size, i); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(90,110,120,0.10)';
+    for (let y = 0; y < size; y += 32) for (let x = (y / 32) % 2 ? 16 : 0; x < size; x += 32) ctx.fillRect(x, y, 16, 16);
+    noise(ctx, size, 18, false, rand);
+    blotches(ctx, size, 30, 'rgba(70,60,40,A)', 20, 80, rand, 0.35);
+    blotches(ctx, size, 14, 'rgba(80,15,10,A)', 10, 55, rand, 0.5);
+    for (let i = 0; i < 9; i++) {
+      const x = rand() * size, y0 = rand() * size * 0.5, len = 60 + rand() * 160;
+      const g = ctx.createLinearGradient(0, y0, 0, y0 + len);
+      g.addColorStop(0, 'rgba(70,10,8,0.55)'); g.addColorStop(1, 'rgba(70,10,8,0)');
+      ctx.fillStyle = g; ctx.fillRect(x, y0, 3 + rand() * 9, len);
+    }
+    const map = toTexture(c);
+    const bump = toTexture(heightToBump(c), 1, false);
+    const a = makeCanvas(size), actx = a.getContext('2d');
+    actx.fillStyle = '#fff'; actx.fillRect(0, 0, size, size);
+    actx.fillStyle = '#000';
+    actx.beginPath(); actx.moveTo(0, size);
+    let y = size - 20;
+    for (let x = 0; x <= size; x += 8) { y = size - 10 - rand() * 70 - (rand() < 0.12 ? 60 : 0); actx.lineTo(x, y); }
+    actx.lineTo(size, size); actx.closePath(); actx.fill();
+    for (let i = 0; i < 6; i++) { actx.beginPath(); actx.ellipse(rand() * size, size * 0.3 + rand() * size * 0.5, 4 + rand() * 10, 8 + rand() * 18, rand(), 0, Math.PI * 2); actx.fill(); }
+    const alphaMap = toTexture(a, 1, false);
+    return { map, bumpMap: bump, alphaMap };
+  });
+}
+
+// Zeminde su birikintisi / ıslak leke (yumuşak kenarlı, saydam)
+export function puddleTexture(seed = 3) {
+  return cached('puddle-' + seed, () => {
+    const size = 256, rand = rng(seed * 77 + 3);
+    const c = makeCanvas(size), ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, size, size);
+    ctx.fillStyle = 'rgba(255,255,255,1)';
+    ctx.beginPath();
+    const pts = 26;
+    for (let i = 0; i <= pts; i++) {
+      const a = (i / pts) * Math.PI * 2, r = 70 + rand() * 45;
+      const x = 128 + Math.cos(a) * r * 1.15, y = 128 + Math.sin(a) * r * 0.85;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.globalCompositeOperation = 'destination-in';
+    const g = ctx.createRadialGradient(128, 128, 30, 128, 128, 126);
+    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.75, 'rgba(0,0,0,0.85)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, size, size);
+    return new THREE.CanvasTexture(c);
+  });
+}
+
+// Kanlı el izi (duvarlar için)
+export function handprintDecalTexture(seed = 1) {
+  return cached('hand-' + seed, () => {
+    const size = 256, rand = rng(seed * 31 + 7);
+    const c = makeCanvas(size), ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, size, size);
+    const col = (a) => 'rgba(' + (70 + Math.floor(rand() * 30)) + ',8,6,' + a + ')';
+    ctx.fillStyle = col(0.85);
+    ctx.beginPath(); ctx.ellipse(128, 160, 46, 52, 0, 0, Math.PI * 2); ctx.fill();
+    const fingers = [[-42, -0.45, 70], [-20, -0.15, 92], [4, 0.02, 100], [28, 0.2, 88], [50, 0.75, 55]];
+    for (const [dx, ang, len] of fingers) {
+      ctx.save(); ctx.translate(128 + dx, 125); ctx.rotate(ang);
+      ctx.beginPath(); ctx.ellipse(0, -len / 2 + 10, 11, len / 2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    const g = ctx.createLinearGradient(0, 200, 0, 256);
+    g.addColorStop(0, col(0.6)); g.addColorStop(1, col(0));
+    ctx.fillStyle = g; ctx.fillRect(118, 200, 6, 56); ctx.fillRect(136, 205, 4, 50);
+    ctx.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 400; i++) { ctx.fillStyle = 'rgba(0,0,0,' + rand() * 0.6 + ')'; ctx.fillRect(rand() * size, rand() * size, 2, 2); }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  });
+}
+
+// Mantar pano (resepsiyon): raptiyeli kâğıtlar, nöbet çizelgesi
+export function corkboardTexture(era = 'past') {
+  return cached('cork-' + era, () => {
+    const w = 512, h = 340, rand = rng(era === 'past' ? 12 : 13);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = era === 'past' ? '#9a7045' : '#5a4630'; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 6000; i++) { const v = rand(); ctx.fillStyle = 'rgba(' + (v > 0.5 ? '60,40,20,' : '200,160,110,') + rand() * 0.35 + ')'; ctx.fillRect(rand() * w, rand() * h, 2 + rand() * 3, 2); }
+    ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 14; ctx.strokeRect(7, 7, w - 14, h - 14);
+    const papers = era === 'past'
+      ? [[30, 40, 130, 170, -0.05, 'NÖBET'], [180, 30, 140, 190, 0.03, 'DENEY 9'], [345, 50, 130, 160, -0.02, 'HASTA'], [90, 200, 150, 110, 0.06, ''], [300, 210, 160, 100, -0.04, 'DUYURU']]
+      : [[40, 50, 120, 150, 0.2, ''], [210, 40, 120, 120, -0.3, 'KAYIP'], [360, 120, 110, 150, 0.12, '']];
+    for (const [x, y, pw, ph, rot, label] of papers) {
+      ctx.save(); ctx.translate(x + pw / 2, y + ph / 2); ctx.rotate(rot);
+      ctx.fillStyle = era === 'past' ? '#e6dfc8' : '#8a8068'; ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
+      ctx.fillStyle = 'rgba(40,40,60,0.55)';
+      for (let k = 0; k < 7; k++) ctx.fillRect(-pw / 2 + 12, -ph / 2 + 34 + k * 16, (pw - 24) * (0.5 + rand() * 0.5), 3);
+      if (label) { ctx.fillStyle = '#222'; ctx.font = 'bold 20px Arial'; ctx.textAlign = 'center'; ctx.fillText(label, 0, -ph / 2 + 24); }
+      ctx.fillStyle = ['#b02020', '#2040a0', '#d0b020'][Math.floor(rand() * 3)];
+      ctx.beginPath(); ctx.arc(0, -ph / 2 + 8, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    if (era === 'future') {
+      blotches(ctx, w, 20, 'rgba(20,25,15,A)', 20, 80, rand, 0.5);
+      ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 0, w, h);
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  });
+}

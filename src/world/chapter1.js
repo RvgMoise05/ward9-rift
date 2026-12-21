@@ -29,6 +29,7 @@ import * as THREE from 'three';
 import {
   concreteTexture, floorTileTexture, ceilingTexture, rustedMetalTexture, woodTexture,
   fabricTexture, bloodDecalTexture, moldDecalTexture, writingDecalTexture, signTexture, paperTexture,
+  puddleTexture, handprintDecalTexture, corkboardTexture,
 } from '../engine/textures.js';
 
 export const SECURITY_CODE = '0917';
@@ -145,6 +146,7 @@ export class Chapter1 {
     this._buildExitHall(M);
     this._buildLights(era);
     this._buildAtmosphere(era);
+    this._buildDecor();
     this.applyState(this.state);
     return this;
   }
@@ -692,7 +694,7 @@ export class Chapter1 {
         lamp.material.emissiveIntensity = on ? (past ? 1.4 : 0.6 + Math.sin(t * 9 + i) * 0.4) : 0;
       });
       this.interactables.push({
-        id: 'fuse' + i, pos: new THREE.Vector3(x, 1.4, -0.7), radius: 1.5,
+        id: 'fuse' + i, pos: new THREE.Vector3(x, 1.4, -0.7), radius: 1.1,
         label: (g) => {
           const up = g.levers && g.levers[i];
           if (this.era === 'future') return `[E] ${i + 1}. sigorta kolu — paslı`;
@@ -927,11 +929,11 @@ export class Chapter1 {
   // -------------------------------------------------------------------------
   _buildAtmosphere(era) {
     const fogColor = era === 'past' ? 0x070b0a : 0x0a0303;
-    this.scene.fog = new THREE.FogExp2(fogColor, era === 'past' ? 0.07 : 0.085);
+    this.scene.fog = new THREE.FogExp2(fogColor, era === 'past' ? 0.062 : 0.08);
     this.scene.background = new THREE.Color(fogColor);
 
     // havada uçuşan toz
-    const N = 700;
+    const N = era === 'past' ? 800 : 1100;
     const pos = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) {
       pos[i * 3] = -9 + Math.random() * 18;
@@ -957,6 +959,358 @@ export class Chapter1 {
       rg.setAttribute('position', new THREE.BufferAttribute(rp, 3));
       this.rain = new THREE.Points(rg, new THREE.PointsMaterial({ color: 0x99aabb, size: 0.03, transparent: true, opacity: 0.6 }));
       this.root.add(this.rain);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Goji (21.12): Bölüm 1 dekor ve atmosfer zenginleştirmesi (Claude Duet'in pası, madde 2)
+  // Tüm dekor burada; bulmaca nesnelerine ve etkileşimlere dokunmaz.
+  // Çarpışma eklenen her nesne duvar dibinde; koridorun ortası ve kapı ağızları boş bırakıldı.
+  // -------------------------------------------------------------------------
+  _decorMats() {
+    if (this._dm) return this._dm;
+    const S = (o) => new THREE.MeshStandardMaterial(o);
+    this._dm = {
+      chrome: S({ color: 0xb8bcc0, roughness: 0.28, metalness: 0.9 }),
+      rustChrome: S({ map: rustedMetalTexture('future').map, color: 0x8a6a50, roughness: 0.75, metalness: 0.5 }),
+      whiteSheet: S({ color: 0xd8d6cc, roughness: 0.95 }),
+      dirtySheet: S({ color: 0x6a6254, roughness: 1 }),
+      plastic: S({ color: 0xc9c4b0, roughness: 0.5 }),
+      darkPlastic: S({ color: 0x1a1a1c, roughness: 0.6 }),
+      red: S({ color: 0x8a1a14, roughness: 0.6 }),
+      green: S({ color: 0x2e5a3a, roughness: 0.6 }),
+      glassClear: S({ color: 0xaacccc, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.35 }),
+      cable: S({ color: 0x0d0d0e, roughness: 0.8 }),
+      curtain: S({ map: fabricTexture('past').map, color: 0x9fb8b0, roughness: 1, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }),
+      curtainOld: S({ map: fabricTexture('future').map, color: 0x4a4438, roughness: 1, side: THREE.DoubleSide }),
+      shard: S({ color: 0xcfe0e0, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.6 }),
+      cardboard: S({ color: 0x7a6244, roughness: 0.95 }),
+    };
+    return this._dm;
+  }
+
+  // Serum askısı
+  _ivStand(x, z, fallen = false, ry = 0) {
+    const D = this._decorMats(), M = this.M;
+    const g = new THREE.Group();
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 1.9, 8), fallen ? D.rustChrome : D.chrome);
+    pole.position.y = 0.95; g.add(pole);
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.006, 5, 10, Math.PI), D.chrome);
+    hook.position.set(0.05, 1.88, 0); g.add(hook);
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2;
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.32, 5), D.chrome);
+      leg.position.set(Math.cos(a) * 0.15, 0.06, Math.sin(a) * 0.15); leg.rotation.z = Math.PI / 2; leg.rotation.y = -a; g.add(leg);
+      const wheel = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 5), D.darkPlastic);
+      wheel.position.set(Math.cos(a) * 0.3, 0.025, Math.sin(a) * 0.3); g.add(wheel);
+    }
+    if (!fallen) {
+      const bag = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.2, 0.035), new THREE.MeshStandardMaterial({ color: 0xd6dcc4, transparent: true, opacity: 0.65, roughness: 0.3 }));
+      bag.position.set(0.1, 1.72, 0); g.add(bag);
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.9, 4), D.glassClear);
+      tube.position.set(0.1, 1.17, 0); g.add(tube);
+    }
+    g.position.set(x, 0, z); g.rotation.y = ry;
+    if (fallen) { g.rotation.z = Math.PI / 2 * 0.96; g.position.y = 0.04; }
+    g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    this.root.add(g);
+    return g;
+  }
+
+  // Kapaklı metal çöp kovası
+  _bin(x, z, tipped = false) {
+    const D = this._decorMats();
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.15, 0.45, 14), this.era === 'past' ? D.chrome : D.rustChrome);
+    body.position.y = 0.225; g.add(body);
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.03, 14), D.darkPlastic);
+    lid.position.y = 0.465; g.add(lid);
+    g.position.set(x, 0, z);
+    if (tipped) { g.rotation.z = Math.PI / 2 * 0.95; g.position.y = 0.17; lid.position.set(0.35, 0.5, 0.2); lid.rotation.x = 0.6; }
+    this.root.add(g);
+  }
+
+  // Yerdeki kâğıtlar
+  _papers(cx, cz, n, spread = 1.2) {
+    const mat = new THREE.MeshStandardMaterial({ map: paperTexture(['', '', '', '', '']), roughness: 0.9, color: this.era === 'past' ? 0xffffff : 0x9a9078 });
+    for (let i = 0; i < n; i++) {
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.3), mat);
+      const a = i * 2.399;
+      p.rotation.set(-Math.PI / 2, 0, a);
+      p.position.set(cx + Math.cos(a) * spread * ((i % 5) / 5), 0.006 + i * 0.0008, cz + Math.sin(a) * spread * 0.7 * ((i % 4) / 4));
+      this.root.add(p);
+    }
+  }
+
+  // Kırık cam parçaları
+  _shards(cx, cz, n, spread = 0.8) {
+    const D = this._decorMats();
+    for (let i = 0; i < n; i++) {
+      const s = new THREE.Mesh(new THREE.CircleGeometry(0.02 + ((i * 7) % 5) * 0.012, 3), D.shard);
+      s.rotation.set(-Math.PI / 2, 0, i * 1.3);
+      s.position.set(cx + Math.sin(i * 3.1) * spread, 0.005, cz + Math.cos(i * 2.3) * spread * 0.8);
+      this.root.add(s);
+    }
+  }
+
+  // Su birikintisi (parlak, ışığı yansıtır)
+  _puddle(x, z, s = 1.5, seed = 3, color = 0x0c0e10) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s * 0.8), new THREE.MeshStandardMaterial({
+      color, alphaMap: puddleTexture(seed), transparent: true, roughness: 0.04, metalness: 0.35, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -1,
+    }));
+    m.rotation.x = -Math.PI / 2; m.position.set(x, 0.004, z); m.renderOrder = 1;
+    this.root.add(m);
+  }
+
+  // Tavandan sarkan kablo
+  _hangingCable(x, z, len = 1.2, sway = true) {
+    const D = this._decorMats();
+    const pivot = new THREE.Group(); pivot.position.set(x, WALL_H - 0.05, z);
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, len, 5), D.cable);
+    c.position.y = -len / 2; pivot.add(c);
+    const end = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, 0.04), D.darkPlastic);
+    end.position.y = -len; pivot.add(end);
+    pivot.rotation.z = 0.1;
+    this.root.add(pivot);
+    if (sway) { const ph = x * 3 + z; this.anim.push((t) => { pivot.rotation.z = 0.08 + Math.sin(t * 0.8 + ph) * 0.06; pivot.rotation.x = Math.cos(t * 0.6 + ph) * 0.04; }); }
+  }
+
+  // Duvarda aplik / acil lamba gövdesi (yalnızca görsel)
+  _wallSign(text, w, h, x, y, z, ry, opts = {}) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({
+      map: signTexture(text, opts), roughness: 0.7, color: this.era === 'past' ? 0xffffff : 0x8a8478,
+    }));
+    m.position.set(x, y, z); m.rotation.y = ry;
+    if (opts.tilt) m.rotation.z = opts.tilt;
+    this.root.add(m);
+    return m;
+  }
+
+  // Nöbetçi'den saklanmak için uzun metal dolap / paravan (görüşü keser)
+  _tallCabinet(x, z, w, d, ry = 0, tipped = false) {
+    const M = this.M;
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, 2.05, d), M.metal);
+    body.position.y = 1.025; body.castShadow = true; body.receiveShadow = true; g.add(body);
+    // kapak çizgileri ve kollar
+    for (const sx of [-1, 1]) {
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.012, 1.9, 0.01), this.mats.dark);
+      seam.position.set(sx * w * 0.25, 1.02, d / 2 + 0.006); g.add(seam);
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.16, 0.03), this._decorMats().chrome);
+      handle.position.set(sx * 0.06, 1.1, d / 2 + 0.02); g.add(handle);
+    }
+    for (const yy of [0.35, 1.75]) {
+      const vent = new THREE.Mesh(new THREE.BoxGeometry(w * 0.6, 0.02, 0.01), this.mats.dark);
+      vent.position.set(0, yy, d / 2 + 0.006); g.add(vent);
+    }
+    g.position.set(x, 0, z); g.rotation.y = ry;
+    if (tipped) { g.rotation.z = 0.12; }
+    this.root.add(g);
+    const hw = (Math.abs(Math.cos(ry)) * w + Math.abs(Math.sin(ry)) * d) / 2 + (tipped ? 0.2 : 0);
+    const hd = (Math.abs(Math.sin(ry)) * w + Math.abs(Math.cos(ry)) * d) / 2;
+    this.colliders.push({ minX: x - hw, maxX: x + hw, minZ: z - hd, maxZ: z + hd });
+    return g;
+  }
+
+  _buildDecor() {
+    const past = this.era === 'past';
+    const M = this.M, D = this._decorMats();
+    const pm = past ? D.chrome : D.rustChrome;
+
+    // ======================= KABUL SALONU =======================
+    // resepsiyon: masa lambası, döner telefon detayı, dosya yığınları, kalemlik
+    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.025, 12), D.green); lampBase.position.set(-5.25, 1.175, 15.05); this.root.add(lampBase);
+    const lampArm = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.38, 6), D.green); lampArm.position.set(-5.22, 1.36, 15.05); lampArm.rotation.z = -0.15; this.root.add(lampArm);
+    const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.15, 0.12, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0x2e5a3a, roughness: 0.4, side: THREE.DoubleSide, emissive: past ? 0x88aa66 : 0x000000, emissiveIntensity: past ? 0.35 : 0 }));
+    shade.position.set(-5.17, 1.55, 15.08); shade.rotation.x = 0.5; this.root.add(shade);
+    if (past) { const dl = new THREE.PointLight(0xbfe0a0, 1.6, 2.6, 2); dl.position.set(-5.1, 1.45, 15.2); this.root.add(dl); }
+    // döner kadranlı telefon: gövde + ahize + kadran
+    const phone = new THREE.Group();
+    const pb = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.09, 0.19), past ? new THREE.MeshStandardMaterial({ color: 0x8a8470, roughness: 0.5 }) : D.darkPlastic); pb.position.y = 0.045;
+    const hs = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.17, 3, 8), pb.material); hs.rotation.z = Math.PI / 2; hs.position.set(0, 0.11, -0.05);
+    const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.012, 16), D.plastic); dial.rotation.x = -0.6; dial.position.set(0, 0.085, 0.04);
+    phone.add(pb, hs, dial); phone.position.set(-2.4, 1.16, 15.3); phone.rotation.y = past ? 0.2 : 1.1;
+    if (!past) { hs.position.set(0.25, 0.03, 0.15); hs.rotation.z = 0.3; }
+    this.root.add(phone);
+    // dosya yığınları
+    for (let k = 0; k < (past ? 4 : 2); k++) {
+      const f = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.025, 0.32), new THREE.MeshStandardMaterial({ color: k % 2 ? 0xb59a62 : 0x9a8a68, roughness: 0.9 }));
+      f.position.set(-3.65, 1.175 + k * 0.026, 15.0); f.rotation.y = (k - 1.5) * 0.08; this.root.add(f);
+    }
+    if (!past) { // devrilmiş dosyalar, dağılmış kâğıtlar
+      this._papers(-3.6, 16.3, 9, 1.6);
+      this._papers(-1.2, 14.2, 6, 1.2);
+    } else {
+      this._papers(-5.6, 16.2, 2, 0.5);
+    }
+    // mantar pano (batı duvar)
+    const cork = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.0), new THREE.MeshStandardMaterial({ map: corkboardTexture(this.era), roughness: 0.9 }));
+    cork.position.set(-8.96, 1.85, 15.6); cork.rotation.y = Math.PI / 2; this.root.add(cork);
+    // duvar tabelaları
+    this._wallSign(past ? 'KARANTİNA BÖLGESİ\nGİRİŞ YASAK' : 'KARANTİNA\nBÖLGESİ', 0.9, 0.5, -1.25, 2.75, 9.31, 0, { bg: '#a88a20', fg: '#111', fontSize: 52, height: 260 });
+    this._wallSign('KORİDOR →', 0.6, 0.2, 1.25, 2.75, 9.31, 0, { bg: past ? '#d8d2c0' : '#555', fontSize: 64, height: 120 });
+    // bekleme alanı: sehpa, dergiler, su sebili
+    this.box(0.6, 0.04, 0.45, M.wood, 5.0, 0.42, 18.3);
+    for (const [lx, lz] of [[-0.25, -0.18], [0.25, -0.18], [-0.25, 0.18], [0.25, 0.18]]) this.box(0.03, 0.4, 0.03, M.metal, 5.0 + lx, 0.2, 18.3 + lz);
+    this.colliders.push({ minX: 4.7, maxX: 5.3, minZ: 18.07, maxZ: 18.53 });
+    for (let k = 0; k < 3; k++) { const mg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.006, 0.27), new THREE.MeshStandardMaterial({ color: [0x7a3030, 0x30506a, 0x8a8a60][k], roughness: 0.8 })); mg.position.set(4.95 + k * 0.03, 0.445 + k * 0.006, 18.3); mg.rotation.y = k * 0.3; this.root.add(mg); }
+    const cooler = new THREE.Group();
+    const cb = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.0, 0.36), past ? D.plastic : D.rustChrome); cb.position.y = 0.5; cooler.add(cb);
+    const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.42, 12), D.glassClear); bottle.position.y = 1.21; cooler.add(bottle);
+    cooler.position.set(8.6, 0, 19.2); if (!past) { cooler.rotation.z = 0.08; }
+    this.root.add(cooler);
+    this.colliders.push({ minX: 8.4, maxX: 8.8, minZ: 19.0, maxZ: 19.4 });
+    // saksı bitkisi (1986 canlı, 2026 kurumuş ve devrik)
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.3, 10), new THREE.MeshStandardMaterial({ color: 0x7a4a30, roughness: 0.9 }));
+    const plant = new THREE.Group();
+    for (let i = 0; i < 7; i++) {
+      const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.05, past ? 0.7 : 0.45, 4), new THREE.MeshStandardMaterial({ color: past ? 0x2f5a2a : 0x3a3020, roughness: 1 }));
+      leaf.position.set(Math.sin(i) * 0.08, 0.3 + (past ? 0.35 : 0.2), Math.cos(i * 1.7) * 0.08);
+      leaf.rotation.z = Math.sin(i * 2.1) * (past ? 0.35 : 0.9); leaf.rotation.x = Math.cos(i) * 0.4;
+      plant.add(leaf);
+    }
+    pot.position.y = 0.15; plant.add(pot); plant.position.set(-8.4, 0, 20.4);
+    if (!past) { plant.rotation.z = 1.3; plant.position.y = 0.2; }
+    this.root.add(plant);
+    // saklanma köşesi: Kabul'ün kuzey-batı köşesinde uzun dosya dolabı
+    this._tallCabinet(-8.55, 10.0, 0.7, 1.3, 0, !past);
+
+    if (past) {
+      // 1986: steril ama huzursuz — yer parlak, düzenli; birkaç ayrıntı
+      this._bin(-6.0, 15.9);
+      this._ivStand(-7.8, 12.0);
+      // duvarda yönlendirme şeridi
+      this.box(17.8, 0.08, 0.012, new THREE.MeshStandardMaterial({ color: 0x3d6b5a, roughness: 0.6 }), 0, 1.05, 20.96);
+    } else {
+      // 2026: çürüme — su birikintileri, kırık cam, kanlı el izleri, sarkan kablolar
+      this._puddle(-2.0, 17.5, 2.2, 1);
+      this._puddle(3.5, 12.0, 1.8, 2);
+      this._shards(6.5, 16.5, 14, 1.0);
+      this._bin(-1.6, 19.8, true);
+      this.decal(handprintDecalTexture(1), 0.45, 0.45, -8.95, 1.5, 14.2, Math.PI / 2);
+      this.decal(handprintDecalTexture(2), 0.4, 0.4, 8.95, 1.3, 11.2, -Math.PI / 2);
+      this.decal(handprintDecalTexture(3), 0.5, 0.5, 2.2, 1.2, 20.83, Math.PI);
+      this._hangingCable(-4.5, 17.0, 1.4);
+      this._hangingCable(2.8, 11.5, 1.0);
+      // tavandan dökülmüş asma tavan plakaları
+      for (let i = 0; i < 3; i++) {
+        const tile = this.box(0.6, 0.02, 0.6, M.ceil, -5.5 + i * 0.9, 0.015 + i * 0.01, 18.2 - i * 0.4);
+        tile.rotation.set(0.03 * i, i * 0.7, 0.04);
+      }
+      // soyulmuş boya / küf
+      this.decal(moldDecalTexture(9), 2.4, 1.6, 4.0, 2.6, 20.96, Math.PI, { opacity: 0.8 });
+    }
+
+    // ======================= KARANTİNA KORİDORU =======================
+    // duvar korkulukları (sedye çarpmasına karşı)
+    const railMat = pm;
+    for (const sx of [-1, 1]) {
+      for (const [z0, z1] of (sx < 0 ? [[-0.9, 3.1], [4.9, 8.9]] : [[-0.9, 3.3], [5.1, 8.9]])) {
+        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, z1 - z0, 8), railMat);
+        rail.rotation.x = Math.PI / 2; rail.position.set(sx * 2.92, 0.9, (z0 + z1) / 2);
+        if (!past && sx > 0 && z0 > 5) { rail.rotation.z = 0.0; rail.position.y = 0.86; }
+        this.root.add(rail);
+      }
+    }
+    // saklanma köşeleri: koridor duvar diplerinde uzun dolaplar (orta yol ve kapılar açık kalır)
+    this._tallCabinet(-2.62, 8.05, 0.62, 1.1, 0, false);         // batı, zaman kasasının güneyi (kabul kapısına yakın)
+    this._tallCabinet(2.62, 0.6, 0.62, 1.2, 0, !past);           // doğu, blast kapıya yakın
+    // tavan floresanlarının yanında yönlendirme
+    this._wallSign('ODA 104 →', 0.7, 0.22, -2.97, 2.3, 5.0, Math.PI / 2, { bg: past ? '#d8d2c0' : '#555', fontSize: 64, height: 120, tilt: past ? 0 : -0.25 });
+    if (past) {
+      // 1986: ilaç arabası (doğu duvar, sedyenin güneyi)
+      const cart = new THREE.Group();
+      for (const yy of [0.35, 0.7, 1.0]) { const sh = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.025, 0.8), D.chrome); sh.position.y = yy; cart.add(sh); }
+      for (const [lx, lz] of [[-0.22, -0.36], [0.22, -0.36], [-0.22, 0.36], [0.22, 0.36]]) { const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.0, 6), D.chrome); lg.position.set(lx, 0.5, lz); cart.add(lg); }
+      for (let i = 0; i < 5; i++) { const btl = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.1, 8), new THREE.MeshStandardMaterial({ color: [0x6a3a1a, 0xc8c0a0, 0x3a5a6a][i % 3], roughness: 0.3 })); btl.position.set(-0.15 + (i % 3) * 0.14, 1.06, -0.2 + Math.floor(i / 3) * 0.3); cart.add(btl); }
+      cart.position.set(2.66, 0, 5.75); this.root.add(cart);
+      this.colliders.push({ minX: 2.4, maxX: 2.92, minZ: 5.35, maxZ: 6.15 });
+      this._ivStand(2.65, 2.9);
+    } else {
+      // 2026: devrik ilaç arabası, kan izi devamı, su, kablolar, el izleri
+      const cart = new THREE.Group();
+      for (const yy of [0.35, 0.7, 1.0]) { const sh = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.025, 0.8), D.rustChrome); sh.position.y = yy; cart.add(sh); }
+      cart.rotation.z = Math.PI / 2 * 0.92; cart.rotation.y = 0.4; cart.position.set(2.45, 0.26, 5.75); this.root.add(cart);
+      this.colliders.push({ minX: 2.0, maxX: 2.95, minZ: 5.3, maxZ: 6.2 });
+      this._shards(1.8, 5.4, 10, 0.6);
+      this._puddle(0.3, 3.0, 2.0, 4);
+      this._puddle(-0.8, 7.8, 1.4, 5, 0x140808);
+      this.decal(bloodDecalTexture(21), 0.9, 2.6, -0.3, 0.012, 4.6, 0.05, { flat: true, opacity: 0.8 });
+      this.decal(handprintDecalTexture(4), 0.45, 0.45, -2.96, 1.4, 2.0, Math.PI / 2);
+      this.decal(handprintDecalTexture(5), 0.45, 0.45, 2.96, 1.6, 7.9, -Math.PI / 2);
+      this._hangingCable(0.9, 5.2, 1.3);
+      this._hangingCable(-1.1, 2.4, 0.9);
+      // yerde düşmüş tavan lambası
+      const fallenLamp = this.box(1.2, 0.06, 0.3, M.metal, -1.6, 0.04, 0.2);
+      fallenLamp.rotation.y = 0.5;
+      this._shards(-1.6, 0.2, 8, 0.6);
+    }
+
+    // ======================= JENERATÖR ODASI =======================
+    // duvarda elektrik panoları, borular, uyarı
+    this._wallSign(past ? 'YÜKSEK GERİLİM\nTEHLİKE' : 'TEHLİKE', 0.55, 0.4, -4.2, 2.3, -0.97, 0, { bg: '#c8b020', fg: '#111', fontSize: 56, height: 240, tilt: past ? 0 : 0.3 });
+    for (let i = 0; i < 3; i++) {
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.3, 8), pm);
+      pipe.position.set(-8.85, 0.6 + i * 0.35, 1.8); this.root.add(pipe);
+    }
+    // alet dolabı (güney duvar tarafı)
+    this._tallCabinet(-3.55, 7.9, 0.9, 0.55, 0, false);
+    if (past) {
+      this.box(0.6, 0.4, 0.4, D.red, -4.0, 0.2, 8.6);  // yangın tüpü kasası yerine alet kutusu
+      this._bin(-3.7, 1.0);
+    } else {
+      this._puddle(-6.0, 5.5, 2.4, 6);
+      this._hangingCable(-6.0, 4.0, 1.6);
+      this.decal(handprintDecalTexture(6), 0.5, 0.5, -8.95, 1.4, 2.6, Math.PI / 2);
+      // devrilmiş varil
+      const barrel2 = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.88, 14), D.rustChrome);
+      barrel2.rotation.z = Math.PI / 2; barrel2.rotation.y = 0.6; barrel2.position.set(-5.0, 0.3, 7.4); this.root.add(barrel2);
+      this.colliders.push({ minX: -5.5, maxX: -4.5, minZ: 7.0, maxZ: 7.8 });
+    }
+
+    // ======================= HASTA ODASI 104 =======================
+    // yatak başı paneli, perde rayı
+    this.box(1.2, 0.4, 0.06, past ? D.plastic : D.rustChrome, 6.8, 1.5, -0.95);
+    const railC = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.012, 5, 16, Math.PI), pm);
+    railC.rotation.x = Math.PI / 2; railC.position.set(6.8, 2.3, 2.0); this.root.add(railC);
+    if (past) {
+      // perde yarı çekili
+      const cur = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 1.7, 14, 1, true, Math.PI * 0.1, Math.PI * 0.55), D.curtain);
+      cur.position.set(6.8, 1.42, 2.0); this.root.add(cur);
+      // pencere (doğu duvarda yok) — komodinin üstünde sürahi ve bardak
+      const jug = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.22, 10), D.glassClear); jug.position.set(5.6, 0.71, 0.2); this.root.add(jug);
+      this.box(0.5, 0.03, 0.35, D.chrome, 4.6, 0.85, 2.6);   // yemek tepsisi sehpası
+      this.box(0.03, 0.85, 0.03, D.chrome, 4.6, 0.42, 2.6);
+    } else {
+      // yırtık perde parçası
+      const cur = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 1.1, 10, 1, true, Math.PI * 0.9, Math.PI * 0.35), D.curtainOld);
+      cur.position.set(6.8, 1.7, 2.0); cur.rotation.z = 0.1; this.root.add(cur);
+      this._papers(4.2, 6.8, 7, 1.4);
+      this._puddle(5.0, 3.8, 1.6, 7, 0x120707);
+      this.decal(handprintDecalTexture(7), 0.45, 0.45, 8.95, 1.1, 6.2, -Math.PI / 2);
+      this.decal(writingDecalTexture('O BURADA\nO BURADA\nO BURADA', { color: 'rgba(60,30,20,0.6)', fontSize: 60, wear: 100 }), 1.2, 1.2, 5.0, 1.6, -0.96, 0);
+      this._hangingCable(7.8, 5.0, 1.2);
+    }
+    // saklanma: 104'ün güney-doğu köşesinde dolap
+    this._tallCabinet(8.5, 8.3, 0.8, 0.6, 0, !past);
+
+    // ======================= ÇIKIŞ HOLÜ =======================
+    this._wallSign('B2 — ARŞİV', 0.8, 0.25, -2.97, 2.2, -4.0, Math.PI / 2, { bg: past ? '#d8d2c0' : '#555', fontSize: 64, height: 120 });
+    if (past) {
+      // güvenlik masasının üstü: telefon, kayıt defteri, kupa
+      const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.09, 10), new THREE.MeshStandardMaterial({ color: 0xd8d0c0, roughness: 0.4 }));
+      mug.position.set(-2.6, 0.85, -6.1); this.root.add(mug);
+      const book = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.4), new THREE.MeshStandardMaterial({ color: 0x3a2a22, roughness: 0.8 }));
+      book.position.set(-2.0, 0.815, -5.9); book.rotation.y = 0.2; this.root.add(book);
+      this._bin(-2.7, -7.0);
+    } else {
+      this._puddle(0.2, -6.5, 2.2, 8);
+      this.decal(handprintDecalTexture(8), 0.5, 0.5, -2.96, 1.3, -8.5, Math.PI / 2);
+      this._hangingCable(1.2, -7.5, 1.5);
+      // asansörün önünde devrilmiş bank
+      const bench = this.box(1.6, 0.08, 0.45, M.wood, 1.8, 0.2, -9.6);
+      bench.rotation.set(0.2, 0.5, 0.3);
     }
   }
 
