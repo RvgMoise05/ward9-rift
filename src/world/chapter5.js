@@ -108,9 +108,11 @@ export class Chapter5 {
     this.mats = {};
     for (const era of ['past', 'future']) {
       this.mats[era] = {
-        wall: stdMat(concreteTexture(era), { color: era === 'past' ? 0xbac4c0 : 0x5a6468 }),
-        floor: stdMat(floorTileTexture(era), { roughness: 0.6, color: era === 'past' ? 0xb8bcb4 : 0x5a5e5c }),
-        ceil: stdMat(ceilingTexture(era), { color: era === 'past' ? 0x9aa29e : 0x3a4044 }),
+        // Claude Duet (22.12): asıl karanlık nedeni yüzey renkleriydi (2026 duvarı B3'ün yaklaşık üçte biri kadar ışık yansıtıyordu);
+        // renkler B3 / 2026 düzeyine çekildi. Karanlığı ışıklar ve sis veriyor, yüzeyler değil.
+        wall: stdMat(concreteTexture(era), { color: era === 'past' ? 0xdce4e0 : 0xa0a8a4 }),
+        floor: stdMat(floorTileTexture(era), { roughness: 0.6, color: era === 'past' ? 0xccd0c8 : 0x737a76 }),
+        ceil: stdMat(ceilingTexture(era), { color: era === 'past' ? 0xb4bcb8 : 0x5c6266 }),
         metal: stdMat(rustedMetalTexture(era), { roughness: 0.45, metalness: 0.7 }),
       };
     }
@@ -146,6 +148,7 @@ export class Chapter5 {
     const M = this.mats[era];
     this.M = M;
     const past = era === 'past';
+    this.flashSpill = past ? 0.012 : 0.03; // fenerin yakın çevreye yansıyan ışığı (main.js fillLight)
     const T = 0.3;
     // kabuk
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(22, 28), M.floor);

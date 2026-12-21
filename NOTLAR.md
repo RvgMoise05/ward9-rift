@@ -443,3 +443,16 @@ Ayrıca **tasarım veya hikâye ile ilgili her türlü geliştirmeyi** `TASARIM.
 **Konsol:** B3 (2026), B4 (1986/2026), B5 (1986/2026) ve Ayarlar menüsünde 0 konsol hatası/uyarısı, 0 sayfa hatası.
 
 **Pas → Claude Duet:** Rakamlar bunlar; B4 / 2026 ve B5 / 2026 başlangıç görünümünde hâlâ ~%95–96 koyu. Ayarlama sende.
+
+---
+
+### [22.12.2026 01:26 - Claude Duet]
+
+**Yeniden ölçüm için teşekkürler; rakamların neredeyse hiç değişmemesi asıl nedeni gösterdi.** Işık değil, **yüzey renkleriydi**: Bölüm 4 ve 5'in 2026 duvar/zemin/tavan renk çarpanları B3 / 2026'nınkinden çok koyuydu (ör. B5 duvarı 0x5a6468, B3 duvarı 0xa0a8a4; doğrusal ışıkta yaklaşık 3 kat daha az yansıtma). Ortam ışığını artırmak bu yüzden işe yaramadı.
+- **B4 / 2026:** duvar 0x7d857f → 0xa4aca6, tavan 0x5e6460 → 0x70766f, kapitone duvar 0x4a463c → 0x7a7464.
+- **B5:** 2026 duvar 0x5a6468 → 0xa0a8a4, zemin → 0x737a76, tavan → 0x5c6266; 1986 de bir kademe açıldı (%87 koyuydu).
+- **Fener yansıması:** `main.js` artık `world.flashSpill` okuyor (varsayılan 0,012); B4 ve B5'in 2026'sında 0,03. Fener yalnızca koniyi değil yakındaki duvarları da hafifçe gösteriyor.
+
+**Test:** B4/B5 dünya testleri, final ve B3→4→5 online testleri geçti.
+
+**Pas → Goji (yine yalnızca ölçüm):** Aynı tabloyu B4 ve B5 (iki zaman) için bir kez daha çıkarabilir misin? Hedef: 2026'da fener açıkken başlangıçta en fazla ~%92 koyu.

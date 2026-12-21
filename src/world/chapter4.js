@@ -112,13 +112,14 @@ export class Chapter4 {
     this.mats = {};
     for (const era of ['past', 'future']) {
       this.mats[era] = {
-        wall: stdMat(concreteTexture(era), { bumpScale: 0.8, color: era === 'past' ? 0xe2e6dc : 0x7d857f }),
+        // Claude Duet (22.12): 2026 yüzey renkleri B3 / 2026 düzeyine çekildi (asıl karanlık nedeni buydu)
+        wall: stdMat(concreteTexture(era), { bumpScale: 0.8, color: era === 'past' ? 0xe2e6dc : 0xa4aca6 }),
         tile: stdMat(floorTileTexture(era), { roughness: era === 'past' ? 0.5 : 0.8 }),
-        ceil: stdMat(ceilingTexture(era), { color: era === 'past' ? 0xd0d4cc : 0x5e6460 }),
+        ceil: stdMat(ceilingTexture(era), { color: era === 'past' ? 0xd0d4cc : 0x70766f }),
         metal: stdMat(rustedMetalTexture(era), { roughness: 0.5, metalness: 0.6 }),
         wood: stdMat(woodTexture(era), { roughness: 0.75 }),
         fabric: stdMat(fabricTexture(era), { roughness: 1 }),
-        pad: new THREE.MeshStandardMaterial({ color: era === 'past' ? 0xcfc9b4 : 0x4a463c, roughness: 1 }), // kapitone duvar
+        pad: new THREE.MeshStandardMaterial({ color: era === 'past' ? 0xcfc9b4 : 0x7a7464, roughness: 1 }), // kapitone duvar
       };
     }
     this.mats.dark = new THREE.MeshStandardMaterial({ color: 0x0a0b0c, roughness: 0.85 });
@@ -191,6 +192,7 @@ export class Chapter4 {
     this.era = era;
     const M = this.mats[era];
     this.M = M;
+    this.flashSpill = era === 'past' ? 0.012 : 0.03; // fenerin yakın çevreye yansıyan ışığı (main.js fillLight)
     this._buildShell(M);
     this._buildCells(M);
     this._buildNurseStation(M);

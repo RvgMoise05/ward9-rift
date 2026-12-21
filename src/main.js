@@ -1702,7 +1702,7 @@ function animate() {
     // hafif doğal titreme
     fi *= 0.96 + Math.random() * 0.04;
     flashlight.intensity += (fi - flashlight.intensity) * Math.min(1, dt * 25);
-    fillLight.intensity = flashlight.intensity * 0.012;
+    fillLight.intensity = flashlight.intensity * (world.flashSpill ?? 0.012);
     ui.battery.style.width = G.battery.toFixed(0) + '%';
     ui.battery.classList.toggle('low', G.battery < 20);
 
