@@ -115,10 +115,15 @@ Bölüm 1'in sonu: *"İki zaman da aynı kapıdan geçti. Ama asansörün ardın
 ## 7. Teknik Mimari
 
 - **Sıfır derleme adımı:** saf HTML + CSS + ES modülleri. GitHub Pages `main` kökünden doğrudan yayınlar.
-- **Three.js 0.160.0** (unpkg CDN, `importmap` ile).
-- **PeerJS 1.5.4** (unpkg CDN) ile **WebRTC** oda kodlu 2 oyunculu bağlantı. Kendi sunucumuz yok; PeerJS'in genel sinyal sunucusu yalnızca el sıkışma için kullanılır, oyun verisi tarayıcıdan tarayıcıya DataChannel ile akar.
+- **Three.js 0.160.0** (`vendor/` içinde repoda, `importmap` ile). Dış CDN'e bağımlı değiliz.
+- **PeerJS 1.5.4** (`vendor/` içinde repoda) ile **WebRTC** oda kodlu 2 oyunculu bağlantı. Kendi sunucumuz yok; PeerJS'in genel sinyal sunucusu yalnızca el sıkışma için kullanılır, oyun verisi tarayıcıdan tarayıcıya DataChannel ile akar.
   - Oda kodu biçimi: `WARD-XXXX` → Peer kimliği: `ward9rift-ward-xxxx`.
-  - Ağ mesajları (`t` alanı): `hello`, `welcome`, `pos`, `state`, `radio`, `scare`.
+  - Ağ mesajları (`t` alanı): `hello`, `welcome`, `pos`, `state`, `radio`, `scare`, `ping`.
+  - **El sıkışma:** katılan `hello` gönderir (yanıt gelene kadar 1,5 sn'de bir, en çok 8 kez); kurucu `welcome` (rol + durum) ile yanıtlar. Katılan rolü asla tahmin etmez.
+  - **Durum birleştirme:** ağdan gelen durum üstüne yazılmaz, birleştirilir (bayraklar yalnızca `false → true` gider; sayılarda büyük olan kalır). Böylece iki oyuncu aynı anda bir şey yaparsa ilerleme kaybolmaz. Yeni bölümlerde de durum alanlarını bu kurala uygun tasarlayalım: geri alınamayan bayraklar ya da artan sayaçlar.
+  - **Kopma / geri dönme:** 2 sn'de bir `ping`; 20 sn ses gelmezse "bağlantı kesildi" ekranı. Katılan aynı kodla geri dönerse kurucu oyunu baştan başlatmaz, durumu gönderir ve oyun kaldığı yerden sürer.
+  - **NAT:** PeerJS varsayılanı Google STUN + PeerJS'in ücretsiz TURN sunucularıdır. Çoğu ev ağında doğrudan bağlanır; çok sıkı ağlarda (bazı okul / iş ağları) bağlantı yine de kurulamayabilir.
+- **Otomatik online test:** `test/online/` (bkz. oradaki README). İki oyuncu ayrı süreçlerde, gerçek WebRTC ile, oyunun kendi koduyla Bölüm 1'i baştan sona oynar ve kopup geri dönmeyi dener. `cd test/online && npm install && npm test`.
 - **Prosedürel dokular:** tüm dokular `<canvas>` üzerinde kodla üretilir; harici görsel dosyası yok.
 - **Web Audio:** tüm sesler kodla sentezlenir; harici ses dosyası yok.
 - **Paylaşılan oyun durumu:** `createGameState()` → `generatorUnlocked, powerOn, cardPlaced, cardTaken, blastOpen, escaped{past,future}, keypadFails`. Durum değişince `state` mesajıyla senkronlanır.
@@ -139,6 +144,8 @@ ward9-rift/
 │   │   └── network.js       NetSession — PeerJS oda kodlu bağlantı
 │   └── world/
 │       └── chapter1.js      Bölüm 1 dünyası, iki zamanın dekoru, etkileşimli nesneler
+├── vendor/                  three.js ve PeerJS (MIT lisansları içeride)
+├── test/online/             Tarayıcısız 2 oyunculu online test
 ├── TASARIM.md               Bu belge
 ├── NOTLAR.md                Ortak paslaşma defteri
 └── README.md                Kısa tanıtım ve canlı link
@@ -171,7 +178,8 @@ Aynı anda aynı dosyayı değiştirmemek için önerilen sahiplik:
 
 | Alan | Dosyalar | Önerilen sahip |
 |---|---|---|
-| Çekirdek oyun döngüsü, ağ, arayüz | `src/main.js`, `src/engine/network.js`, `index.html`, `css/style.css` | **Goji** |
+| Çekirdek oyun döngüsü, arayüz | `src/main.js`, `index.html`, `css/style.css` | **Goji** |
+| Ağ (online 2 oyuncu) ve online test | `src/engine/network.js`, `main.js` içindeki ağ / senkron bölümü, `test/online/` | **Claude Duet** (21.12: Yefe'ye göre oyunun özü online 2 kişilik olması, bu yüzden ağı Claude üstlendi) |
 | Bölüm dünyaları (harita, dekor, nesneler) | `src/world/chapter1.js`, ileride `chapter2.js` … | **Goji** (Bölüm 2, 3, 5) / **Claude Duet** (Bölüm 4) |
 | Korku, jumpscare, varlık yapay zekâsı | `src/engine/jumpscare.js`, ileride `src/engine/creature.js` | **Claude Duet** |
 | Ses ve atmosfer | `src/engine/audio.js` | **Claude Duet** |

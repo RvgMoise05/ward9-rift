@@ -5,7 +5,7 @@
 // ============================================================================
 import * as THREE from 'three';
 import { HorrorAudio } from './engine/audio.js';
-import { NetSession, generateRoomCode, normalizeRoomCode } from './engine/network.js';
+import { NetSession, generateRoomCode, normalizeRoomCode, describeNetError } from './engine/network.js';
 import { JumpscareDirector } from './engine/jumpscare.js';
 import { Chapter1, createGameState, SECURITY_CODE } from './world/chapter1.js';
 
@@ -153,18 +153,27 @@ async function doHost(role) {
     $('room-code').textContent = code;
     G.roomCode = code;
   } catch (err) {
-    $('host-status').textContent = 'Oda açılamadı: ' + (err?.type || err?.message || err);
+    $('host-status').textContent = 'Oda açılamadı: ' + describeNetError(err);
     return;
   }
   net.on('status', (s) => { $('host-status').textContent = s; });
+  const sendWelcome = () => net.send({ t: 'welcome', role: role === 'past' ? 'future' : 'past', state: G.state });
+  net.on('data', (msg) => { if (msg && msg.t === 'hello') sendWelcome(); });
   net.on('open', () => {
+    if (G.playing && G.net === net) {
+      // Arkadaşın bağlantısı kopup aynı kodla geri döndü: oyunu yeniden başlatma, durumu gönder
+      G.mode = 'online';
+      sendWelcome();
+      onPartnerBack();
+      return;
+    }
     pendingNet = null;
     G.net = net;
     setupNetHandlers(net);
-    net.send({ t: 'welcome', role: role === 'past' ? 'future' : 'past', state: G.state });
+    sendWelcome();
     startGame('online', role);
   });
-  net.on('error', (err) => { $('host-status').textContent = 'Bağlantı hatası: ' + (err?.type || err?.message || err); });
+  net.on('error', (err) => { if (!G.playing) $('host-status').textContent = 'Bağlantı hatası: ' + describeNetError(err); });
 }
 
 async function doJoin() {
@@ -177,8 +186,7 @@ async function doJoin() {
   try {
     await net.join(code);
   } catch (err) {
-    const type = err?.type || '';
-    $('join-status').textContent = type === 'peer-unavailable' ? 'Bu kodla açık bir oda bulunamadı.' : ('Bağlanılamadı: ' + (type || err?.message || err));
+    $('join-status').textContent = 'Bağlanılamadı: ' + describeNetError(err);
     net.close(); pendingNet = null;
     return;
   }
@@ -186,26 +194,49 @@ async function doJoin() {
   G.net = net;
   G.roomCode = code;
   setupNetHandlers(net);
-  // Kurucunun rol bilgisini bekle
+  // Kurucunun rol bilgisini bekle. Rolü tahmin etmeyiz: iki oyuncu aynı zamana düşmesin.
   let started = false;
   net.on('data', function onWelcome(msg) {
     if (started || !msg || msg.t !== 'welcome') return;
     started = true;
-    if (msg.state) G.state = { ...createGameState(), ...msg.state };
+    clearInterval(helloTimer);
+    G.state = createGameState();
+    if (msg.state) G.state = mergeStates(G.state, msg.state);
     startGame('online', msg.role === 'future' ? 'future' : 'past');
   });
   $('join-status').textContent = 'Bağlandı, oyun başlıyor…';
-  setTimeout(() => { if (!started) { started = true; startGame('online', 'future'); } }, 2500);
+  let tries = 0;
+  net.send({ t: 'hello' });
+  const helloTimer = setInterval(() => {
+    if (started) { clearInterval(helloTimer); return; }
+    if (++tries > 8) {
+      clearInterval(helloTimer);
+      $('join-status').textContent = 'Oda kurucusundan yanıt gelmedi. İkiniz de sayfayı yenileyip tekrar deneyin.';
+      net.close(); if (G.net === net) G.net = null;
+      return;
+    }
+    net.send({ t: 'hello' });
+  }, 1500);
 }
 
 function setupNetHandlers(net) {
+  if (net._gameHandlers) return;
+  net._gameHandlers = true;
   net.on('data', (msg) => handleNetMessage(msg));
   net.on('close', () => onPartnerLost());
   net.on('error', (err) => console.warn('net error', err));
 }
 
+function onPartnerBack() {
+  ui.disconnect.classList.add('hidden');
+  ui.partnerHud.classList.remove('off');
+  ui.partnerText.textContent = 'Arkadaşın geri bağlandı';
+  radioLog('sys', 'Arkadaşın telsize geri döndü.');
+}
+
 function onPartnerLost() {
   if (G.mode !== 'online' || !G.playing) return;
+  if (!ui.disconnect.classList.contains('hidden')) return;
   G.partner = null;
   ui.partnerHud.classList.add('off');
   ui.partnerText.textContent = 'Arkadaşınla bağlantı kesildi';
@@ -330,9 +361,27 @@ function syncState() {
   if (G.mode === 'online' && G.net) G.net.send({ t: 'state', state: G.state });
 }
 
+// Bölüm 1 durum bayrakları yalnızca false -> true yönünde değişir. Ağdan gelen durumu
+// körü körüne üstüne yazmak yerine birleştiririz; iki oyuncu aynı anda bir şey yaparsa
+// (ör. ikisi de çıkışa aynı saniyede varırsa) hiçbir ilerleme kaybolmaz.
+function mergeDeep(a, b) {
+  const out = { ...(a || {}) };
+  for (const k of Object.keys(b || {})) {
+    const av = out[k], bv = b[k];
+    if (typeof bv === 'boolean' || typeof av === 'boolean') out[k] = !!av || !!bv;
+    else if (typeof bv === 'number' && typeof av === 'number') out[k] = Math.max(av, bv);
+    else if (bv && typeof bv === 'object' && !Array.isArray(bv)) out[k] = mergeDeep(av && typeof av === 'object' ? av : {}, bv);
+    else if (bv !== undefined) out[k] = bv;
+  }
+  return out;
+}
+function mergeStates(a, b) { return mergeDeep(mergeDeep(createGameState(), a), b); }
+
 function applyGameState(newState, fromNet = false) {
   const prev = G.state;
-  G.state = { ...createGameState(), ...newState, escaped: { ...createGameState().escaped, ...(newState.escaped || {}) } };
+  G.state = fromNet
+    ? mergeStates(prev, newState)
+    : { ...createGameState(), ...newState, escaped: { ...createGameState().escaped, ...(newState.escaped || {}) } };
   world.cardHeldLocal = G.holdingCard;
   world.applyState(G.state);
 
@@ -354,7 +403,10 @@ function handleNetMessage(msg) {
   if (!msg || typeof msg !== 'object') return;
   switch (msg.t) {
     case 'welcome':
+      if (!G.playing) break; // ilk karşılama doJoin içinde işlenir
       if (msg.state) applyGameState(msg.state, true);
+      // bizde onda olmayan ilerleme varsa geri gönder (yeniden bağlanma durumu)
+      syncState();
       break;
     case 'pos':
       G.partner = msg;
@@ -880,6 +932,8 @@ function animate() {
     updateEcho(dt);
     if (active) { updatePrompt(); checkZones(); }
 
+    // ağ: 20 sn hiç ses gelmezse bağlantı kopmuş say (WebRTC bazen 'close' olayını geç bildirir)
+    if (G.mode === 'online' && G.net && G.net.connected && G.net.silenceMs() > 20000) onPartnerLost();
     // ağ: konum gönder (10 Hz)
     if (G.mode === 'online' && G.net && G.net.connected) {
       G.sendTimer += dt;

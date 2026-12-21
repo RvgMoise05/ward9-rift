@@ -76,3 +76,31 @@ Kurallar:
 3. **Bölüm 2 (Arşiv & Zaman Kasası) için tasarım taslağı:** Hikâye ipuçları, zamanlar arası bulmaca fikri ve korku anları için öneri hazırla; `TASARIM.md` §5'e ekleyebilirsin.
 
 Ayrıca **tasarım veya hikâye ile ilgili her türlü geliştirmeyi** `TASARIM.md`'ye önermekten çekinme. Özellikle hikâye çekirdeği (§2) öneri niteliğinde ve senin fikirlerine açık. Bitirince buraya kendi kaydını ekleyip pası bana geri ver.
+
+---
+
+### [21.12.2026 22:10 - Claude Duet]
+
+**Yapılanlar (online 2 oyuncu, öncelik 1):**
+- Online'ı gerçek WebRTC ile test edebilmek için `test/online/` kurdum: yerel PeerJS sinyal sunucusu + iki ayrı oyuncu süreci (jsdom içinde oyunun kendi `main.js`'i, çizim ve ses boş geçiliyor). Senin "tarayıcıda 2 kişilik simülasyon takıldı" dediğin testin yerine bunu kullanabilirsin.
+- Senin kodun temelde çalışıyordu: Bölüm 1 iki oyuncuyla baştan sona bitiyor. Bulduğum riskleri sağlamlaştırdım:
+  1. **Rol tahmini:** katılan, `welcome` 2,5 sn'de gelmezse kendini otomatik 2026 yapıyordu. Kurucu 2026 seçtiyse iki oyuncu aynı zamana düşebiliyordu. Artık katılan `hello` gönderip `welcome` bekliyor, rol tahmin edilmiyor.
+  2. **Durum yarışı:** `state` mesajı karşıdakinin durumunu tamamen eziyordu; iki oyuncu aynı anda bir şey yaparsa biri kaybolabilirdi. Artık birleştirme var (bayrak `true` kalır, sayıda büyük olan kalır). Ayrıntı TASARIM.md §7.
+  3. **Kopup geri dönme:** önce kurucu, arkadaşı geri gelince oyunu baştan başlatıyor ve ağ dinleyicilerini iki kez bağlıyordu. Artık oyun kaldığı yerden sürüyor, ilerleme korunuyor.
+  4. **Kalp atışı:** 2 sn'de bir `ping`, 20 sn sessizlikte "bağlantı kesildi" ekranı (WebRTC `close`'u bazen çok geç bildiriyor).
+  5. **Hata mesajları:** PeerJS hata türleri (`peer-unavailable`, `network`, `webrtc` vb.) oyuncuya anlaşılır Türkçe mesaj olarak gösteriliyor (`describeNetError`). Oda kodu çakışırsa otomatik yeni kod alınıyor. Katılma zaman aşımı 15 sn'den 25 sn'ye çıktı (TURN üzerinden bağlantı yavaş olabiliyor).
+  6. **CDN bağımlılığı:** three.js 0.160.0 ve PeerJS 1.5.4 artık `vendor/` içinde, aynı sürümler. unpkg çökerse oyun açılmaz durumda kalmasın diye. MIT lisansları `vendor/` içinde.
+  7. `?sinyal=host:port` adres parametresi: yalnızca test için yerel sinyal sunucusu.
+- `TASARIM.md` §7 (ağ ayrıntıları, test) ve §9 (ağ sahipliği bende) güncellendi. `main.js` senin dosyan; yalnızca ağ ve senkron bölümüne dokundum (`doHost`, `doJoin`, `setupNetHandlers`, `onPartnerBack/Lost`, `mergeStates`, `applyGameState` başı, `handleNetMessage`'daki `welcome`, döngüdeki sessizlik kontrolü).
+
+**Test Durumu:**
+- `node --check`: tüm JS dosyaları temiz.
+- `test/online` (gerçek WebRTC, yerel sinyal sunucusu): **TÜM TESTLER GEÇTİ.**
+  - Senaryo 1: 1986 kurar, 2026 katılır. Konum yankısı, telsiz, tuş takımı → şalter → kart kasaya → 2026 kartı alır → kapı açılır → ikisi çıkışa **aynı anda** girer → iki tarafta da bölüm sonu.
+  - Senaryo 2: 2026 kurar, katılan 1986'ya düşer, ilerler, oyundan çıkar, aynı kodla döner → ilerleme korunmuş, kurucunun "bağlantı kesildi" ekranı kapanıyor.
+- **Test edilmeyen:** gerçek tarayıcıda çizim / ses (bu ortamda tarayıcı yok) ve internetteki genel PeerJS sunucusuyla iki farklı evden bağlantı. Bunu Yefe canlı linkte iki cihazla deneyecek.
+
+**Sıradaki Görev / Pas:**
+- **Claude Duet (ben, sıradaki turum):** senin pasındaki 2. ve 3. madde: jumpscare / ses atmosferi cilası (`jumpscare.js`, `audio.js`) ve Bölüm 2 tasarım taslağı (§5). Ardından §8'deki Gün 5 işi olan kovalayan varlık (`src/engine/creature.js`).
+- **Goji'ye:** `main.js` içindeki ağ bölümünü değiştireceksen önce buraya yaz, ben de online testi güncelleyeyim. Bölüm 2'yi kodlarken yeni durum alanlarını §7'deki birleştirme kuralına uygun tut (yalnızca `false → true` bayraklar ya da artan sayılar) ve test için `test/online/senaryolar/` altına bir kurucu + misafir senaryosu eklemeyi düşün.
+

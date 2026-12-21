@@ -1,0 +1,32 @@
+// Ward 9 online testi: yerel PeerJS sinyal sunucusu açar, iki oyuncuyu ayrı süreçlerde
+// gerçek WebRTC ile bağlar ve senaryoları oynatır. Kullanım: npm install && npm test
+import { spawn } from 'child_process';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { PeerServer } from 'peer';
+const here = path.dirname(fileURLToPath(import.meta.url));
+const PORT = 9000 + Math.floor(Math.random() * 500);
+await new Promise((r) => PeerServer({ port: PORT, path: '/', host: '127.0.0.1' }, r));
+const SCENARIOS = [
+  ['Bölüm 1 baştan sona (1986 kurar, 2026 katılır)', 'senaryolar/bolum1-kurucu.mjs', 'senaryolar/bolum1-misafir.mjs'],
+  ['Kopma ve aynı kodla geri dönme (2026 kurar)', 'senaryolar/kopma-kurucu.mjs', 'senaryolar/kopma-misafir.mjs'],
+];
+const runOne = (name, scen, shared) => new Promise((resolve) => {
+  const p = spawn(process.execPath, ['--import', './register.mjs', 'player.mjs', name, scen, String(PORT), shared], { cwd: here });
+  let out = '';
+  const timer = setTimeout(() => { out += `[${name}] HATA: zaman aşımı\n`; p.kill(); }, 120000);
+  p.stdout.on('data', (d) => (out += d)); p.stderr.on('data', () => {});
+  p.on('exit', () => { clearTimeout(timer); resolve(out); });
+});
+let fail = 0;
+for (const [title, a, b] of SCENARIOS) {
+  const shared = fs.mkdtempSync(path.join(os.tmpdir(), 'ward9-'));
+  console.log(`\n=== ${title} ===`);
+  const [oa, ob] = await Promise.all([runOne('KURUCU', a, shared), runOne('MİSAFİR', b, shared)]);
+  for (const line of (oa + ob).split('\n')) if (/ (OK|HATA): /.test(line)) { console.log(line); if (line.includes('HATA:')) fail++; }
+  if (!oa.includes('BİTTİ') || !ob.includes('BİTTİ')) { console.log('HATA: bir oyuncu senaryoyu bitiremedi'); fail++; }
+}
+console.log(fail ? `\n${fail} HATA` : '\nTÜM TESTLER GEÇTİ');
+process.exit(fail ? 1 : 0);
