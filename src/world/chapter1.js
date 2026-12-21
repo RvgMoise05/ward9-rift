@@ -149,6 +149,7 @@ export class Chapter1 {
     this._buildAtmosphere(era);
     this._buildDecor();
     buildLore(this); // hikâye notları ve bant kayıtları (Claude Duet, src/world/lore.js)
+    if (era === 'future') this._buildWatcher(); // uzakta duran, yaklaşınca kaybolan figür (Claude Duet)
     this.applyState(this.state);
     return this;
   }
@@ -166,6 +167,7 @@ export class Chapter1 {
     this.emergencyLights = [];
     this.doors = {};
     this.anim = [];
+    this.watcher = null;
     this.rain = null;
     this.dust = null;
     this.card1986 = null; this.card2026 = null; this.breakerLever = null; this.lockerDoor = null;
@@ -875,9 +877,9 @@ export class Chapter1 {
   // -------------------------------------------------------------------------
   _buildLights(era) {
     const past = era === 'past';
-    this.hemi = new THREE.HemisphereLight(past ? 0x3a4a44 : 0x1a0a0a, 0x050505, past ? 0.16 : 0.12);
+    this.hemi = new THREE.HemisphereLight(past ? 0x3a4a44 : 0x1a0808, 0x030303, past ? 0.16 : 0.06);
     this.root.add(this.hemi);
-    this.ambient = new THREE.AmbientLight(past ? 0x2a3330 : 0x180808, past ? 0.1 : 0.1);
+    this.ambient = new THREE.AmbientLight(past ? 0x2a3330 : 0x120606, past ? 0.1 : 0.045);
     this.root.add(this.ambient);
 
     const fixture = (x, z, color, intensity, dist, flicker) => {
@@ -906,9 +908,9 @@ export class Chapter1 {
       const emergency = (x, y, z, ry) => {
         const housing = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.16, 0.12), this.mats.dark);
         housing.position.set(x, y, z); housing.rotation.y = ry; this.root.add(housing);
-        const l = new THREE.PointLight(0xff1a10, 6, 9, 1.8);
+        const l = new THREE.PointLight(0xff1a10, 4.2, 8, 1.9);
         l.position.set(x, y - 0.1, z); this.root.add(l);
-        this.emergencyLights.push({ light: l, base: 6, phase: Math.random() * 10 });
+        this.emergencyLights.push({ light: l, base: 4.2, phase: Math.random() * 10, deadFor: 0 });
       };
       emergency(-8.9, 2.9, 14, Math.PI / 2);
       emergency(0, 3.0, 8.95, Math.PI);
@@ -930,8 +932,8 @@ export class Chapter1 {
   // Atmosfer: yağmur, toz, sis
   // -------------------------------------------------------------------------
   _buildAtmosphere(era) {
-    const fogColor = era === 'past' ? 0x070b0a : 0x0a0303;
-    this.scene.fog = new THREE.FogExp2(fogColor, era === 'past' ? 0.062 : 0.08);
+    const fogColor = era === 'past' ? 0x070b0a : 0x050101;
+    this.scene.fog = new THREE.FogExp2(fogColor, era === 'past' ? 0.062 : 0.105);
     this.scene.background = new THREE.Color(fogColor);
 
     // havada uçuşan toz
@@ -1400,6 +1402,46 @@ export class Chapter1 {
   // -------------------------------------------------------------------------
   // Güncelleme
   // -------------------------------------------------------------------------
+  // -------------------------------------------------------------------------
+  // Claude Duet (22.12): 2026'da koğuşun bir köşesinde hareketsiz duran uzun bir figür.
+  // Oyuncu yaklaşınca (6,5 m) ışıklar bir an söner ve figür yok olur; bir süre sonra
+  // oyuncunun uzağında, başka bir köşede yeniden belirir. Saldırmaz: yalnızca izler.
+  // -------------------------------------------------------------------------
+  _buildWatcher() {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshStandardMaterial({ color: 0x0b0908, roughness: 1 });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.24, 1.75, 8), mat); body.position.y = 0.95; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), mat); head.position.set(0.04, 1.98, 0); head.scale.set(0.9, 1.25, 0.95); head.rotation.z = 0.35; g.add(head);
+    for (const s of [-1, 1]) {
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 1.25, 6), mat); arm.position.set(s * 0.22, 1.05, 0); arm.rotation.z = s * 0.06; g.add(arm);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), new THREE.MeshBasicMaterial({ color: 0xd8d0c0 }));
+      eye.position.set(0.04 + s * 0.05, 2.0, 0.13); g.add(eye);
+    }
+    this.root.add(g);
+    this.watcher = { g, spots: [[-7.6, 20.2], [7.3, 7.6], [-7.0, 5.0], [1.2, 0.3], [7.5, 18.8]], cool: 0, idx: -1 };
+    this._placeWatcher(null);
+  }
+
+  _placeWatcher(playerPos) {
+    const w = this.watcher; if (!w) return;
+    const far = w.spots.map((p, i) => [p, i]).filter(([p, i]) => i !== w.idx && (!playerPos || Math.hypot(p[0] - playerPos.x, p[1] - playerPos.z) > 10));
+    if (!far.length) { w.g.visible = false; w.cool = 8; return; }
+    const [p, i] = far[Math.floor(Math.random() * far.length)];
+    w.idx = i; w.g.position.set(p[0], 0, p[1]); w.g.visible = true;
+  }
+
+  _updateWatcher(dt, playerPos) {
+    const w = this.watcher; if (!w || !playerPos) return;
+    if (!w.g.visible) { w.cool -= dt; if (w.cool <= 0) this._placeWatcher(playerPos); return; }
+    // oyuncuya dön
+    w.g.rotation.y = Math.atan2(playerPos.x - w.g.position.x, playerPos.z - w.g.position.z);
+    if (Math.hypot(playerPos.x - w.g.position.x, playerPos.z - w.g.position.z) < 6.5) {
+      w.g.visible = false; w.cool = 35 + Math.random() * 40;
+      this.blackout = Math.max(this.blackout || 0, 0.45);
+      this.audio.creak?.(0.35);
+    }
+  }
+
   update(dt, t, playerPos) {
     const past = this.era === 'past';
     // kapı animasyonları
@@ -1447,9 +1489,13 @@ export class Chapter1 {
     for (const e of this.emergencyLights) {
       // yavaş dönen alarm hissi
       let k = 0.55 + 0.45 * Math.max(0, Math.sin(t * 1.7 + e.phase));
+      // Claude Duet: lambalar ara sıra cızırdayıp birkaç saniye tamamen söner (karanlık cepler)
+      if (e.deadFor > 0) { e.deadFor -= dt; k = Math.random() < 0.04 ? 0.6 : 0; }
+      else if (Math.random() < dt * 0.035) { e.deadFor = 1 + Math.random() * 3.5; this.audio.sparkCrackle?.(0.18, Math.random() * 2 - 1); }
       if (blackout) k *= Math.random() < 0.5 ? 0 : 0.15;
       e.light.intensity = e.base * k;
     }
+    this._updateWatcher(dt, playerPos);
 
     for (const fn of this.anim) fn(t);
 

@@ -71,7 +71,10 @@ Jumpscare bir amaç değil, **gerilim eğrisinin zirvesi**dir.
 - **NÖBETÇİ (kovalayan varlık, uygulandı — Claude Duet, `src/engine/creature.js`):** 1986 deneyinin koğuşta bıraktığı uzun, eğri, hasta önlüklü varlık. Bedeni **2026**'da yaşar: kod 1986'ya ulaştıktan ~25 sn sonra (ya da en geç 2,5 dk'da) uyanır, devriye gezer; **fener ışığını** (15 m) ve **koşma sesini** (11 m) fark eder, görürse kovalar (devriye 1,25 m/s, kovalama 3,55 m/s; oyuncu yürüyüş 2,35, koşu 4,3 — yürüyen yakalanır, koşan kaçabilir). Görüş kesilip ışık kapanırsa 5 sn sonra arar, sonra devriyeye döner. Kapılardan geçer (zamanda bir yankı olduğu için) ama karantina kapısından geçemez. Yakalarsa yüz jumpscare'i → oyuncu Kabul Salonu'nda uyanır, **ilerleme silinmez**, varlık 18 sn geri çekilir. Karantina kapısı açılınca **son kovalamaca**: hızlanır (3,95 m/s) ve çıkış holüne kadar gelir.
   - **1986'da** yalnızca **yankısı** görünür: 2026'daki konumunda soluk, titreyen bir gölge (13 m içinde) ve fısıltılar. 1986 oyuncusu **gözcü** olur, telsizle uyarır. 2026 yakalanınca 1986 telsizden çığlığı duyar.
   - Ağ: varlığı 2026 tarafı simüle eder, `{ t: 'creature', x, z, yaw, st }` mesajını 5 Hz gönderir; yakalanınca `{ t: 'creature', caught: true }`.
-- **İleride:** başka varlık türleri, ses ile tetiklenen tehditler, "sahte jumpscare"ler (beklenti yaratıp boşa çıkarmak).
+- **Yüz jumpscare'i, 2. sürüm (Claude Duet, 22.12):** üç farklı prosedürel yüz (`textures.js` → `horrorFaceTexture(0..2)`: "Boş bakış", "Dikişli", "Uykusuz"); aynısı arka arkaya gelmez. Sıra: bir kare zifiri karanlık + tam sessizlik → yüz bir anda kameranın 0,4 m önünde, titreyerek yana yatar, çığlıkla gerilir; ilk vuruşta ve birkaç rastgele karede **tam ekran yüz flaşı** (bilinçaltı kare). Ses (`audio.faceStinger`): 60→26 Hz alt bas darbesi, bozulmuş çok sesli çığlık (yükselip çöker, titrer), metal sürtünmesi ve hırıltılı kuyruk.
+- **`apparition` türü (yeni):** fenerin menzilinin hemen dışında, 5 m ötede hareketsiz duran uzun figür; neredeyse sessiz yükselen bir uğultu, sonra ışıklar bir an söner ve yok olur. Bölüm 1'de 2026 koridoruna ilk girişte.
+- **Bölüm 1 / 2026 atmosferi (22.12):** daha karanlık (ortam ışığı yarıya, sis daha yoğun), acil durum lambaları ara sıra cızırdayıp birkaç saniye tamamen söner (karanlık cepler); bir köşede hareketsiz duran ve 6,5 m'ye yaklaşınca yok olan "izleyen" figür; ses katmanı: tritonlu uyumsuz uğultu, duvarların içinden vuruşlar, sürüklenen bir şey, çok yakından gelen bir nefes. 1986'da hastane anons zili ve uzak adımlar.
+- **İleride:** "sahte jumpscare"ler (beklenti yaratıp boşa çıkarmak), yüzün gerçek bir 3B modelle değiştirilmesi.
 
 Kod: `src/engine/jumpscare.js` (`JumpscareDirector`).
 
@@ -319,6 +322,8 @@ Aynı anda aynı dosyayı değiştirmemek için önerilen sahiplik:
 | Çekirdek oyun döngüsü, arayüz | `src/main.js`, `index.html`, `css/style.css` | **Goji** |
 | Ağ (online 2 oyuncu) ve online test | `src/engine/network.js`, `main.js` içindeki ağ / senkron bölümü, `test/online/` | **Claude Duet** (21.12: Yefe'ye göre oyunun özü online 2 kişilik olması, bu yüzden ağı Claude üstlendi) |
 | Bölüm 4 ve 5 dünyaları | `src/world/chapter4.js`, `src/world/chapter5.js` | **Claude Duet** |
+| Bölüm 3 donmuş Orhan (bakmayınca yaklaşır) | `src/engine/frozen.js` | **Claude Duet** |
+| Bölüm 3–5'in `main.js` bağlantısı (geçişler, B4/B5 ağ korumaları, final ekranı) | `src/main.js` içindeki ilgili bölümler | **Claude Duet** |
 | Bölüm dünyaları (harita, dekor, nesneler) | `src/world/chapter1.js`, ileride `chapter2.js` … | **Goji** (Bölüm 2, 3, 5) / **Claude Duet** (Bölüm 4) |
 | Hikâye notları ve kayıtlar | `src/world/lore.js` | **Claude Duet** |
 | Korku, jumpscare, varlık yapay zekâsı | `src/engine/jumpscare.js`, ileride `src/engine/creature.js` | **Claude Duet** |

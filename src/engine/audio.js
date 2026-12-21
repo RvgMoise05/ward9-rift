@@ -146,13 +146,14 @@ export class HorrorAudio {
   setChapterAmbience(ch, era, opts = {}) {
     if (!this.ctx) return;
     this._clearLayer();
-    if (![2, 3, 4, 5].includes(ch)) return;
+    if (![1, 2, 3, 4, 5].includes(ch)) return;
     const g = this.ctx.createGain(); g.gain.value = 1; g.connect(this.master);
     this._layerGain = g;
     const loop = (fn, min, max) => {
       const tick = () => { if (!this._layerGain || this._layerGain !== g) return; fn(); this._layerTimers.push(setTimeout(tick, (min + Math.random() * (max - min)) * 1000)); };
       this._layerTimers.push(setTimeout(tick, (min + Math.random() * (max - min)) * 500));
     };
+    if (ch === 1) { this._ambWard1(era, g, loop, opts); return; }
     if (ch === 3) { this._ambLab(era, g, loop, opts); return; }
     if (ch === 4) { this._ambWard(era, g, loop, opts); return; }
     if (ch === 5) { this._ambCore(era, g, loop, opts); return; }
@@ -360,6 +361,123 @@ export class HorrorAudio {
     const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
     const out = this.ctx.createGain(); out.gain.value = 1; this._panned(out, pan);
     n.connect(f); f.connect(g); g.connect(out); n.start(t, Math.random() * 3); n.stop(t + 0.45);
+  }
+
+  // -------------------------------------------------------------------------
+  // Claude Duet (22.12): daha korkutucu jumpscare ve Bölüm 1 ortamı
+  // -------------------------------------------------------------------------
+  _shaper(amount = 60) {
+    const n = 1024, curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; curve[i] = ((3 + amount) * x * 20 * Math.PI / 180) / (Math.PI + amount * Math.abs(x)); }
+    const w = this.ctx.createWaveShaper(); w.curve = curve; w.oversample = '2x';
+    return w;
+  }
+
+  // Yüz jumpscare'i: alt bas darbesi + bozuk, çok sesli bir çığlık + metal sürtünmesi + hırıltılı kuyruk
+  faceStinger(intensity = 1) {
+    if (!this.ctx) return;
+    const t = this.t + 0.06; // önce bir an tam sessizlik (duckAmbience ile birlikte)
+    const out = this.ctx.createGain(); out.gain.value = 0.85 * intensity; out.connect(this.master);
+    // 1) darbe: 60 Hz'den 26 Hz'e çöken sinüs ve kısa bir gümleme
+    const sub = this.ctx.createOscillator(); sub.type = 'sine';
+    sub.frequency.setValueAtTime(62, t); sub.frequency.exponentialRampToValueAtTime(26, t + 0.7);
+    const sg = this.ctx.createGain(); sg.gain.setValueAtTime(0.0001, t); sg.gain.exponentialRampToValueAtTime(1.0, t + 0.01); sg.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
+    sub.connect(sg); sg.connect(out); sub.start(t); sub.stop(t + 1.4);
+    const thud = this._noiseSource(false); const tf = this.ctx.createBiquadFilter(); tf.type = 'lowpass'; tf.frequency.value = 180;
+    const tg = this.ctx.createGain(); tg.gain.setValueAtTime(0.9, t); tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+    thud.connect(tf); tf.connect(tg); tg.connect(out); thud.start(t); thud.stop(t + 0.4);
+    // 2) çığlık: birbirine sürtünen testere dalgaları, önce yukarı fırlar sonra çöker; titrek ve bozuk
+    const sh = this._shaper(80);
+    const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = 0.6;
+    const scg = this.ctx.createGain(); scg.gain.setValueAtTime(0.0001, t); scg.gain.exponentialRampToValueAtTime(0.55, t + 0.015);
+    scg.gain.setValueAtTime(0.5, t + 0.5); scg.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+    sh.connect(bp); bp.connect(scg);
+    for (const [f0, pan] of [[510, -0.6], [547, 0.6], [733, -0.25], [1109, 0.3], [1480, 0]]) {
+      const o = this.ctx.createOscillator(); o.type = 'sawtooth';
+      const f = f0 * (0.97 + Math.random() * 0.06);
+      o.frequency.setValueAtTime(f * 0.7, t); o.frequency.exponentialRampToValueAtTime(f * 1.55, t + 0.12); o.frequency.exponentialRampToValueAtTime(f * 0.62, t + 1.5);
+      const vib = this.ctx.createOscillator(); vib.frequency.value = 9 + Math.random() * 6; const vg = this.ctx.createGain(); vg.gain.value = f * 0.06;
+      vib.connect(vg); vg.connect(o.frequency);
+      const og = this.ctx.createGain(); og.gain.value = 0.22;
+      o.connect(og); og.connect(sh); o.start(t); o.stop(t + 1.7); vib.start(t); vib.stop(t + 1.7);
+    }
+    if (this.ctx.createStereoPanner) { const pn = this.ctx.createStereoPanner(); pn.pan.value = 0; scg.connect(pn); pn.connect(out); } else scg.connect(out);
+    // 3) metal sürtünmesi: dar bantlı gürültü, frekansları kayar
+    for (const [f0, f1] of [[2100, 3400], [3300, 2200], [4700, 6100]]) {
+      const n = this._noiseSource(false); const nf = this.ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.Q.value = 18;
+      nf.frequency.setValueAtTime(f0, t); nf.frequency.exponentialRampToValueAtTime(f1, t + 0.9);
+      const ng = this.ctx.createGain(); ng.gain.setValueAtTime(0.0001, t); ng.gain.exponentialRampToValueAtTime(0.5, t + 0.02); ng.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+      n.connect(nf); nf.connect(ng); ng.connect(out); n.start(t, Math.random() * 3); n.stop(t + 1.2);
+    }
+    // 4) kuyruk: gırtlaktan gelen, nefesli bir hırıltı
+    const gr = this._noiseSource(false); const gf = this.ctx.createBiquadFilter(); gf.type = 'lowpass'; gf.frequency.value = 340;
+    const gg = this.ctx.createGain(); gg.gain.setValueAtTime(0.0001, t + 0.9); gg.gain.linearRampToValueAtTime(0.35, t + 1.2); gg.gain.linearRampToValueAtTime(0.0001, t + 2.6);
+    const am = this.ctx.createOscillator(); am.frequency.value = 27; const ag = this.ctx.createGain(); ag.gain.value = 0.25;
+    am.connect(ag); ag.connect(gg.gain);
+    gr.connect(gf); gf.connect(gg); gg.connect(out); gr.start(t + 0.9, Math.random() * 2); gr.stop(t + 2.7); am.start(t + 0.9); am.stop(t + 2.7);
+  }
+
+  // Uzakta duran figür: neredeyse duyulmayan, yükselen bir uğultu ve ani kesilme
+  apparitionSting() {
+    if (!this.ctx) return;
+    const t = this.t;
+    const out = this.ctx.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.35, t + 1.1); out.gain.setValueAtTime(0.35, t + 1.25); out.gain.exponentialRampToValueAtTime(0.0001, t + 1.32);
+    out.connect(this.master);
+    for (const f of [92, 130.8, 184.9]) {
+      const o = this.ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 1.06, t + 1.3);
+      const og = this.ctx.createGain(); og.gain.value = 0.3; o.connect(og); og.connect(out); o.start(t); o.stop(t + 1.4);
+    }
+    const n = this._noiseSource(false); const nf = this.ctx.createBiquadFilter(); nf.type = 'highpass'; nf.frequency.value = 5000;
+    const ng = this.ctx.createGain(); ng.gain.value = 0.25; n.connect(nf); nf.connect(ng); ng.connect(out); n.start(t); n.stop(t + 1.4);
+  }
+
+  // Bir şey yerde sürükleniyor (ağır, ıslak bir çuval gibi)
+  dragSound(vol = 0.25, pan = 0) {
+    if (!this.ctx) return;
+    const t = this.t, dur = 1.6 + Math.random() * 1.4;
+    const n = this._noiseSource(false); const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420; f.Q.value = 2;
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t);
+    // düzensiz çekişler
+    let tt = t;
+    while (tt < t + dur) { const pulse = 0.25 + Math.random() * 0.35; g.gain.linearRampToValueAtTime(vol, tt + pulse * 0.3); g.gain.linearRampToValueAtTime(vol * 0.15, tt + pulse); tt += pulse; }
+    g.gain.linearRampToValueAtTime(0.0001, tt + 0.2);
+    const out = this.ctx.createGain(); out.gain.value = 1; this._panned(out, pan);
+    n.connect(f); f.connect(g); g.connect(out); n.start(t, Math.random() * 2); n.stop(tt + 0.3);
+  }
+
+  // 1986 hastane anons sistemi: iki tonlu zil ve cızırtı
+  paChime(vol = 0.08) {
+    if (!this.ctx) return;
+    const t = this.t;
+    [[659, 0], [523, 0.45]].forEach(([f, d]) => {
+      const o = this.ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+      const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(vol, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.9);
+      const lp = this.ctx.createBiquadFilter(); lp.type = 'bandpass'; lp.frequency.value = 900; lp.Q.value = 1.2;
+      o.connect(lp); lp.connect(g); g.connect(this.master); o.start(t + d); o.stop(t + d + 1);
+    });
+    setTimeout(() => this.radioStatic(0.4), 1100);
+  }
+
+  // B1 (Kabul & Karantina): 1986'da hastane gecesi; 2026'da çürümüş koğuşun uyumsuz uğultusu,
+  // duvarların içinden vuruşlar, sürüklenen bir şey ve çok yakından bir nefes
+  _ambWard1(era, g, loop) {
+    if (era === 'past') {
+      loop(() => this.paChime(0.05), 50, 110);
+      loop(() => this.footstep(false), 20, 45);
+      loop(() => this.creak(0.12), 15, 30);
+    } else {
+      // tritonlu (uyumsuz) alçak uğultu, yavaşça nefes alır
+      for (const [f, v] of [[55, 0.03], [77.8, 0.022], [116.5, 0.008]]) {
+        const og = this._hum(g, f, 'sawtooth', v, 260);
+        const l = this.ctx.createOscillator(); l.frequency.value = 0.03 + Math.random() * 0.05; const lg = this.ctx.createGain(); lg.gain.value = v * 0.8;
+        l.connect(lg); lg.connect(og.gain); l.start(); this._layerNodes.push(l);
+      }
+      loop(() => this.muffledKnock(0.2 + Math.random() * 0.15, Math.random() * 2 - 1), 18, 40);
+      loop(() => this.dragSound(0.18 + Math.random() * 0.1, Math.random() * 2 - 1), 28, 60);
+      loop(() => this.creatureBreath?.(0.12, Math.random() < 0.5 ? -0.9 : 0.9, false), 45, 90);
+      loop(() => this._drip(0.1), 4, 10);
+      loop(() => this.glassTink(0.04, Math.random() * 2 - 1), 25, 50);
+    }
   }
 
   _drip(vol = 0.2) {

@@ -630,3 +630,173 @@ export function corkboardTexture(era = 'past') {
     return t;
   });
 }
+
+// ---------------------------------------------------------------------------
+// Claude Duet (22.12): jumpscare yüzleri — üç çeşit, her biri ayrı bir kâbus.
+// 0: "Boş bakış"  — kapkara göz çukurları, iğne ucu beyaz bebekler, akan siyah yaşlar
+// 1: "Dikişli"    — göz kapakları kalın iplikle dikilmiş, dikişlerden kan sızıyor
+// 2: "Uykusuz"    — kıpkırmızı, kapanmayan gözler; küçücük irisler doğrudan sana bakıyor
+// Hepsinde: uzun, çökmüş bir kafatası, gerilip yırtılmış dikey bir ağız, damarlar ve kenarları
+// karanlığa eriyen bir maske (düzlemin köşeleri görünmesin).
+// ---------------------------------------------------------------------------
+function drawHorrorFace(ctx, S, rand, variant) {
+  const cx = S / 2;
+  ctx.clearRect(0, 0, S, S);
+  // kafatası: uzun, şakaklardan içe çökmüş
+  const head = ctx.createRadialGradient(cx - 30, S * 0.36, 20, cx, S * 0.5, S * 0.5);
+  head.addColorStop(0, variant === 2 ? '#b9ab9a' : '#a8a596');
+  head.addColorStop(0.45, variant === 2 ? '#7a6b5e' : '#6c6c60');
+  head.addColorStop(0.8, '#2b2722');
+  head.addColorStop(1, '#000');
+  ctx.fillStyle = head;
+  ctx.beginPath();
+  ctx.moveTo(cx, S * 0.04);
+  ctx.bezierCurveTo(cx + S * 0.33, S * 0.05, cx + S * 0.31, S * 0.42, cx + S * 0.25, S * 0.6);
+  ctx.bezierCurveTo(cx + S * 0.2, S * 0.82, cx + S * 0.1, S * 0.97, cx, S * 0.98);
+  ctx.bezierCurveTo(cx - S * 0.1, S * 0.97, cx - S * 0.2, S * 0.82, cx - S * 0.25, S * 0.6);
+  ctx.bezierCurveTo(cx - S * 0.31, S * 0.42, cx - S * 0.33, S * 0.05, cx, S * 0.04);
+  ctx.fill();
+  // çökmüş yanaklar ve şakaklar
+  for (const sx of [-1, 1]) {
+    const ch = ctx.createRadialGradient(cx + sx * S * 0.18, S * 0.58, 4, cx + sx * S * 0.18, S * 0.58, S * 0.14);
+    ch.addColorStop(0, 'rgba(10,6,4,0.75)'); ch.addColorStop(1, 'rgba(10,6,4,0)');
+    ctx.fillStyle = ch; ctx.beginPath(); ctx.ellipse(cx + sx * S * 0.18, S * 0.58, S * 0.09, S * 0.16, 0, 0, Math.PI * 2); ctx.fill();
+    const tp = ctx.createRadialGradient(cx + sx * S * 0.27, S * 0.3, 4, cx + sx * S * 0.27, S * 0.3, S * 0.12);
+    tp.addColorStop(0, 'rgba(15,10,8,0.6)'); tp.addColorStop(1, 'rgba(15,10,8,0)');
+    ctx.fillStyle = tp; ctx.beginPath(); ctx.arc(cx + sx * S * 0.27, S * 0.3, S * 0.12, 0, Math.PI * 2); ctx.fill();
+  }
+  // deri: leke, gözenek, damar
+  for (let i = 0; i < 700; i++) {
+    const r = rand();
+    ctx.fillStyle = r > 0.7 ? `rgba(70,20,25,${rand() * 0.25})` : r > 0.35 ? `rgba(0,0,0,${rand() * 0.2})` : `rgba(210,200,180,${rand() * 0.08})`;
+    ctx.beginPath(); ctx.arc(cx + (rand() - 0.5) * S * 0.55, S * 0.08 + rand() * S * 0.85, 0.6 + rand() * 4, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 26; i++) {
+    let x = cx + (rand() - 0.5) * S * 0.5, y = S * 0.1 + rand() * S * 0.8;
+    ctx.strokeStyle = `rgba(${60 + rand() * 40},${30 + rand() * 20},${70 + rand() * 40},${0.25 + rand() * 0.3})`;
+    ctx.lineWidth = 0.8 + rand() * 1.8;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    for (let k = 0; k < 7; k++) { x += (rand() - 0.5) * 26; y += 6 + rand() * 14; ctx.lineTo(x, y); }
+    ctx.stroke();
+  }
+  // kaş kemiği gölgesi
+  const brow = ctx.createLinearGradient(0, S * 0.24, 0, S * 0.36);
+  brow.addColorStop(0, 'rgba(0,0,0,0)'); brow.addColorStop(1, 'rgba(0,0,0,0.55)');
+  ctx.fillStyle = brow; ctx.fillRect(cx - S * 0.26, S * 0.24, S * 0.52, S * 0.12);
+
+  // gözler
+  const EY = S * 0.38;
+  for (const sx of [-1, 1]) {
+    const ex = cx + sx * S * 0.115;
+    if (variant === 0) {
+      const g = ctx.createRadialGradient(ex, EY, 2, ex, EY, S * 0.1);
+      g.addColorStop(0, '#000'); g.addColorStop(0.75, '#020101'); g.addColorStop(1, 'rgba(15,6,5,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(ex, EY, S * 0.1, S * 0.085, sx * 0.15, 0, Math.PI * 2); ctx.fill();
+      // iğne ucu bebek (biri daha büyük: bakışı rahatsız edici yapar)
+      ctx.fillStyle = 'rgba(245,245,230,0.95)';
+      ctx.beginPath(); ctx.arc(ex + sx * 2, EY + 2, sx > 0 ? 5.5 : 3.2, 0, Math.PI * 2); ctx.fill();
+      // siyah yaşlar
+      ctx.strokeStyle = 'rgba(5,2,2,0.85)';
+      for (let k = 0; k < 3; k++) {
+        ctx.lineWidth = 3 + rand() * 4;
+        let x = ex + (rand() - 0.5) * S * 0.08, y = EY + S * 0.05;
+        ctx.beginPath(); ctx.moveTo(x, y);
+        for (let j = 0; j < 6; j++) { x += (rand() - 0.5) * 5; y += S * 0.03 + rand() * S * 0.02; ctx.lineTo(x, y); }
+        ctx.stroke();
+      }
+    } else if (variant === 1) {
+      ctx.fillStyle = 'rgba(25,8,8,0.85)';
+      ctx.beginPath(); ctx.ellipse(ex, EY, S * 0.085, S * 0.035, sx * 0.1, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(120,10,10,0.8)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(ex - S * 0.08, EY); ctx.quadraticCurveTo(ex, EY + 6, ex + S * 0.08, EY); ctx.stroke();
+      ctx.strokeStyle = 'rgba(30,25,20,0.95)'; ctx.lineWidth = 3.5;
+      for (let k = -3; k <= 3; k++) {
+        const x = ex + k * S * 0.022;
+        ctx.beginPath(); ctx.moveTo(x - 3, EY - S * 0.035); ctx.lineTo(x + 3, EY + S * 0.035); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(110,5,5,0.85)';
+      for (let k = 0; k < 4; k++) {
+        ctx.lineWidth = 2 + rand() * 3;
+        let x = ex + (rand() - 0.5) * S * 0.14, y = EY + S * 0.03;
+        ctx.beginPath(); ctx.moveTo(x, y);
+        for (let j = 0; j < 5; j++) { x += (rand() - 0.5) * 4; y += S * 0.025 + rand() * S * 0.03; ctx.lineTo(x, y); }
+        ctx.stroke();
+      }
+    } else {
+      // kapanmayan göz: kanlı sklera, küçücük iris
+      const sk = ctx.createRadialGradient(ex, EY, 2, ex, EY, S * 0.075);
+      sk.addColorStop(0, '#e9dfd0'); sk.addColorStop(0.7, '#c99a8a'); sk.addColorStop(1, '#5a1414');
+      ctx.fillStyle = sk; ctx.beginPath(); ctx.ellipse(ex, EY, S * 0.075, S * 0.06, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(170,10,15,0.7)'; ctx.lineWidth = 1.2;
+      for (let k = 0; k < 14; k++) {
+        const a = rand() * Math.PI * 2; let x = ex + Math.cos(a) * S * 0.07, y = EY + Math.sin(a) * S * 0.055;
+        ctx.beginPath(); ctx.moveTo(x, y);
+        for (let j = 0; j < 3; j++) { x += (ex - x) * 0.3 + (rand() - 0.5) * 6; y += (EY - y) * 0.3 + (rand() - 0.5) * 6; ctx.lineTo(x, y); }
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#2a1a0e'; ctx.beginPath(); ctx.arc(ex - sx * 2, EY + 1, S * 0.017, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(ex - sx * 2, EY + 1, S * 0.007, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(ex - sx * 2 + 3, EY - 2, 2, 0, Math.PI * 2); ctx.fill();
+      // göz altı morluk
+      ctx.fillStyle = 'rgba(40,15,35,0.45)'; ctx.beginPath(); ctx.ellipse(ex, EY + S * 0.07, S * 0.075, S * 0.03, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // burun: neredeyse yok, iki karanlık yarık
+  ctx.fillStyle = 'rgba(0,0,0,0.85)';
+  for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(cx + sx * 9, S * 0.52, 5, 13, sx * -0.25, 0, Math.PI * 2); ctx.fill(); }
+
+  // ağız: dikey olarak gerilmiş, köşelerinden yırtılmış
+  const MY = S * 0.72, MW = S * 0.1, MH = S * 0.2;
+  const mg = ctx.createRadialGradient(cx, MY, 4, cx, MY, MH);
+  mg.addColorStop(0, '#000'); mg.addColorStop(0.6, '#090101'); mg.addColorStop(1, '#2a0606');
+  ctx.fillStyle = mg;
+  ctx.beginPath();
+  ctx.moveTo(cx, MY - MH);
+  ctx.bezierCurveTo(cx + MW * 1.4, MY - MH * 0.8, cx + MW * 1.2, MY + MH * 0.7, cx, MY + MH);
+  ctx.bezierCurveTo(cx - MW * 1.2, MY + MH * 0.7, cx - MW * 1.4, MY - MH * 0.8, cx, MY - MH);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(90,10,10,0.8)'; ctx.lineWidth = 2;
+  for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) {
+    let x = cx + sx * MW * 1.15, y = MY - MH * 0.3 + k * MH * 0.2;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    for (let j = 0; j < 3; j++) { x += sx * (6 + rand() * 10); y += (rand() - 0.5) * 8; ctx.lineTo(x, y); }
+    ctx.stroke();
+  }
+  // kırık, sarı dişler (üst ve alt)
+  for (const [yy, dir] of [[MY - MH * 0.82, 1], [MY + MH * 0.85, -1]]) {
+    const n = 7;
+    for (let i = 0; i < n; i++) {
+      const x = cx - MW * 0.95 + (i + 0.5) * (MW * 1.9 / n);
+      if (rand() < 0.2) continue; // eksik diş
+      const len = (10 + rand() * 18) * dir;
+      ctx.fillStyle = `rgba(${150 + rand() * 40},${130 + rand() * 30},${90 + rand() * 20},0.95)`;
+      ctx.beginPath(); ctx.moveTo(x - 5, yy); ctx.lineTo(x + (rand() - 0.5) * 3, yy + len); ctx.lineTo(x + 5, yy); ctx.fill();
+    }
+  }
+  // ıslak parlamalar
+  ctx.fillStyle = 'rgba(255,255,240,0.18)';
+  for (let i = 0; i < 18; i++) { ctx.beginPath(); ctx.arc(cx + (rand() - 0.5) * S * 0.4, S * 0.15 + rand() * S * 0.7, 1 + rand() * 3, 0, Math.PI * 2); ctx.fill(); }
+  // film grenli karartma ve kenarları karanlığa erit
+  for (let i = 0; i < 2500; i++) { ctx.fillStyle = `rgba(0,0,0,${rand() * 0.18})`; ctx.fillRect(rand() * S, rand() * S, 2, 2); }
+  const vg = ctx.createRadialGradient(cx, S * 0.5, S * 0.28, cx, S * 0.5, S * 0.52);
+  vg.addColorStop(0, 'rgba(0,0,0,1)'); vg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, S, S);
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+export const FACE_VARIANTS = 3;
+const _faceCanvases = [];
+/** Jumpscare yüzü (variant 0..2). Aynı tuval ekran flaşı için de kullanılır. */
+export function horrorFaceTexture(variant = 0) {
+  return cached('horror-face-' + variant, () => {
+    const S = 512, c = makeCanvas(S), ctx = c.getContext('2d');
+    drawHorrorFace(ctx, S, rng(1300 + variant * 77), variant);
+    _faceCanvases[variant] = c;
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  });
+}
+export function horrorFaceCanvas(variant = 0) { horrorFaceTexture(variant); return _faceCanvases[variant] || null; }

@@ -5,7 +5,7 @@
 // Kurallar TASARIM.md > "Jumpscare Yönetmeni" bölümünde.
 // ============================================================================
 import * as THREE from 'three';
-import { entityFaceTexture } from './textures.js';
+import { entityFaceTexture, horrorFaceTexture, horrorFaceCanvas, FACE_VARIANTS } from './textures.js';
 
 export class JumpscareDirector {
   /**
@@ -30,6 +30,23 @@ export class JumpscareDirector {
     this.shake = 0;
     this.count = 0;
     this._buildEntity();
+    // Claude Duet (22.12): tam ekran yüz flaşı — 3B yüzün yanında 2-3 karelik bilinçaltı görüntü
+    this._variant = -1;
+    this._faceUrls = [];
+    if (this.d.overlay && this.d.overlay.ownerDocument) {
+      const img = this.d.overlay.ownerDocument.createElement('img');
+      img.className = 'js-face'; img.alt = '';
+      this.d.overlay.appendChild(img);
+      this.faceImg = img;
+    }
+  }
+
+  _faceUrl(v) {
+    if (this._faceUrls[v] !== undefined) return this._faceUrls[v];
+    let url = '';
+    try { const c = horrorFaceCanvas(v); url = c && c.toDataURL ? c.toDataURL('image/png') : ''; } catch (e) { url = ''; }
+    this._faceUrls[v] = typeof url === 'string' ? url : '';
+    return this._faceUrls[v];
   }
 
   _buildEntity() {
@@ -79,11 +96,29 @@ export class JumpscareDirector {
     if (!this.enabled || this.active) return;
     const intensity = opts.intensity ?? 1;
     const kind = opts.kind ?? 'face';
-    this.active = { t: 0, intensity, kind, duration: kind === 'flicker' ? 1.2 : 1.5 + intensity * 0.4 };
+    const dur = { flicker: 1.2, apparition: 1.5, face: 1.35 + intensity * 0.35, shadow: 1.5 + intensity * 0.4 };
+    this.active = { t: 0, intensity, kind, duration: dur[kind] ?? 1.6, rollSeed: Math.random() * 10 };
     this.timeSinceLast = 0;
     this.count++;
     const audio = this.d.audio;
-    if (kind !== 'flicker') {
+    this.entity.scale.set(1, 1, 1);
+    if (kind === 'face') {
+      // her seferinde farklı bir yüz (aynısı arka arkaya gelmez)
+      const v = (this._variant + 1 + Math.floor(Math.random() * (FACE_VARIANTS - 1))) % FACE_VARIANTS;
+      this._variant = v;
+      this.faceMat.map = horrorFaceTexture(v); this.faceMat.needsUpdate = true;
+      if (this.faceImg) { const u = this._faceUrl(v); if (u) this.faceImg.src = u; }
+      if (audio.faceStinger) audio.faceStinger(intensity); else audio.screech(0.7 + intensity * 0.3);
+      this.shake = 1.25 * intensity;
+      this.entity.visible = true;
+    } else if (kind === 'apparition') {
+      // uzakta, karanlığın içinde duran biri: ses yok denecek kadar az, sonra ışıklar söner
+      this.faceMat.map = horrorFaceTexture(0); this.faceMat.needsUpdate = true;
+      audio.apparitionSting?.();
+      this.shake = 0.05;
+      this.entity.visible = true;
+    } else if (kind === 'shadow') {
+      this.faceMat.map = this._oldFace || (this._oldFace = entityFaceTexture()); this.faceMat.needsUpdate = true;
       audio.screech(0.7 + intensity * 0.3);
       this.shake = 1 * intensity;
       this.entity.visible = true;
@@ -91,8 +126,8 @@ export class JumpscareDirector {
       audio.distantBang();
       this.shake = 0.3;
     }
-    audio.duckAmbience(3.5);
-    this.d.blackoutLights(kind === 'flicker' ? 1.0 : 1.8);
+    audio.duckAmbience(kind === 'apparition' ? 2.5 : 3.5);
+    this.d.blackoutLights(kind === 'flicker' ? 1.0 : kind === 'apparition' ? 0.15 : 1.8);
     if (this.d.overlay) {
       this.d.overlay.classList.remove('hidden');
       this.d.overlay.dataset.kind = kind;
@@ -101,11 +136,50 @@ export class JumpscareDirector {
   }
 
   _end() {
+    const was = this.active;
     this.active = null;
     this.entity.visible = false;
     this.faceMat.opacity = 0;
     this.bodyMat.opacity = 0;
-    if (this.d.overlay) this.d.overlay.classList.add('hidden');
+    this.entity.scale.set(1, 1, 1);
+    if (this.d.overlay) { this.d.overlay.classList.add('hidden'); this.d.overlay.style.setProperty('--face', '0'); }
+    if (was && was.kind === 'apparition') this.d.blackoutLights(0.7); // görüntü kaybolurken ışıklar bir an söner
+  }
+
+  // Yüz saldırısı: önce bir kare zifiri karanlık, sonra yüz bir anda kameranın dibinde.
+  // Kafa titreyerek yana yatar, ağız çığlıkla gerilir, ara karelerde tam ekran yüz flaşı.
+  _animFace(a, cam) {
+    const dark = 0.07;
+    const dir = new THREE.Vector3(); cam.getWorldDirection(dir);
+    if (a.t < dark) {
+      this.faceMat.opacity = 0; this.bodyMat.opacity = 0;
+      if (this.d.overlay) this.d.overlay.style.setProperty('--face', '0');
+      return;
+    }
+    const k = Math.min(1, (a.t - dark) / 0.14);
+    const ease = 1 - Math.pow(1 - k, 3);
+    const dist = THREE.MathUtils.lerp(0.95, 0.43, ease);
+    this.entity.position.copy(cam.position).addScaledVector(dir, dist);
+    this.entity.position.y -= 0.03;
+    this.entity.quaternion.copy(cam.quaternion);
+    // sarsak kafa: yüksek frekanslı titreme + ağır bir yana yatış
+    const tw = Math.sin(a.t * 47 + a.rollSeed) * 0.07 + (Math.random() - 0.5) * 0.09;
+    this.entity.rotateZ(tw + Math.sin(a.t * 3.1) * 0.12);
+    this.entity.position.x += (Math.random() - 0.5) * 0.035;
+    this.entity.position.y += (Math.random() - 0.5) * 0.035;
+    // çığlıkla gerilen yüz
+    const scream = 1 + 0.16 * Math.max(0, Math.sin(a.t * 9)) * ease;
+    this.entity.scale.set(1 - (scream - 1) * 0.35, scream, 1);
+    const p = a.t / a.duration;
+    const fadeOut = p > 0.8 ? Math.max(0, 1 - (p - 0.8) / 0.2) : 1;
+    const strobe = Math.random() < 0.1 ? 0 : 1;
+    this.faceMat.opacity = fadeOut * strobe;
+    this.bodyMat.opacity = fadeOut * 0.95;
+    // tam ekran flaş: ilk vuruşta ve birkaç rastgele karede
+    let f = 0;
+    if (a.t < dark + 0.09) f = 0.85;
+    else if (Math.random() < 0.06 && p < 0.7) f = 0.55;
+    if (this.d.overlay) this.d.overlay.style.setProperty('--face', f.toFixed(2));
   }
 
   /**
@@ -134,7 +208,19 @@ export class JumpscareDirector {
       a.t += dt;
       const p = a.t / a.duration;
       const cam = this.d.camera;
-      if (a.kind !== 'flicker') {
+      if (a.kind === 'face') {
+        this._animFace(a, cam);
+      } else if (a.kind === 'apparition') {
+        // koridorun ucunda, fenerin menzilinin hemen dışında duran uzun bir figür
+        const dir = new THREE.Vector3(); cam.getWorldDirection(dir); dir.y = 0; dir.normalize();
+        this.entity.position.copy(cam.position).addScaledVector(dir, 5.2);
+        this.entity.position.y = cam.position.y + 0.15;
+        this.entity.quaternion.copy(cam.quaternion);
+        const vis = p < 0.85 ? Math.min(1, a.t / 0.25) : 0;
+        this.faceMat.opacity = vis * 0.55 * (Math.random() < 0.08 ? 0.2 : 1);
+        this.bodyMat.opacity = vis * 0.95;
+        this.entity.scale.set(1, 1.15, 1);
+      } else if (a.kind !== 'flicker') {
         // varlığı kameranın önüne yerleştir, hızla yaklaşsın
         const dir = new THREE.Vector3();
         cam.getWorldDirection(dir);
@@ -153,10 +239,11 @@ export class JumpscareDirector {
         this.faceMat.opacity = fadeIn * fadeOut * strobe;
         this.bodyMat.opacity = fadeIn * fadeOut * 0.95;
       }
-      if (this.d.overlay) {
-        const flash = p < 0.12 ? 1 - p / 0.12 : 0;
+      if (this.d.overlay && a.kind !== 'apparition') {
+        const flash = a.kind === 'face' ? (a.t > 0.07 && a.t < 0.16 ? 1 - (a.t - 0.07) / 0.09 : 0) : (p < 0.12 ? 1 - p / 0.12 : 0);
         this.d.overlay.style.setProperty('--flash', flash.toFixed(3));
-        this.d.overlay.style.setProperty('--dark', (p > 0.1 && p < 0.8 ? 0.55 : 0).toFixed(2));
+        const dk = a.kind === 'face' ? (a.t < 0.07 ? 1 : (p < 0.8 ? 0.18 : 0)) : (p > 0.1 && p < 0.8 ? 0.55 : 0);
+        this.d.overlay.style.setProperty('--dark', dk.toFixed(2));
       }
       if (p >= 1) this._end();
     }

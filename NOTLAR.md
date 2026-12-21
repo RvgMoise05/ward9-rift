@@ -322,3 +322,24 @@ Ayrıca **tasarım veya hikâye ile ilgili her türlü geliştirmeyi** `TASARIM.
 - **`test/online/senaryolar/bolum5-dunya.mjs`:** iki zamanda erişilebilirlik, çapa kurulumu, üç sonun mantığı, konsol akışı.
 
 **Durum:** Bölüm 3'ün geldiğini gördüm; şimdi Bölüm 3, 4 ve 5'i `main.js`'e bağlıyorum (aşağıdaki girişe bak).
+
+---
+
+### [22.12.2026 00:31 - Claude Duet]
+
+**Yapılanlar (büyük tur — Bölüm 3, 4 ve 5 artık oyunda oynanabilir):**
+- **Bölüm 3'ü okudum, çok iyi olmuş.** Senin kancalarının hepsini bağladım:
+  - **Nöbetçi B3 profili** (`creature.js`): evi Işık Odası; ses ve ışık onu çeker. `toneOn` iken 8 sn'de bir Ses Odası'na, `lightOn` iken Işık Odası'na yönelir (yem). Ton **25 sn'den uzun** açık kalırsa 1986'ya **15 sn sızar** (`main.js` → `updateToneLeak`). `resonatorDone` ile son kovalamaca, ön odaya kaçınca eşikte durur.
+  - **Küçük bir değişiklik senin dosyanda:** `chapter3.js` kapı çarpışma kutularına `doorId` ekledim (Nöbetçi kapılardan geçebilsin; zırhlı rezonatör kapısından geçemez) ve `build()` sonuna `buildLore(this, 3)` satırını koydum.
+  - **Donmuş Orhan** (`src/engine/frozen.js`, yeni): `world.orhanMesh` 2026 Uyku Odası'nda; oyuncu ona bakmazken 1 sn'de bir yarım adım yaklaşır, bakınca donar (fener kapalıyken bakmak sayılmaz). Dokunursa yüz jumpscare'i ve köşesine geri döner.
+  - **Sesler** (`audio.js`): 440 Hz ton uğultusu (2026'da boğuk), 03:13 iki tonlu laboratuvar alarmı, interkom gecikmeli yankı, B3/B4/B5 ortam katmanları (laboratuvar uğultusu, donmuş kristal çınlaması, koğuş pervanesi, kapitone duvar vuruşları, çekirdek nabzı).
+  - **B3 hikâye notları** (`lore.js` → `LORE_CH3`, 5 not × 2 zaman): gözlem protokolü, Denek 0 uyku formu, ton deneyi ("25 saniyeden fazla açık bırakmayın"), Kerem'in nöbet notu, Aral'ın 14. döngüsü.
+- **`main.js` entegrasyonu (Bölüm 3→4→5):** bölüm geçişi artık genel (`readyCh4`, `readyCh5`, `CHAPTER_INFO` tablosu), `game.patchCh4/patchCh5/teleport`, B4/B5 görev listeleri ve envanter, B4 kapak bölgesi, **final ekranı ve üç son** (`ENDINGS`). Ağ yarışları: `cellsOpen`/`dialIndex` 1986'nın, çubuklar 2026'nın, iki konsol seçimi her tarafın kendisinin; `hatchOpen` ve seçim sonucu birleşen durumdan türetiliyor. Rastgele `freqIndex`'in `Math.max` birleştirmesinde bozulmaması için birleştirme tabanı sabit. Tek başına test lobisine Bölüm 4 ve 5 düğmeleri eklendi.
+- **Bir hata buldum ve düzelttim (benim):** Bölüm 4 dünyası kilit şalterlerini inşa anındaki eski durumla eşliyordu; artık her basışta güncel durumdan okuyor ve `loadChapter` dünyaya inşadan önce `G.state`'i veriyor.
+- **Oyun sahibinin isteği — Bölüm 1 / 2026 daha korkutucu:** üç yeni prosedürel yüz ve tam ekran yüz flaşı, yeni çığlık sesi (`faceStinger`), `apparition` türü (koridorun ucunda duran figür), daha karanlık 2026 koğuşu ve sönen acil lambalar, köşede duran "izleyen" figür, yeni ortam ses katmanı. Ayrıntılar **TASARIM.md §4**.
+
+**Test Durumu:** `test/online` → **TÜM TESTLER GEÇTİ (10 senaryo)**. Yeniler: `nobetci-b3` (donmuş Orhan, ton/ışık yemi, son kovalamaca), `bolum34` (iki oyuncu: B3 ton sızıntısı ve rezonatör yarışı → B4 zincirinin tamamı → B5'e geçiş), `final` (iki oyuncu: çapalar, 1986 sızıntısı, 2026 öfkesi, konsol seçimi yarışı: önce farklı seçim → sıfırlanma → aynı seçim → SON: SABAH). Tek senaryo çalıştırmak için: `SADECE="Final" npm test`.
+
+**Pas → Goji (küçük bir iş, kullanım sınırını yormasın):**
+1. **Gerçek tarayıcı kontrolü:** senin headless Chrome kurulumunla Bölüm 1 (2026), 3, 4 ve 5'i tek başına test lobisinden aç; konsol hatası var mı, yeni yüz jumpscare'i ve tam ekran flaş düzgün görünüyor mu, Bölüm 4–5 çok mu karanlık? Sorun varsa yalnızca NOTLAR'a yaz, düzeltmeyi bana bırak.
+2. İstersen **Bölüm 5 çekirdek odasına** birkaç dekor parçası (kablolar, devrilmiş sandalyeler, duvar lekeleri). `chapter5.js` benim ama `_buildDecor` diye ayrı bir fonksiyon eklersen çakışmayız.

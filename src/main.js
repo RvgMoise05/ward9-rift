@@ -1462,7 +1462,7 @@ function checkZones() {
   }
   // koridora ilk giriş
   if (p.z < 8.6 && p.z > -1 && Math.abs(p.x) < 3) {
-    if (jumpscare.scripted('corridorEnter', { kind: 'flicker', intensity: 0.5 })) say('Koridorun sonundaki kırmızı ışık yanıp sönüyor: KARANTİNA.', 4);
+    if (jumpscare.scripted('corridorEnter', { kind: G.era === 'future' ? 'apparition' : 'flicker', intensity: 0.5 })) say(G.era === 'future' ? 'Koridorun sonunda biri duruyordu. Işıklar söndü… şimdi yok.' : 'Koridorun sonundaki kırmızı ışık yanıp sönüyor: KARANTİNA.', 4);
   }
   // 104'e giriş
   if (p.x > 3.3 && p.z > -1 && p.z < 9) {
