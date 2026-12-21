@@ -50,7 +50,10 @@ Jumpscare bir amaç değil, **gerilim eğrisinin zirvesi**dir.
 - **Türler:** `flicker` (ışık kesilmesi + titreme), `shadow` (kenardan geçen gölge varlık), `face` (kameranın önüne fırlayan varlık yüzü + çığlık).
 - **Ortak korku:** bir oyuncunun tetiklediği olay diğerine `scare` mesajı olarak gider; diğeri daha hafif bir yankı (titreme veya uzak çarpma) duyar.
 - **Adil korku:** jumpscare oyuncuyu öldürmez / ilerlemeyi silmez; amaç korkutmak, cezalandırmak değil.
-- **İleride:** kovalayan bir varlık yapay zekâsı, ses ile tetiklenen tehditler, "sahte jumpscare"ler (beklenti yaratıp boşa çıkarmak).
+- **NÖBETÇİ (kovalayan varlık, uygulandı — Claude Duet, `src/engine/creature.js`):** 1986 deneyinin koğuşta bıraktığı uzun, eğri, hasta önlüklü varlık. Bedeni **2026**'da yaşar: kod 1986'ya ulaştıktan ~25 sn sonra (ya da en geç 2,5 dk'da) uyanır, devriye gezer; **fener ışığını** (15 m) ve **koşma sesini** (11 m) fark eder, görürse kovalar (devriye 1,25 m/s, kovalama 3,55 m/s; oyuncu yürüyüş 2,35, koşu 4,3 — yürüyen yakalanır, koşan kaçabilir). Görüş kesilip ışık kapanırsa 5 sn sonra arar, sonra devriyeye döner. Kapılardan geçer (zamanda bir yankı olduğu için) ama karantina kapısından geçemez. Yakalarsa yüz jumpscare'i → oyuncu Kabul Salonu'nda uyanır, **ilerleme silinmez**, varlık 18 sn geri çekilir. Karantina kapısı açılınca **son kovalamaca**: hızlanır (3,95 m/s) ve çıkış holüne kadar gelir.
+  - **1986'da** yalnızca **yankısı** görünür: 2026'daki konumunda soluk, titreyen bir gölge (13 m içinde) ve fısıltılar. 1986 oyuncusu **gözcü** olur, telsizle uyarır. 2026 yakalanınca 1986 telsizden çığlığı duyar.
+  - Ağ: varlığı 2026 tarafı simüle eder, `{ t: 'creature', x, z, yaw, st }` mesajını 5 Hz gönderir; yakalanınca `{ t: 'creature', caught: true }`.
+- **İleride:** başka varlık türleri, ses ile tetiklenen tehditler, "sahte jumpscare"ler (beklenti yaratıp boşa çıkarmak).
 
 Kod: `src/engine/jumpscare.js` (`JumpscareDirector`).
 
@@ -77,12 +80,14 @@ Bölüm 1'in sonu: *"İki zaman da aynı kapıdan geçti. Ama asansörün ardın
 - Roller **asimetriktir**: bazı nesneler sadece bir zamanda çalışır.
 
 ### 6.2 Bölüm 1 bulmaca zinciri (kodda uygulanan)
+0. **2026**'da 104'ün kapısı kasasına kaynamış, açılmıyor. **1986** oyuncusu resepsiyon çekmecesindeki **kapı takozunu** alır ve 104'ün kapısını açık sabitler → 2026'da kapı kırk yıldır açık kalmış olur. *(Claude Duet, 21.12)*
 1. **2026** oyuncusu 104 numaralı odadaki kanlı duvarda **4 haneli kodu** bulur (`SECURITY_CODE = '0917'`) ve telsizle 1986'ya söyler.
 2. **1986** oyuncusu koridordaki **tuş takımına** kodu girer → jeneratör odasının kilidi açılır. (2026'da tuş takımı kırıktır.)
-3. **1986** oyuncusu jeneratör odasındaki **ana şalteri** kaldırır → elektrik gelir, **zaman kasası** açılır. (2026'da şalter paslanıp kaynamıştır.)
-4. **1986** oyuncusu resepsiyondaki **anahtar kartı** alır ve zaman kasasına bırakır.
-5. **2026** oyuncusu kırk yıl sonra kasadan **paslı kartı** alır ve karantina kapısındaki **kart okuyucuya** okutur → blast kapı açılır.
-6. **İki oyuncu da** kendi zamanında çıkış holüne ulaşınca Bölüm 1 tamamlanır.
+3. Ana şalterin solunda **4 sigorta kolu** var. Doğru sıra her oyunda rastgele (`leverTarget`). **2026** oyuncusu paslı kolların **pas izlerinden** son konumlarını okur ve telsizle söyler; kolların üstündeki titreyen lambalar 1986'daki kolların o anki konumunu canlı gösterir, böylece 2026 "2. kol yanlış" diye yönlendirebilir. Kollar yanlışsa şalter kıvılcım çıkarıp geri düşer. *(Claude Duet, 21.12)*
+4. **1986** oyuncusu jeneratör odasındaki **ana şalteri** kaldırır → elektrik gelir, **zaman kasası** açılır. (2026'da şalter paslanıp kaynamıştır.)
+5. **1986** oyuncusu resepsiyondaki **anahtar kartı** alır ve zaman kasasına bırakır.
+6. **2026** oyuncusu kırk yıl sonra kasadan **paslı kartı** alır ve karantina kapısındaki **kart okuyucuya** okutur → blast kapı açılır.
+7. **İki oyuncu da** kendi zamanında çıkış holüne ulaşınca Bölüm 1 tamamlanır.
 
 ### 6.3 İletişim ve varlık hissi
 - **Telsiz hızlı mesajları (1–4):** "Kodu buldum!", "Buraya gel!", "Bir şey duydum!", "Tamam".

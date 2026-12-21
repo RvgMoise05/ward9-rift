@@ -6,11 +6,23 @@ export default async (T) => {
   await wait(2500);
   check(!!W().G.partner && W().G.partner.era === 'future', 'arkadaşın konumu (2026) geliyor');
   key('1'); await wait(200);
+  // 104'ün kapısını aç: takoz al, kapıya sıkıştır
+  await use('wedge'); await use('prop104'); await wait(300);
+  check(W().G.state.door104Propped, '104 kapısı takozla açık sabitlendi');
+  T.set('kapiAcik');
+  await T.waitFor(() => T.flag('kodOkundu'), 20000);
   await use('keypad');
   for (const d of W().SECURITY_CODE) { key(d); await wait(80); }
   await T.waitFor(() => W().G.state.generatorUnlocked, 4000);
   check(W().G.state.generatorUnlocked, 'tuş takımı açıldı');
   await wait(1200); // tuş takımı penceresi kapanana kadar
+  // yanlış kollarla şalter kalkmamalı
+  await use('breaker'); await wait(500);
+  check(!W().G.state.powerOn, 'kollar yanlışken şalter kalkmadı');
+  await T.waitFor(() => T.flag('kollar'), 20000);
+  const target = JSON.parse(T.get('kollar'));
+  for (let i = 0; i < 4; i++) if ((W().G.state.levers[i] || 0) !== target[i]) { await use('fuse' + i); await wait(200); }
+  check(JSON.stringify(W().G.state.levers) === JSON.stringify(target), 'sigorta kolları 2026\'nın okuduğu sıraya getirildi');
   await use('breaker'); await wait(500);
   check(W().G.state.powerOn, 'elektrik geldi');
   await use('cardDesk'); await use('locker'); await wait(400);

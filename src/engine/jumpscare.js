@@ -23,8 +23,8 @@ export class JumpscareDirector {
     this.enabled = true;
     this.tension = 0;            // 0..1
     this.timeSinceLast = 0;
-    this.minGap = 45;            // iki jumpscare arası en az saniye
-    this.nextRandomAt = 70 + Math.random() * 60;
+    this.minGap = 35;            // iki jumpscare arası en az saniye
+    this.nextRandomAt = 50 + Math.random() * 50;
     this.active = null;          // aktif jumpscare durumu
     this.scriptedDone = new Set();
     this.shake = 0;
@@ -58,7 +58,7 @@ export class JumpscareDirector {
 
   reset() {
     this.tension = 0; this.timeSinceLast = 0; this.count = 0;
-    this.nextRandomAt = 70 + Math.random() * 60;
+    this.nextRandomAt = 50 + Math.random() * 50;
     this.scriptedDone.clear();
     this._end();
   }

@@ -43,7 +43,23 @@ export function createGameState() {
     blastOpen: false,         // karantina kapısı açıldı (2026)
     escaped: { past: false, future: false },
     keypadFails: 0,
+    // Claude Duet eklemeleri (21.12): Bölüm 1'i uzatan zamanlar arası adımlar
+    wedgeTaken: false,        // 1986: resepsiyon çekmecesinden kapı takozu alındı
+    door104Propped: false,    // 1986: 104'ün kapısı takozla açık sabitlendi -> 2026'da kapı açık kalmış
+    levers: [0, 0, 0, 0],     // 1986: sigorta kolları (0 aşağı, 1 yukarı). Yalnızca 1986 yazar.
+    leverTarget: randomLeverTarget(), // doğru sıra; kurucunun değeri karşılamada (welcome) gider
+    rustRead: false,          // 2026: panodaki pas izleri okundu
   };
+}
+
+function randomLeverTarget() {
+  const t = [0, 1, 2, 3].map(() => (Math.random() < 0.5 ? 1 : 0));
+  if (t.every((v) => v === 0)) t[2] = 1;
+  return t;
+}
+
+export function leversCorrect(s) {
+  return Array.isArray(s.levers) && Array.isArray(s.leverTarget) && s.levers.every((v, i) => v === s.leverTarget[i]);
 }
 
 // ---------------------------------------------------------------------------
@@ -297,6 +313,20 @@ export class Chapter1 {
     this._makeDoor('generatorDoor', -3.15, 3.2, 'z', 1.6, 2.5, M.metal, { locked: true, window: true, openAngle: Math.PI / 2 * 0.95 });
     // 104 kapısı
     this._makeDoor('patientDoor', 3.15, 3.4, 'z', 1.6, 2.5, doorMat, { window: true, openAngle: -Math.PI / 2 * 0.9 });
+    // 1986: 104'ün kapısını takozla açık sabitle (Claude Duet). 2026'da bu kapı kasaya kaynamış.
+    if (this.era === 'past') {
+      this.interactables.push({
+        id: 'prop104', pos: new THREE.Vector3(2.7, 1.0, 4.2), radius: 1.8,
+        label: (g) => g.door104Propped ? '104 — kapı takozla açık' : (g.wedgeTaken ? '[E] Kapıyı takozla açık sabitle' : '[E] 104\'ün kapısını incele'),
+        action: (g, game) => {
+          if (g.door104Propped) { game.say('Takoz yerinde. Bu kapı artık kapanmayacak.', 3); return; }
+          if (!g.wedgeTaken) { game.say('Kapı kendi kendine kapanıyor, menteşeleri bükülmüş. Bir takozla açık tutulabilir… resepsiyonda olabilir.', 5); return; }
+          game.patch({ door104Propped: true });
+          this.audio.creak(0.6);
+          game.say('Takozu kapının altına sıkıca çaktın. Kırk yıl boyunca bu kapı açık kalacak.', 5);
+        },
+      });
+    }
 
     // Karantina blast kapısı: iki yana kayan ağır çelik kanatlar
     const blast = new THREE.Group();
@@ -363,6 +393,22 @@ export class Chapter1 {
     const cardGlow = new THREE.PointLight(0xffd27a, past ? 0.25 : 0, 1.2);
     cardGlow.position.set(-3.0, 1.4, 15.35); this.root.add(cardGlow);
     this.card1986 = card;
+    // Resepsiyon çekmecesi: 1986'da kapı takozu (Claude Duet)
+    const drawer = this.box(0.5, 0.18, 0.06, past ? M.wood : M.metal, -4.9, 0.85, 15.67);
+    this.interactables.push({
+      id: 'wedge', pos: new THREE.Vector3(-4.9, 0.9, 15.7), radius: 1.7, mesh: drawer,
+      label: (g) => {
+        if (this.era === 'future') return '[E] Resepsiyon çekmecesi';
+        return g.wedgeTaken ? 'Çekmece boş' : '[E] Çekmeceyi aç';
+      },
+      action: (g, game) => {
+        if (this.era === 'future') { game.say('Çekmece paslanıp yapışmış. İçinde çürümüş kâğıtlar ve bir ilaç şişesi var.', 4); return; }
+        if (g.wedgeTaken) { game.say('Çekmecede başka işe yarar bir şey yok.', 2.5); return; }
+        game.patch({ wedgeTaken: true });
+        this.audio.pickup();
+        game.say('Tahta bir kapı takozu buldun. Üstüne kurşunkalemle "104 — KAPANMASIN!" yazılmış.', 5);
+      },
+    });
     this.interactables.push({
       id: 'cardDesk', pos: new THREE.Vector3(-3.0, 1.2, 15.35), radius: 2.0, mesh: card,
       label: (g) => {
@@ -617,6 +663,63 @@ export class Chapter1 {
       },
       action: (g, game) => game.useBreaker(),
     });
+
+    // SİGORTA KOLLARI (Claude Duet): ana şalterin solunda 4 küçük kol.
+    // 1986'da kurulur; 2026'da pas tutmuş, ama üstlerindeki lambalar 1986'daki konumları "sızdırır".
+    this.box(1.9, 1.0, 0.2, M.metal, -8.0, 1.45, -0.86, { shadow: true });
+    this.fuseLevers = [];
+    const leverX = [-8.7, -8.23, -7.77, -7.3];
+    leverX.forEach((x, i) => {
+      const pv = new THREE.Group(); pv.position.set(x, 1.35, -0.74);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.3, 0.05), new THREE.MeshStandardMaterial({ color: past ? 0x222222 : 0x5a3a22, roughness: past ? 0.5 : 0.9 }));
+      arm.position.y = 0.14; pv.add(arm);
+      const k = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), new THREE.MeshStandardMaterial({ color: past ? 0xcccccc : 0x553322 }));
+      k.position.y = 0.3; pv.add(k);
+      this.root.add(pv);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x000000 }));
+      lamp.position.set(x, 1.78, -0.74); this.root.add(lamp);
+      const lbl = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.08), new THREE.MeshStandardMaterial({ map: signTexture(String(i + 1), { bg: '#1a1a14', fg: '#d8cfa8' }) }));
+      lbl.position.set(x, 1.12, -0.745); this.root.add(lbl);
+      this.fuseLevers.push(pv);
+      this.anim.push((t) => {
+        const st = this.state || {};
+        const up = st.levers && st.levers[i] ? 1 : 0;
+        // 1986: kol konumu anında; 2026: kol paslı ve sabit (yukarıda donmuş), yalnızca lamba titrer
+        if (past) pv.rotation.x += ((up ? -0.7 : 0.7) - pv.rotation.x) * 0.25;
+        else pv.rotation.x = (st.powerOn && st.leverTarget && st.leverTarget[i]) ? -0.7 : 0.7;
+        const on = past ? up : (up && Math.random() > 0.15); // gelecekte titreyen "zaman sızıntısı"
+        lamp.material.emissive.setHex(on ? (past ? 0x33ff55 : 0x66ffcc) : 0x000000);
+        lamp.material.emissiveIntensity = on ? (past ? 1.4 : 0.6 + Math.sin(t * 9 + i) * 0.4) : 0;
+      });
+      this.interactables.push({
+        id: 'fuse' + i, pos: new THREE.Vector3(x, 1.4, -0.7), radius: 1.5,
+        label: (g) => {
+          const up = g.levers && g.levers[i];
+          if (this.era === 'future') return `[E] ${i + 1}. sigorta kolu — paslı`;
+          if (g.powerOn) return `${i + 1}. sigorta kolu — ${up ? 'YUKARI' : 'AŞAĞI'}`;
+          return `[E] ${i + 1}. sigorta kolu (${up ? 'YUKARI' : 'AŞAĞI'}) — çevir`;
+        },
+        action: (g, game) => {
+          if (this.era === 'future') {
+            game.patch({ rustRead: true });
+            const pos = (g.leverTarget || []).map((v, j) => `${j + 1}: ${v ? 'YUKARI' : 'AŞAĞI'}`).join('   ');
+            game.showNote('SİGORTA KOLLARI — PAS İZLERİ (2026)',
+              'Kollar kırk yıldır aynı konumda paslanmış. Her kolun pas izi, son kez hangi konumda bırakıldığını gösteriyor:\n\n' + pos +
+              '\n\nKolların üstündeki lambalar titriyor: bazıları yanıp sönüyor, sanki başka bir zamanda biri onlara dokunuyormuş gibi.\n\n(Lambalar 1986\'daki kolların şu anki konumunu gösteriyor. Arkadaşına doğru sırayı söyle.)');
+            return;
+          }
+          if (g.powerOn) { game.say('Elektrik geldikten sonra kollara dokunmamak en iyisi.', 3); return; }
+          const lv = [...(g.levers || [0, 0, 0, 0])];
+          lv[i] = lv[i] ? 0 : 1;
+          game.patch({ levers: lv });
+          this.audio.breakerClack();
+        },
+      });
+    });
+    if (!past) {
+      // 2026: panonun yanına bir güvenlik görevlisi pas izlerini not etmiş
+      this.decal(writingDecalTexture('KOLLARA DOKUNMA\nİZLERE BAK'), 1.1, 0.6, -8.0, 2.25, -0.75, 0, { opacity: 0.85 });
+    }
 
     // Raf ve variller
     this.box(0.5, 2.0, 2.2, M.metal, -8.7, 1.0, 4.6, { collide: true });
@@ -882,6 +985,13 @@ export class Chapter1 {
       gd.locked = !s.generatorUnlocked || !past && false;
       if (s.generatorUnlocked && !gd.open) { gd.open = true; /* yeterince açılsın ki geçilebilsin */ gd.target = gd.openAngle * 0.85; }
       if (!s.generatorUnlocked) { gd.open = false; gd.target = 0; }
+    }
+    // 104 kapısı (Claude Duet): 2026'da kasaya kaynamış; 1986'da takozla açık bırakılırsa 2026'da açık kalmış olur
+    const pd = this.doors.patientDoor;
+    if (pd) {
+      if (s.door104Propped) { pd.locked = true; pd.open = true; pd.target = pd.openAngle * 0.92; pd.collider.disabled = true; }
+      else if (!past) { pd.locked = true; pd.open = false; pd.target = 0; pd.collider.disabled = false; }
+      else { pd.locked = false; }
     }
     // şalter kolu
     if (this.breakerLever) this.breakerLever.rotation.x = s.powerOn ? -0.8 : 0.8;

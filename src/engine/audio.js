@@ -434,6 +434,51 @@ export class HorrorAudio {
   }
 
   // ortamı kısa süre sustur (jumpscare öncesi/sonrası sessizlik)
+  // -------------------------------------------------------------------------
+  // Nöbetçi (kovalayan varlık) sesleri — Claude Duet. vol 0..1, pan -1..1
+  // -------------------------------------------------------------------------
+  _panned(node, pan) {
+    if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; node.connect(p); p.connect(this.master); }
+    else node.connect(this.master);
+  }
+
+  // ağır, ıslak, düzensiz adım: çıplak ayak + yere sürtünen tırnaklar
+  creatureStep(vol = 0.5, pan = 0) {
+    if (!this.ctx || vol <= 0.005) return;
+    const t = this.t;
+    const o = this.ctx.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(65, t); o.frequency.exponentialRampToValueAtTime(28, t + 0.22);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55 * vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    o.connect(g); this._panned(g, pan); o.start(t); o.stop(t + 0.32);
+    const n = this._noiseSource();
+    const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600 + Math.random() * 1500; f.Q.value = 8;
+    const ng = this.ctx.createGain();
+    ng.gain.setValueAtTime(0.0001, t + 0.05); ng.gain.exponentialRampToValueAtTime(0.12 * vol, t + 0.07); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+    n.connect(f); f.connect(ng); this._panned(ng, pan); n.start(t, Math.random() * 3); n.stop(t + 0.3);
+  }
+
+  // hırıltılı nefes; kovalarken hızlı ve yüksek
+  creatureBreath(vol = 0.5, pan = 0, chasing = false) {
+    if (!this.ctx || vol <= 0.005) return;
+    const t = this.t;
+    const count = chasing ? 3 : 1;
+    for (let i = 0; i < count; i++) {
+      const t0 = t + i * (chasing ? 0.42 : 0);
+      const dur = chasing ? 0.35 : 1.4;
+      const n = this._noiseSource();
+      const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(chasing ? 700 : 420, t0); f.frequency.linearRampToValueAtTime(chasing ? 1100 : 260, t0 + dur); f.Q.value = 2.5;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime((chasing ? 0.5 : 0.28) * vol, t0 + dur * 0.35); g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+      n.connect(f); f.connect(g); this._panned(g, pan); n.start(t0, Math.random() * 3); n.stop(t0 + dur + 0.05);
+      // boğazdan gelen titreşim
+      const o = this.ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = chasing ? 62 : 48;
+      const og = this.ctx.createGain(); const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220;
+      og.gain.setValueAtTime(0.0001, t0); og.gain.linearRampToValueAtTime(0.07 * vol, t0 + dur * 0.4); og.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(lp); lp.connect(og); this._panned(og, pan); o.start(t0); o.stop(t0 + dur + 0.05);
+    }
+  }
+
   duckAmbience(seconds = 2) {
     if (!this.ambientGain) return;
     const t = this.t;

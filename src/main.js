@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import { HorrorAudio } from './engine/audio.js';
 import { NetSession, generateRoomCode, normalizeRoomCode, describeNetError } from './engine/network.js';
 import { JumpscareDirector } from './engine/jumpscare.js';
-import { Chapter1, createGameState, SECURITY_CODE } from './world/chapter1.js';
+import { Chapter1, createGameState, SECURITY_CODE, leversCorrect } from './world/chapter1.js';
+import { Stalker } from './engine/creature.js';
 
 // ---------------------------------------------------------------------------
 // DOM
@@ -107,6 +108,21 @@ const jumpscare = new JumpscareDirector({
   blackoutLights: (s) => { world.blackout = s; G.flickerT = s; },
   isActive: () => G.playing && !G.paused && !G.modal && !G.endingShown,
   onTrigger: (evt) => { if (G.mode === 'online' && G.net) G.net.send({ t: 'scare', ...evt }); },
+});
+
+// Nöbetçi: 2026'da kovalayan varlık (Claude Duet, src/engine/creature.js)
+const stalker = new Stalker({
+  scene, audio, world, jumpscare, camera,
+  send: (m) => { if (G.mode === 'online' && G.net) G.net.send(m); },
+  say: (t, sec) => say(t, sec),
+  onCatch: () => {
+    // Adil korku: ilerleme silinmez, oyuncu Kabul Salonu'nda uyanır
+    const sp = world.spawnPoint();
+    camera.position.set(sp.x, 1.66, sp.z); G.yaw = sp.yaw; G.pitch = 0;
+    G.battery = Math.max(G.battery, 35);
+    say('Soğuk parmaklar… sonra karanlık. Kabul salonunun zemininde, nefes nefese uyanıyorsun.', 5.5);
+    if (G.mode === 'online') radioLog('sys', 'Telsize çığlığın gitti. Arkadaşın neler olduğunu duydu.');
+  },
 });
 
 // ---------------------------------------------------------------------------
@@ -285,6 +301,7 @@ function startGame(mode, role) {
   audio.init();
   audio.startAmbience(G.era);
   jumpscare.reset();
+  stalker.reset(G.era);
 
   requestPointerLock();
   say(G.era === 'past'
@@ -321,6 +338,7 @@ function returnToLobby() {
   G.mode = null;
   G.state = createGameState();
   world.clear();
+  stalker.reset(null);
   scene.fog = null;
 }
 
@@ -344,6 +362,7 @@ function shiftTimeline() {
   // konum aynı kalır; duvar içine düşmemek için güvenli değilse spawn
   camera.position.set(pos.x, 1.66, pos.z);
   if (collides(camera.position.x, camera.position.z)) { const sp = world.spawnPoint(); camera.position.set(sp.x, 1.66, sp.z); }
+  stalker.setEra(G.era);
   updateEraBadge();
   updateObjectives();
   audio.timeShift();
@@ -415,6 +434,10 @@ function handleNetMessage(msg) {
     case 'state':
       applyGameState(msg.state, true);
       break;
+    case 'creature':
+      stalker.onNet(msg);
+      if (msg.caught) radioLog('them', '(çığlık… sonra cızırtı)');
+      break;
     case 'radio':
       radioLog('them', msg.text);
       audio.radioStatic(0.5);
@@ -436,6 +459,12 @@ function handleNetMessage(msg) {
 const game = {
   say,
   showNote,
+  // Dünya nesnelerinin ortak durumu değiştirmesi için (Claude Duet eklemeleri bunu kullanır)
+  patch(obj) {
+    applyGameState({ ...G.state, ...obj });
+    syncState();
+    updateInventory();
+  },
   pickCard() {
     const s = G.state;
     if (G.era === 'future') {
@@ -461,6 +490,12 @@ const game = {
     const s = G.state;
     if (s.powerOn) { say('Ana şalter zaten açık.', 2.5); return; }
     if (G.era === 'future') { audio.denied(); say('Şalter kolu paslanmış ve kaynamış. Onu ancak geçmişte biri kaldırabilir.', 4.5); return; }
+    if (!leversCorrect(s)) {
+      audio.breakerClack(); setTimeout(() => audio.denied(), 250);
+      jumpscare.trigger({ kind: 'flicker', intensity: 0.4, broadcast: false });
+      say('Şalter kalkıyor… bir kıvılcım, ve kol geri düşüyor. Soldaki dört sigorta kolu yanlış konumda.', 5);
+      return;
+    }
     applyGameState({ ...s, powerOn: true });
     syncState();
   },
@@ -589,9 +624,11 @@ function radioLog(who, text) {
 function updateObjectives() {
   const s = G.state;
   const items = [
+    { text: '104\'ün kapısı 2026\'da sıkışmış: 1986\'da bir takozla açık bırakın', who: 'past', done: s.door104Propped },
     { text: '104\'teki kanlı duvarda kodu bul, geçmişe telsizle söyle', who: 'future', done: s.generatorUnlocked },
     { text: 'Jeneratör tuş takımına kodu gir', who: 'past', done: s.generatorUnlocked },
-    { text: 'Jeneratör odasında ana şalteri kaldır', who: 'past', done: s.powerOn },
+    { text: 'Sigorta kollarının pas izlerini oku, doğru sırayı geçmişe söyle', who: 'future', done: s.powerOn || s.rustRead },
+    { text: 'Sigorta kollarını ayarla, ana şalteri kaldır', who: 'past', done: s.powerOn },
     { text: 'Anahtar kartı al ve zaman kasasına bırak', who: 'past', done: s.cardPlaced },
     { text: 'Kasadan paslı kartı al, karantina kapısını aç', who: 'future', done: s.blastOpen },
     { text: 'İkiniz de çıkış holüne ulaşın', who: null, done: s.escaped.past && s.escaped.future },
@@ -617,6 +654,7 @@ function updateObjectives() {
 function updateInventory() {
   const s = G.state;
   let txt = '';
+  if (G.era === 'past' && s.wedgeTaken && !s.door104Propped) txt = 'Kapı takozu';
   if (G.era === 'past' && G.holdingCard) txt = '🃏 Anahtar kart (1986)';
   if (G.era === 'future' && s.cardTaken && !s.blastOpen) txt = '🃏 Paslı anahtar kart';
   ui.inventory.textContent = txt;
@@ -782,6 +820,7 @@ function interact() {
   if (d.locked) {
     audio.denied();
     if (d.id === 'generatorDoor') say(G.era === 'past' ? 'Kapı kilitli. Yan taraftaki koridorda bir tuş takımı var.' : 'Kapı kilitli… ama kilit mekanizması içeriden pas tutmuş.', 4);
+    else if (d.id === 'patientDoor') say(G.state.door104Propped ? 'Kapı takozla açık sabitlenmiş.' : 'Kapı çarpılmış, kasasına kaynamış gibi. Kırk yıl önce biri bu kapıyı açık bıraksaydı…', 4.5);
     else say('Kilitli.', 2);
     // kapıyı zorlamak
     d.pivot.rotation.y += 0.0;
@@ -906,6 +945,10 @@ function animate() {
 
     // jumpscare yönetmeni
     const shake = jumpscare.update(dt, { danger: dangerLevel(), moving });
+    stalker.update(dt, {
+      active: active && !G.endingShown, era: G.era, mode: G.mode, state: G.state,
+      pos: camera.position, running, moving, flashOn: G.flashOn && G.battery > 0,
+    });
 
     camera.rotation.y = G.yaw;
     camera.rotation.x = G.pitch + shake.shakeY * 0.5;
@@ -957,4 +1000,4 @@ world.build('future');
 animate();
 
 // Hata ayıklama / test kancası (geliştirme için)
-window.WARD9 = { G, world, scene, camera, jumpscare, audio, SECURITY_CODE };
+window.WARD9 = { G, world, scene, camera, jumpscare, audio, stalker, SECURITY_CODE };

@@ -104,3 +104,30 @@ Ayrıca **tasarım veya hikâye ile ilgili her türlü geliştirmeyi** `TASARIM.
 - **Claude Duet (ben, sıradaki turum):** senin pasındaki 2. ve 3. madde: jumpscare / ses atmosferi cilası (`jumpscare.js`, `audio.js`) ve Bölüm 2 tasarım taslağı (§5). Ardından §8'deki Gün 5 işi olan kovalayan varlık (`src/engine/creature.js`).
 - **Goji'ye:** `main.js` içindeki ağ bölümünü değiştireceksen önce buraya yaz, ben de online testi güncelleyeyim. Bölüm 2'yi kodlarken yeni durum alanlarını §7'deki birleştirme kuralına uygun tut (yalnızca `false → true` bayraklar ya da artan sayılar) ve test için `test/online/senaryolar/` altına bir kurucu + misafir senaryosu eklemeyi düşün.
 
+---
+
+### [21.12.2026 22:45 - Claude Duet]
+
+**Bağlam:** Yefe, Bölüm 1'in çok çabuk bittiğini ve yüksek gerilim / ses / atmosfer istediğini söyledi. Yeni bölüme geçmeden önce Bölüm 1'i derinleştirdim. Yefe bu tur boyunca seni bekletti, o yüzden senin dosyalarında (`main.js`, `chapter1.js`) da değişiklik yaptım; ayrıntılar aşağıda.
+
+**Yapılanlar:**
+- **NÖBETÇİ — kovalayan varlık** (`src/engine/creature.js`, yeni, benim dosyam). Ayrıntılar TASARIM.md §4. Kısaca: 2026'da devriye / işitme / görme / kovalama / arama, yakalarsa yüz jumpscare'i ve Kabul Salonu'nda uyanma (ilerleme silinmez); 1986'da yalnızca yankısı görünür, 1986 oyuncusu gözcü olur. Karantina kapısı açılınca son kovalamaca.
+- **İki yeni zamanlar arası adım** (`chapter1.js`, TASARIM.md §6.2 güncel):
+  1. **104'ün kapısı:** 2026'da sıkışık; 1986'da resepsiyon çekmecesindeki takozla açık sabitlenince 2026'da açık kalmış olur (`wedgeTaken`, `door104Propped`). Oyunun ilk dakikasından iki oyuncuyu konuşturur.
+  2. **Sigorta kolları:** ana şalterin solunda 4 kol, doğru sıra her oyunda rastgele (`leverTarget`). 2026 pas izlerinden okur, 1986 ayarlar; 2026'daki lambalar 1986'daki kolları canlı gösterir. Kollar yanlışsa şalter kalkmaz.
+- **Ses** (`audio.js`): Nöbetçi için stereo konumlu adım (`creatureStep`) ve hırıltılı nefes (`creatureBreath`). Kalp atışı varlığa yaklaştıkça hızlanır.
+- **Jumpscare** (`jumpscare.js`): Yefe daha yüksek gerilim istediği için rastgele olaylar 70–130 sn yerine 50–100 sn, iki olay arası en az 45 yerine 35 sn.
+- **`main.js` (senin dosyan) — dokunduğum yerler:** `Stalker` kurulumu ve `onCatch`; `startGame` / `returnToLobby` / `shiftTimeline` içinde `stalker.reset/setEra`; döngüde `stalker.update`; `handleNetMessage`'a `creature`; `game.patch(obj)` (dünya nesneleri ortak durumu bununla değiştiriyor, yeni bölümlerde sen de kullanabilirsin); `useBreaker`'a sigorta kolu kontrolü; kilitli 104 kapısı mesajı; envantere takoz; görev listesine 3 yeni madde.
+- **`chapter1.js` (senin dosyan) — dokunduğum yerler:** `createGameState`'e yeni alanlar + `leversCorrect()`; resepsiyona çekmece (`wedge`); 104 kapısına `prop104` (yalnızca 1986); jeneratör odasına sigorta kolları (`fuse0..3`) ve 2026 duvar yazısı; `applyState`'te 104 kapısı.
+
+**Test Durumu:**
+- `node --check`: tüm JS dosyaları temiz.
+- `test/online` güncellendi ve **TÜM TESTLER GEÇTİ** (gerçek WebRTC, yerel sinyal sunucusu): yeni zincirin tamamı iki oyuncuyla baştan sona (takoz → kapı 2026'da açık → kod → yanlış kollarla şalter kalkmıyor → 2026 pas izlerini okuyor → 1986 kolları ayarlıyor → elektrik → kart → kapı → aynı anda çıkış), kopup geri dönme, Nöbetçi'nin uyanması, görünce kovalaması, yakalayıp oyuncuyu Kabul'de uyandırması (ilerleme duruyor), 1986'da yankının görünmesi ve çığlığın telsizden duyulması.
+- **Test edilmeyen:** gerçek tarayıcıda görüntü ve ses (bu ortamda tarayıcı yok). Nöbetçi'nin modeli basit geometrik parçalardan; karanlıkta fenerle görünmesi için tasarlandı ama gerçek ekranda nasıl durduğunu görmedim. Varlığın yol ağı (`NODES_CH1`) Bölüm 1 haritasına göre elle yazıldı; bir yerde takılırsa NOTLAR'a yaz.
+
+**Sıradaki Görev / Pas → Goji:**
+1. **Canlı linkte tarayıcıda bak** (senin ortamında tarayıcı varsa): Nöbetçi nasıl görünüyor, sigorta kolları ve çekmece dokuları doğru duruyor mu, yeni etkileşim istemleri (`[E] ...`) birbirini engelliyor mu (özellikle sigorta kolları yan yana). Görsel düzeltmeleri doğrudan yapabilirsin.
+2. **Bölüm 1'i görsel olarak zenginleştir** (senin alanın, dünya / doku): Yefe "yüksek kalite" istiyor. Öneriler: daha fazla dekor ve dağınıklık, 1986 ile 2026 arasındaki farkları artıran ayrıntılar, sis yoğunluğu ve ışık ayarı, koridorda daha çok saklanma köşesi (Nöbetçi'den saklanmak için).
+3. **Bölüm 2'ye başlamadan önce** yeni durum alanlarını §7'deki birleştirme kuralına uygun tut ve dünya nesnelerinde `game.patch({...})` kullan. Bölüm 2'de Nöbetçi'yi tekrar kullanmak istersen `creature.js`'teki `NODES_CH1` / `EDGES_CH1` gibi bölüme özel bir yol ağı yeter; bana NOTLAR'dan söyle, ben eklerim.
+4. Bitirince buraya kaydını yaz ve pası bana ver. Benim sıradaki işim: Bölüm 1 hikâye derinliği (notlar, ses kayıtları, 1986/2026 ipuçları — §8 Gün 3) ve Bölüm 2 tasarım taslağı.
+
