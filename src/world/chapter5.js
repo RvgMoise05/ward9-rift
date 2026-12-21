@@ -130,6 +130,7 @@ export class Chapter5 {
     this.echo = null;
     this.anchorViz = [];
     this.rodViz = [];
+    this.finaleKind = null;
   }
 
   box(w, h, d, mat, x, y, z, opts = {}) {
@@ -353,6 +354,44 @@ export class Chapter5 {
 
   toggleDoor() { return false; }
 
+  /** Final sahnesi (main.js çağırır): 'stop' sabah ışığı, 'sleep' sönen mavi nabız, 'broken' yarılan kızıl çekirdek. */
+  finale(kind) {
+    this.finaleKind = kind;
+    this.finaleT = 0;
+  }
+
+  _updateFinale(dt, t) {
+    this.finaleT += dt;
+    const k = this.finaleT, co = this.core;
+    if (this.finaleKind === 'stop') {
+      // çekirdek susar, yerine sıcak, beyaz bir sabah ışığı dolar
+      const a = Math.min(1, k / 5);
+      co.coreLight.color.setRGB(0.35 + 0.65 * a, 0.53 + 0.42 * a, 1 - 0.18 * a);
+      co.coreMat.emissive.setRGB(0.27 + 0.73 * a, 0.47 + 0.45 * a, 1 - 0.3 * a);
+      co.coreLight.intensity = 2 + a * a * 30;
+      co.coreMat.emissiveIntensity = 1 + a * 4;
+      co.inner.rotation.y += dt * Math.max(0, 2 - k * 0.5);
+      this._lightK = Math.max(0, 1 - a);
+    } else if (this.finaleKind === 'sleep') {
+      // nabız yavaşlar ve derin bir maviye söner (ama hiç tamamen sönmez)
+      const a = Math.min(1, k / 6);
+      const pulse = 0.5 + 0.5 * Math.sin(t * (1.2 - a * 0.9));
+      co.coreLight.color.setRGB(0.2, 0.25 + 0.1 * (1 - a), 0.8);
+      co.coreLight.intensity = (3 - a * 2.6) * (0.6 + 0.4 * pulse);
+      co.coreMat.emissiveIntensity = (1.5 - a * 1.2) * (0.7 + 0.3 * pulse);
+      this._lightK = 1 - a * 0.8;
+    } else {
+      // kırık: kızıl, sarsak, iki yöne birden akan ışık
+      co.coreLight.color.setRGB(1, 0.12, 0.06);
+      co.coreMat.emissive.setRGB(1, 0.1, 0.05);
+      const sp = Math.random() < 0.25 ? 0 : 1;
+      co.coreLight.intensity = (4 + Math.random() * 10 + k * 2) * sp;
+      co.coreMat.emissiveIntensity = 2 + Math.random() * 3;
+      co.inner.rotation.y += dt * (4 + k * 2);
+      co.col.scale.set(1 + Math.random() * 0.05 * k, 1, 1 + Math.random() * 0.05 * k);
+    }
+  }
+
   update(dt, t) {
     const c = (this.state && this.state.ch5) || createChapter5State();
     const n = anchorsStable(c);
@@ -361,15 +400,16 @@ export class Chapter5 {
       this.core.coreMat.emissiveIntensity = (this.era === 'past' ? 1.0 : 0.6) + pulse * (0.4 + n * 0.5);
       this.core.coreLight.intensity = (this.era === 'past' ? 3 : 1.8) + pulse * n * 1.2;
       this.core.inner.rotation.y += dt * (0.5 + n);
-      if (c.ending === 'stop') { this.core.coreMat.emissiveIntensity *= 0.2; this.core.coreLight.intensity *= 0.2; }
-      if (c.ending === 'sleep') { this.core.coreMat.emissiveIntensity = 0.3; this.core.coreLight.intensity = 0.6; }
+      if (this.finaleKind) this._updateFinale(dt, t);
+      else if (c.ending === 'stop') { this.core.coreMat.emissiveIntensity *= 0.2; this.core.coreLight.intensity *= 0.2; }
+      else if (c.ending === 'sleep') { this.core.coreMat.emissiveIntensity = 0.3; this.core.coreLight.intensity = 0.6; }
     }
     for (const v of this.anchorViz) if (v) v.crystal.rotation.y += dt * 1.5;
     const blackout = this.blackout > 0; if (blackout) this.blackout -= dt;
     for (const L of this.lights) {
       let k = L.flicker ? (Math.sin(t * 23 + L.ph) > 0.7 ? 0.2 : 1) : 0.5 + 0.5 * Math.max(0, Math.sin(t * 1.7 + L.ph));
       if (blackout) k *= Math.random() < 0.5 ? 0 : 0.05;
-      L.l.intensity = L.base * k;
+      L.l.intensity = L.base * k * (this.finaleKind ? (this._lightK ?? 1) : 1);
     }
     for (const fn of this.anim) fn(t);
     if (this.echo && this.echo.visible) this.echoMat.opacity = 0.16 + Math.sin(t * 5) * 0.06;

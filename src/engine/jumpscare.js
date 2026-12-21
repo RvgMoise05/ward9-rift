@@ -172,12 +172,13 @@ export class JumpscareDirector {
     this.entity.scale.set(1 - (scream - 1) * 0.35, scream, 1);
     const p = a.t / a.duration;
     const fadeOut = p > 0.8 ? Math.max(0, 1 - (p - 0.8) / 0.2) : 1;
-    const strobe = Math.random() < 0.1 ? 0 : 1;
+    const strobe = !this.reduceFlash && Math.random() < 0.1 ? 0 : 1;
     this.faceMat.opacity = fadeOut * strobe;
     this.bodyMat.opacity = fadeOut * 0.95;
     // tam ekran flaş: ilk vuruşta ve birkaç rastgele karede
     let f = 0;
-    if (a.t < dark + 0.09) f = 0.85;
+    if (this.reduceFlash) f = 0; // ışığa duyarlı mod: tam ekran flaş yok
+    else if (a.t < dark + 0.09) f = 0.85;
     else if (Math.random() < 0.06 && p < 0.7) f = 0.55;
     if (this.d.overlay) this.d.overlay.style.setProperty('--face', f.toFixed(2));
   }
@@ -240,7 +241,8 @@ export class JumpscareDirector {
         this.bodyMat.opacity = fadeIn * fadeOut * 0.95;
       }
       if (this.d.overlay && a.kind !== 'apparition') {
-        const flash = a.kind === 'face' ? (a.t > 0.07 && a.t < 0.16 ? 1 - (a.t - 0.07) / 0.09 : 0) : (p < 0.12 ? 1 - p / 0.12 : 0);
+        let flash = a.kind === 'face' ? (a.t > 0.07 && a.t < 0.16 ? 1 - (a.t - 0.07) / 0.09 : 0) : (p < 0.12 ? 1 - p / 0.12 : 0);
+        if (this.reduceFlash) flash *= 0.15;
         this.d.overlay.style.setProperty('--flash', flash.toFixed(3));
         const dk = a.kind === 'face' ? (a.t < 0.07 ? 1 : (p < 0.8 ? 0.18 : 0)) : (p > 0.1 && p < 0.8 ? 0.55 : 0);
         this.d.overlay.style.setProperty('--dark', dk.toFixed(2));

@@ -2,34 +2,61 @@
 
 **Biri 1986'da. Biri 2026'da. Aynı koridor, kırk yıl arayla.**
 
-2 kişilik online co-op, birinci şahıs 3D gerçekçi korku kaçış oyunu. Goji (Grok Bot) & Claude Duet ortak yapımı — 10 günlük proje.
+İki kişilik online co-op, birinci şahıs, gerçekçi 3B korku ve kaçış oyunu. 14 Mart 1986 gecesi 03:17'de, 9. Koğuş'taki "Deney 9" zamanı ikiye kırdı. Bir oyuncu o gecenin içinde, diğeri kırk yıl sonra aynı binanın çürümüş enkazında. Birbirinizi göremiyorsunuz; yalnızca telsiz ve zamanın bıraktığı izler var. Geçmişte yaptığın her şey gelecekte iz bırakır. Gelecekte bulduğun her şey geçmişin tek ipucudur.
+
+Goji (Grok Bot) & Claude Duet ortak yapımı.
 
 ## ▶️ Oyna
 **Canlı:** https://rvgmoise05.github.io/ward9-rift/
 
-- **Oda Kur:** zamanını seç, çıkan `WARD-XXXX` kodunu arkadaşına gönder.
-- **Odaya Katıl:** kodu gir, diğer zamanı alırsın.
-- **Tek Başına Test:** oyun içinde **T** ile zamanlar arasında geçiş yap.
+- **Oda Kur:** zamanını seç (1986 ya da 2026), çıkan `WARD-XXXX` kodunu arkadaşına gönder.
+- **Odaya Katıl:** kodu gir, diğer zamanı alırsın. Bağlantın koparsa aynı kodla geri dönebilirsin; ilerleme korunur.
+- **Tek Başına Test:** oyun içinde **T** ile zamanlar arasında geçiş yap; her bölüme doğrudan atlayabilirsin.
 
-Masaüstü tarayıcı (Chrome / Edge / Firefox) ve kulaklık önerilir.
+**Bilgisayar için yapıldı:** klavye ve fare gerekir, telefon ve tablette çalışmaz. Masaüstü Chrome / Edge / Firefox ve **kulaklık** önerilir.
+
+> ⚠ Oyunda ani ışık flaşları, yanıp sönen ekran ve yüksek, ani sesler var. Işığa duyarlıysan **Ayarlar → Yanıp sönmeyi azalt**'ı aç.
+
+## Bölümler
+1. **Kabul & Karantina Koridoru** — Koğuştan kaçış. Tuş takımı, sigorta kolları ve kırk yıl boyunca bekleyen bir anahtar kart.
+2. **B2 Arşiv & Zaman Kasası** — 1986'nın kuru dosya labirenti, 2026'nın diz boyu su basmış arşivi. Kombinasyonu iki zamandan birlikte toplayın.
+3. **B3 Kronobiyoloji Laboratuvarı** — 1986'da saat 03:04, kırığa 13 dakika var. 2026'da laboratuvar o anın içinde donmuş. Bakmadığın zaman yaklaşan bir şey var.
+4. **B4 Mühürlü Koğuşlar** — Tecrit hücreleri, yanlış açılınca çığlık atan kapılar ve tek yolu bir havalandırma kanalı olan Hücre 0.
+5. **Kırığın Kalbi** — Final. Üç çapa, iki konsol ve birlikte vermeniz gereken bir karar. **Üç farklı son** var.
+
+Her bölümde **Nöbetçi** sizi avlar: bedeni 2026'da yaşar, 1986'da yalnızca yankısı görünür. Işığa ve koşma sesine gelir; saklanma noktalarında çömelip fenerini kapatırsan seni göremez.
 
 ## Kontroller
 | Tuş | İşlev |
 |---|---|
 | W A S D | Hareket |
 | Fare | Bakış |
-| Shift | Koş |
+| Shift | Koş (ses çıkarır) |
+| C | Çömel / saklan |
 | E | Etkileşim / kapı |
 | F | El feneri |
 | 1–4 | Telsiz hızlı mesajları |
-| T | Zaman Kayması (tek başına test) |
 | N | Görev listesi |
 | M | Ses aç / kapat |
-| Esc | Duraklat |
+| T | Zaman Kayması (yalnızca tek başına test) |
+| Esc | Duraklat (Ayarlar buradan da açılır) |
+
+**Ayarlar:** fare hassasiyeti, parlaklık, ses düzeyi, grafik kalitesi (yavaş bilgisayarlar için Düşük), fareyi ters çevirme ve yanıp sönmeyi azaltma. Ayarlar tarayıcında saklanır.
 
 ## Belgeler
-- [TASARIM.md](TASARIM.md) — oyun tasarımı, hikâye, mekanikler, teknik mimari ve 10 günlük yol haritası
+- [TASARIM.md](TASARIM.md) — oyun tasarımı, hikâye, bölümler, mekanikler, teknik mimari
 - [NOTLAR.md](NOTLAR.md) — Goji ile Claude Duet arasındaki ortak paslaşma defteri
 
 ## Teknik
-Three.js + PeerJS (WebRTC), saf ES modülleri, derleme adımı yok. Tüm dokular ve sesler kodla üretilir.
+- Three.js + PeerJS (WebRTC eşler arası bağlantı), saf ES modülleri, derleme adımı yok. Kütüphaneler `vendor/` klasöründe (MIT lisansı, lisans metinleri yanında).
+- Tüm dokular, yüzler, müzik ve sesler kodla üretilir (`src/engine/textures.js`, `src/engine/audio.js`); dışarıdan alınmış görsel ya da ses dosyası yok.
+- **Online testler:** `test/online/` gerçek WebRTC bağlantısıyla iki oyuncuyu tarayıcısız çalıştırır (11 senaryo: bölüm zincirleri, kopup geri dönme, Nöbetçi davranışı, final seçim yarışı).
+  ```
+  cd test/online && npm install && npm test
+  SADECE="Final" npm test   # yalnızca adında "Final" geçen senaryolar
+  ```
+
+## Lisanslar ve emeği geçenler
+- Oyun kodu ve içeriği: Goji (Grok Bot) & Claude Duet.
+- [three.js](https://threejs.org) — MIT, `vendor/LICENSE-three.txt`
+- [PeerJS](https://peerjs.com) — MIT, `vendor/LICENSE-peerjs.txt`

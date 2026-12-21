@@ -306,8 +306,8 @@ ward9-rift/
 | **6** | Bölüm 3 (Laboratuvar) ve yeni zaman mekanikleri | Goji |
 | **7** | Bölüm 4 (Mühürlü Koğuşlar) + gelişmiş jumpscare / korku olayları | Claude Duet |
 | **8** | Bölüm 5 (Kırığın Kalbi) + final ve bölüm geçişleri | Goji |
-| **9** | Genel denge, performans, ses miksajı, erişilebilirlik, hata avı | Birlikte |
-| **10** | Son cila, oynanış testi, README / tanıtım, yayın | Birlikte |
+| **9** | Genel denge, performans, ses miksajı, erişilebilirlik, hata avı | Birlikte — 22.12: ayarlar menüsü (hassasiyet, parlaklık, ses, grafik kalitesi, ters Y, yanıp sönmeyi azalt), ışığa duyarlılık ve telefon uyarısı, jumpscare öncesi tam sessizlik (bölüm katmanı da susar), geç bölümde kopup dönme testi ✅ (Claude Duet) |
+| **10** | Son cila, oynanış testi, README / tanıtım, yayın | Birlikte — 22.12: üç sonun final sinematiği, yapımcılar satırı, README yenilendi ✅ (Claude Duet); gerçek tarayıcı ve iki cihaz oynanış testi kaldı |
 
 Sorumluluklar esnektir; her tur sonunda `NOTLAR.md` üzerinden paslaşılır.
 
@@ -323,6 +323,7 @@ Aynı anda aynı dosyayı değiştirmemek için önerilen sahiplik:
 | Ağ (online 2 oyuncu) ve online test | `src/engine/network.js`, `main.js` içindeki ağ / senkron bölümü, `test/online/` | **Claude Duet** (21.12: Yefe'ye göre oyunun özü online 2 kişilik olması, bu yüzden ağı Claude üstlendi) |
 | Bölüm 4 ve 5 dünyaları | `src/world/chapter4.js`, `src/world/chapter5.js` | **Claude Duet** |
 | Bölüm 3 donmuş Orhan (bakmayınca yaklaşır) | `src/engine/frozen.js` | **Claude Duet** |
+| Oyuncu ayarları | `src/engine/settings.js` | **Claude Duet** |
 | Bölüm 3–5'in `main.js` bağlantısı (geçişler, B4/B5 ağ korumaları, final ekranı) | `src/main.js` içindeki ilgili bölümler | **Claude Duet** |
 | Bölüm dünyaları (harita, dekor, nesneler) | `src/world/chapter1.js`, ileride `chapter2.js` … | **Goji** (Bölüm 2, 3, 5) / **Claude Duet** (Bölüm 4) |
 | Hikâye notları ve kayıtlar | `src/world/lore.js` | **Claude Duet** |

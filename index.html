@@ -26,6 +26,7 @@
   <div id="damage"></div>
   <div id="timeshift-fx" class="hidden"></div>
   <div id="jumpscare-overlay" class="hidden"></div>
+  <div id="finale-fade" class="hidden"></div>
 
   <!-- ================= LOBİ ================= -->
   <div id="lobby" class="screen">
@@ -42,6 +43,15 @@
         <button class="btn" data-action="join">Odaya Katıl <small>oda kodunu gir</small></button>
         <button class="btn" data-action="solo">Tek Başına Test <small>Zaman Kayması [T] ile iki zaman</small></button>
         <button class="btn ghost" data-action="controls">Kontroller</button>
+        <button class="btn ghost" data-action="settings">Ayarlar</button>
+        <p class="hint warn" id="photo-warn">⚠ Bu oyunda ani ışık flaşları, yanıp sönen ekran ve yüksek, ani sesler var. Işığa duyarlıysan <b>Ayarlar</b>'dan "Yanıp sönmeyi azalt"ı aç.</p>
+        <p class="hint warn hidden" id="mobile-warn">📵 Bu oyun klavye ve fareyle oynanır; telefon ve tablette çalışmaz. Lütfen bir bilgisayardan aç.</p>
+      </div>
+
+      <div class="menu hidden" id="menu-settings">
+        <div class="panel-title">Ayarlar</div>
+        <div id="settings-lobby"></div>
+        <button class="btn ghost" data-action="back">← Geri</button>
       </div>
 
       <div class="menu hidden" id="menu-create">
@@ -106,7 +116,7 @@
           <span><kbd>W A S D</kbd></span><span>Hareket</span>
           <span><kbd>Fare</kbd></span><span>Bakış (tıkla ve kilitle)</span>
           <span><kbd>Shift</kbd></span><span>Koş (nefesin duyulur…)</span>
-          <span><kbd>C</kbd></span><span>Çömel / Saklan (Bölüm 2)</span>
+          <span><kbd>C</kbd></span><span>Çömel / Saklan (saklanma noktasında, fener kapalıyken Nöbetçi seni görmez)</span>
           <span><kbd>E</kbd></span><span>Etkileşim / Kapı</span>
           <span><kbd>F</kbd></span><span>El feneri aç / kapat</span>
           <span><kbd>1</kbd>–<kbd>4</kbd></span><span>Telsiz hızlı mesajları</span>
@@ -177,6 +187,8 @@
       <div class="panel-title">DURAKLATILDI</div>
       <p class="hint" id="pause-info"></p>
       <button class="btn primary" id="btn-resume">Devam Et</button>
+      <button class="btn ghost" id="btn-pause-settings">Ayarlar</button>
+      <div id="settings-pause" class="hidden"></div>
       <button class="btn ghost" id="btn-quit">Lobiye Dön</button>
       <p class="hint small">Fare kilitlenmezse oyuna tıkla.</p>
     </div>

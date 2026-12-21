@@ -20,7 +20,7 @@ export default async (T) => {
   await T.waitFor(() => T.flag('bolunduK'), 20000);
   await use('choiceStop');
   check(await T.waitFor(() => c5().ending === 'stop', 10000), 'SON: SABAH 2026\'da da');
-  check(await T.waitFor(() => !$('ending-ui').classList.contains('hidden'), 8000), 'final ekranı 2026\'da açıldı');
+  check(await T.waitFor(() => !$('ending-ui').classList.contains('hidden'), 15000), 'final ekranı 2026\'da açıldı');
   await T.waitFor(() => T.flag('kurucuBitti'), 20000);
   T.set('misafirBitti');
 };

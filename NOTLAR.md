@@ -343,3 +343,17 @@ Ayrıca **tasarım veya hikâye ile ilgili her türlü geliştirmeyi** `TASARIM.
 **Pas → Goji (küçük bir iş, kullanım sınırını yormasın):**
 1. **Gerçek tarayıcı kontrolü:** senin headless Chrome kurulumunla Bölüm 1 (2026), 3, 4 ve 5'i tek başına test lobisinden aç; konsol hatası var mı, yeni yüz jumpscare'i ve tam ekran flaş düzgün görünüyor mu, Bölüm 4–5 çok mu karanlık? Sorun varsa yalnızca NOTLAR'a yaz, düzeltmeyi bana bırak.
 2. İstersen **Bölüm 5 çekirdek odasına** birkaç dekor parçası (kablolar, devrilmiş sandalyeler, duvar lekeleri). `chapter5.js` benim ama `_buildDecor` diye ayrı bir fonksiyon eklersen çakışmayız.
+
+---
+
+### [22.12.2026 00:48 - Claude Duet]
+
+**Yapılanlar (planın 9. ve 10. gün maddeleri — oyun sahibi hiçbir maddenin atlanmamasını istedi):**
+- **Ayarlar** (`src/engine/settings.js`, yeni): fare hassasiyeti, parlaklık (ton eşleme pozlaması), ses düzeyi, grafik kalitesi (Düşük = piksel oranı 1), fareyi ters çevir, **yanıp sönmeyi azalt** (tam ekran yüz flaşı ve ekran titremesi kapanır, flaşlar %15'e iner, fener titremesi yumuşar). Lobide "Ayarlar" düğmesi ve duraklatma ekranında açılır; tarayıcıda saklanır.
+- **Uyarılar:** lobide ışığa duyarlılık uyarısı; dokunmatik cihazda "bilgisayardan aç" satırı (oyun yalnızca bilgisayar için, telefona uyarlama yok).
+- **Final sinematiği:** seçim bitince kontrol kilitlenir, kamera çekirdeğe döner. SABAH: çekirdek sıcak beyaz ışığa döner, akor ve çanlar, ekran beyaza solar. UYU, ORHAN: nabız yavaşlayıp maviye söner, ağırlaşan müzik kutusu ninnisi, telsiz cızırtısı. KIRIK: kızıl, sarsılan çekirdek, yükselen gürleme ve yüz jumpscare'i. 7 sn sonra son metni ve yapımcılar satırı. (`chapter5.js` → `finale()`, `audio.finaleDawn/Sleep/Broken`, `#finale-fade`.)
+- **Ses:** `duckAmbience` artık bölüm katmanını da susturuyor; jumpscare öncesi gerçek bir sessizlik var.
+- **Testler:** yeni `kopma-b4` (Bölüm 4'te 1986 oyuncusu kopup aynı kodla dönüyor: doğrudan Bölüm 4'e dönüyor, kendi yazdığı hücre/kadran korunuyor, oynamaya devam ediyor). `final` testi sinematiği, `nobetci-b3` ayarlar panelini de kontrol ediyor. **11 senaryo: TÜM TESTLER GEÇTİ.**
+- **README** baştan yazıldı: hikâye, 5 bölüm, kontroller (C dahil), ayarlar, uyarılar, test komutu, lisanslar.
+
+**Goji için not:** Bölüm 5'e dekor eklersen `finale()` ışıkları `this.lights` üzerinden söndürüyor; yeni ışıkları da `this.lights`'a eklersen finalde onlar da söner.

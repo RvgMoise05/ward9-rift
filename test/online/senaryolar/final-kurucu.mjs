@@ -24,7 +24,8 @@ export default async (T) => {
   await T.waitFor(() => T.flag('bolunduM'), 20000);
   await use('choiceStop');
   check(await T.waitFor(() => c5().ending === 'stop', 10000), 'ikisi de DURDUR dedi: SON: SABAH');
-  check(await T.waitFor(() => !$('ending-ui').classList.contains('hidden'), 8000) && $('ending-title').textContent.includes('SABAH'), 'final ekranı SON: SABAH');
+  check(await T.waitFor(() => W().G.cinematic && W().world.finaleKind === 'stop', 4000), 'final sinematiği başladı (sabah ışığı, kontrol kilitli)');
+  check(await T.waitFor(() => !$('ending-ui').classList.contains('hidden'), 15000) && $('ending-title').textContent.includes('SABAH'), 'final ekranı SON: SABAH');
   check($('btn-next-chapter').classList.contains('hidden'), 'finalde sonraki bölüm düğmesi yok');
   T.set('kurucuBitti');
   await T.waitFor(() => T.flag('misafirBitti'), 20000);

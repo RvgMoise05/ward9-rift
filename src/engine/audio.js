@@ -22,7 +22,7 @@ export class HorrorAudio {
     const AC = window.AudioContext || window.webkitAudioContext;
     this.ctx = new AC();
     this.master = this.ctx.createGain();
-    this.master.gain.value = 0.9;
+    this.master.gain.value = this.muted ? 0 : (this.userVolume ?? 0.9);
     // hafif kompresör: ani seslerin patlamasını yumuşatır ama darbeyi korur
     this.comp = this.ctx.createDynamicsCompressor();
     this.comp.threshold.value = -14;
@@ -480,6 +480,74 @@ export class HorrorAudio {
     }
   }
 
+  // -------------------------------------------------------------------------
+  // Final sahneleri (Claude Duet, 22.12)
+  // -------------------------------------------------------------------------
+  /** Ortamı ve bölüm katmanını yavaşça susturur (final). */
+  fadeAll(seconds = 3) {
+    if (!this.ctx) return;
+    const t = this.t;
+    for (const g of [this.ambientGain, this._layerGain]) {
+      if (!g) continue;
+      g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0.0001, t + seconds);
+    }
+    clearTimeout(this.randomTimer); clearTimeout(this.heartbeatTimer);
+    for (const tm of this._layerTimers || []) clearTimeout(tm);
+    this.toneHum(false); this.fanRunning(false); this.pumpRunning(false);
+  }
+
+  // SON: SABAH — sıcak, yavaşça açılan bir akor ve uzakta tek tük çınlayan çan sesleri
+  finaleDawn() {
+    if (!this.ctx) return;
+    this.fadeAll(3);
+    const t = this.t + 1.2;
+    const out = this.ctx.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.linearRampToValueAtTime(0.18, t + 4); out.gain.setValueAtTime(0.18, t + 9); out.gain.linearRampToValueAtTime(0.0001, t + 14);
+    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(400, t); lp.frequency.linearRampToValueAtTime(2600, t + 6);
+    out.connect(lp); lp.connect(this.master);
+    for (const [f, d] of [[130.8, 0], [196, 3], [261.6, -4], [329.6, 5], [392, -2], [493.9, 6]]) {
+      const o = this.ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = d;
+      const og = this.ctx.createGain(); og.gain.value = 0.2; o.connect(og); og.connect(out); o.start(t); o.stop(t + 14.2);
+    }
+    [[1046.5, 3], [1318.5, 4.6], [1568, 6.1], [2093, 8.2]].forEach(([f, d]) => {
+      const o = this.ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+      const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.05, t + d + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 3);
+      o.connect(g); g.connect(this.master); o.start(t + d); o.stop(t + d + 3.1);
+    });
+  }
+
+  // SON: UYU, ORHAN — ağırlaşan, hafif akordu bozuk bir müzik kutusu ninnisi; sonunda telsiz cızırtısı
+  finaleSleep() {
+    if (!this.ctx) return;
+    this.fadeAll(2.5);
+    const notes = [659.3, 587.3, 523.3, 440, 392, 440, 523.3, 493.9, 440, 392, 329.6, 392];
+    let tt = this.t + 1.0, step = 0.55;
+    notes.forEach((f) => {
+      const det = (Math.random() - 0.5) * 18;
+      for (const [m, v] of [[1, 0.09], [3.01, 0.025], [5.4, 0.01]]) {
+        const o = this.ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f * m; o.detune.value = det;
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, tt); g.gain.exponentialRampToValueAtTime(v, tt + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, tt + 1.6);
+        o.connect(g); g.connect(this.master); o.start(tt); o.stop(tt + 1.7);
+      }
+      tt += step; step *= 1.07; // kutunun yayı boşalıyor
+    });
+    setTimeout(() => this.radioStatic(1.4), (tt - this.t + 0.5) * 1000);
+  }
+
+  // SON: KIRIK — derinden yükselen, yarılan bir gürleme
+  finaleBroken() {
+    if (!this.ctx) return;
+    this.fadeAll(1.5);
+    const t = this.t;
+    const out = this.ctx.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.linearRampToValueAtTime(0.6, t + 2.5); out.gain.setValueAtTime(0.6, t + 4.5); out.gain.linearRampToValueAtTime(0.0001, t + 7);
+    out.connect(this.master);
+    const o = this.ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(28, t); o.frequency.linearRampToValueAtTime(55, t + 4);
+    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 160;
+    o.connect(lp); lp.connect(out); o.start(t); o.stop(t + 7.1);
+    const n = this._noiseSource(true); const nf = this.ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.Q.value = 2;
+    nf.frequency.setValueAtTime(200, t); nf.frequency.exponentialRampToValueAtTime(3000, t + 4);
+    const ng = this.ctx.createGain(); ng.gain.value = 0.3; n.connect(nf); nf.connect(ng); ng.connect(out); n.start(t); n.stop(t + 7.1);
+  }
+
   _drip(vol = 0.2) {
     if (!this.ctx) return;
     const t = this.t;
@@ -922,14 +990,23 @@ export class HorrorAudio {
   duckAmbience(seconds = 2) {
     if (!this.ambientGain) return;
     const t = this.t;
-    this.ambientGain.gain.cancelScheduledValues(t);
-    this.ambientGain.gain.setValueAtTime(0.05, t);
-    this.ambientGain.gain.linearRampToValueAtTime(1, t + seconds);
+    // Claude Duet: bölüm katmanı da susar, böylece jumpscare'den önce gerçek bir sessizlik olur
+    for (const g of [this.ambientGain, this._layerGain]) {
+      if (!g) continue;
+      g.gain.cancelScheduledValues(t);
+      g.gain.setValueAtTime(0.05, t);
+      g.gain.linearRampToValueAtTime(1, t + seconds);
+    }
+  }
+  /** Ayarlar: ana ses düzeyi 0..1 */
+  setVolume(v) {
+    this.userVolume = v;
+    if (this.master && !this.muted) this.master.gain.value = v;
   }
 
   toggleMute() {
     this.muted = !this.muted;
-    if (this.master) this.master.gain.value = this.muted ? 0 : 0.9;
+    if (this.master) this.master.gain.value = this.muted ? 0 : (this.userVolume ?? 0.9);
     return this.muted;
   }
 }

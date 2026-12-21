@@ -2,6 +2,15 @@
 export default async (T) => {
   const { W, wait, check } = T;
   await T.waitFor(() => !!W(), 5000);
+  // Ayarlar paneli (lobi): altı satır, ışığa duyarlı mod gövdeye sınıf ekler (test ortamında localStorage yok)
+  T.click('[data-action="settings"]');
+  const rows = T.w.document.querySelectorAll('#settings-lobby .set-row');
+  check(rows.length === 6 && !T.$('menu-settings').classList.contains('hidden'), 'ayarlar paneli açıldı (6 ayar)');
+  const cb = rows[5].querySelector('input'); cb.checked = true;
+  try { cb.dispatchEvent(new T.w.Event('change')); } catch (e) { console.log('[TEK] HATA: ayar olayı ' + e.message); }
+  check(T.w.document.body.classList.contains('az-flas') && W().jumpscare.reduceFlash, 'yanıp sönmeyi azalt açıldı');
+  cb.checked = false; cb.dispatchEvent(new T.w.Event('change'));
+  T.click('[data-action="back"]');
   T.click('[data-action="solo"]');
   T.click('[data-solo-ch3="future"]');
   check(await T.waitFor(() => W().G.playing && W().G.chapter === 3, 8000), 'Bölüm 3 (2026) tek başına açıldı');

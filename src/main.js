@@ -13,6 +13,7 @@ import { Chapter3, createChapter3State, CH3_COUNTDOWN_SEC, allSealsPassed, order
 import { Chapter4, createChapter4State, TARGET_CELL, LOCK_COLORS, FREQS } from './world/chapter4.js';
 import { Chapter5, createChapter5State, anchorsStable, resolveChoice, ENDINGS } from './world/chapter5.js';
 import { FrozenWatcher } from './engine/frozen.js';
+import { Settings } from './engine/settings.js';
 import { Stalker } from './engine/creature.js';
 
 // ---------------------------------------------------------------------------
@@ -172,6 +173,27 @@ const stalker = new Stalker({
   },
 });
 
+// Oyuncu ayarları (Claude Duet, src/engine/settings.js): hassasiyet, parlaklık, ses, kalite, ışığa duyarlı mod
+const settings = new Settings();
+settings.onChange((k, val, v) => {
+  renderer.toneMappingExposure = 1.05 * v.bright;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, v.quality === 'dusuk' ? 1 : 1.75));
+  if (k === 'quality') renderer.setSize(window.innerWidth, window.innerHeight);
+  audio.setVolume?.(v.volume);
+  jumpscare.reduceFlash = !!v.reduceFlash;
+  document.body.classList.toggle('az-flas', !!v.reduceFlash);
+});
+$('btn-pause-settings')?.addEventListener('click', () => {
+  const box = $('settings-pause');
+  const show = box.classList.contains('hidden');
+  if (show) settings.mount(box);
+  box.classList.toggle('hidden', !show);
+});
+// Dokunmatik cihaz uyarısı: oyun klavye ve fare ister
+try {
+  if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(pointer: fine)').matches) $('mobile-warn')?.classList.remove('hidden');
+} catch (e) {}
+
 // Bölüm 3: 2026 Uyku Odası'ndaki donmuş Orhan — bakmayınca yaklaşır (Claude Duet, src/engine/frozen.js)
 const frozen = new FrozenWatcher({ camera, audio, jumpscare, say: (t, sec) => say(t, sec), collides: (x, z) => collides(x, z) });
 const SLEEP_ROOM = (p) => p.x < -4.6 && p.x > -12 && p.z > 4.5 && p.z < 14.5;
@@ -191,7 +213,7 @@ function refreshChapterAudio() {
 // ---------------------------------------------------------------------------
 // Lobi akışı
 // ---------------------------------------------------------------------------
-const menus = ['menu-main', 'menu-create', 'menu-waiting', 'menu-join', 'menu-solo', 'menu-controls'];
+const menus = ['menu-main', 'menu-create', 'menu-waiting', 'menu-join', 'menu-solo', 'menu-controls', 'menu-settings'];
 function showMenu(id) { for (const m of menus) $(m).classList.toggle('hidden', m !== id); }
 
 let pendingNet = null;
@@ -203,6 +225,7 @@ document.querySelectorAll('#lobby [data-action]').forEach((btn) => {
     else if (a === 'join') { showMenu('menu-join'); setTimeout(() => $('join-code').focus(), 50); }
     else if (a === 'solo') showMenu('menu-solo');
     else if (a === 'controls') showMenu('menu-controls');
+    else if (a === 'settings') { settings.mount($('settings-lobby')); showMenu('menu-settings'); }
     else if (a === 'back') showMenu('menu-main');
     else if (a === 'cancel') { if (pendingNet) pendingNet.close(); pendingNet = null; showMenu('menu-main'); }
     else if (a === 'join-go') doJoin();
@@ -345,6 +368,8 @@ function loadChapter(num) {
   G.endingShown = false;
   G.crouching = false;
   G.modal = null;
+  G.cinematic = false;
+  $('finale-fade')?.classList.add('hidden'); $('finale-fade')?.classList.remove('on');
   for (const m of [ui.ending, ui.keypad, ui.note, ui.pause]) m.classList.add('hidden');
 
   for (const w of Object.values(worlds)) w.clear();
@@ -463,6 +488,8 @@ function returnToLobby() {
   showMenu('menu-main');
   G.mode = null;
   G.chapter = 1;
+  G.cinematic = false;
+  $('finale-fade')?.classList.add('hidden'); $('finale-fade')?.classList.remove('on');
   G.state = createFullState();
   if (ui.ch3Clock) ui.ch3Clock.classList.add('hidden');
   for (const w of Object.values(worlds)) w.clear();
@@ -1162,20 +1189,28 @@ function checkEnding() {
     }, 2400);
   } else if (G.chapter === 5 && s.ch5 && s.ch5.ending && ENDINGS[s.ch5.ending] && !G.endingShown) {
     G.endingShown = true;
-    const e = ENDINGS[s.ch5.ending];
-    world.blackout = 3; G.flickerT = 3;
-    audio.timeShift();
-    audio.toneHum?.(false);
-    if (s.ch5.ending === 'broken') setTimeout(() => jumpscare.trigger({ kind: 'face', intensity: 1, broadcast: false }), 900);
+    const kind = s.ch5.ending;
+    const e = ENDINGS[kind];
+    // Final sinematiği (Claude Duet): oyuncu çekirdeğe döner, çekirdek seçime göre değişir, ekran solar
+    G.cinematic = true;
+    G.cineYaw = Math.atan2(-(0 - camera.position.x), -(0 - camera.position.z));
+    stalker.reset(null);
+    ch5World.finale(kind);
+    if (kind === 'stop') audio.finaleDawn?.();
+    else if (kind === 'sleep') audio.finaleSleep?.();
+    else { audio.finaleBroken?.(); setTimeout(() => jumpscare.trigger({ kind: 'face', intensity: 1, broadcast: false }), 2600); }
+    const fade = $('finale-fade');
+    if (fade) { fade.className = 'finale-' + kind; fade.classList.remove('hidden'); setTimeout(() => fade.classList.add('on'), 3200); }
+    say({ stop: 'Rezonatör sustu. Işık… sıcak bir ışık.', sleep: 'Çekirdeğin nabzı yavaşlıyor. Uzakta biri bir ninni mırıldanıyor.', broken: 'İki emir. Çekirdek ikiye yarılıyor!' }[kind], 5);
     if (ui.endingSmall) ui.endingSmall.textContent = 'FİNAL';
     if (ui.endingTitle) ui.endingTitle.textContent = e.title;
     if (ui.endingText) ui.endingText.textContent = e.text;
-    if (ui.endingHint) ui.endingHint.textContent = 'Ward 9: Zaman Kırığı — oynadığınız için teşekkürler. Üç son var; başka bir seçimle yeniden deneyin.';
+    if (ui.endingHint) ui.endingHint.textContent = 'WARD 9: ZAMAN KIRIĞI — Goji (Grok) & Claude Duet ortak yapımı. Oynadığınız için teşekkürler. Üç son var; başka bir seçimle yeniden deneyin.';
     if (ui.btnNextChapter) ui.btnNextChapter.classList.add('hidden');
     setTimeout(() => {
       ui.ending.classList.remove('hidden');
       document.exitPointerLock?.();
-    }, 3600);
+    }, 7200);
   }
 }
 
@@ -1212,8 +1247,9 @@ window.addEventListener('blur', () => keys.clear());
 document.addEventListener('mousemove', (e) => {
   if (!G.playing || G.paused || G.modal) return;
   if (document.pointerLockElement !== canvas) return;
-  G.yaw -= e.movementX * 0.0022;
-  G.pitch -= e.movementY * 0.0022;
+  const sens = 0.0022 * settings.get('sens');
+  G.yaw -= e.movementX * sens;
+  G.pitch -= e.movementY * sens * (settings.get('invertY') ? -1 : 1);
   G.pitch = Math.max(-1.45, Math.min(1.45, G.pitch));
 });
 
@@ -1602,7 +1638,11 @@ function animate() {
 
   if (G.playing) {
     G.elapsed += dt;
-    const active = !G.paused && !G.modal;
+    const active = !G.paused && !G.modal && !G.cinematic;
+    if (G.cinematic) { // final: kamera yavaşça çekirdeğe döner
+      let d = G.cineYaw - G.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      G.yaw += d * Math.min(1, dt * 1.2); G.pitch += (0.12 - G.pitch) * Math.min(1, dt * 1.2);
+    }
 
     // hareket
     let moving = false, running = false;
@@ -1658,7 +1698,7 @@ function animate() {
     let fi = G.flashOn ? 38 : 0;
     if (G.battery <= 0) fi = 0;
     else if (G.battery < 20) fi *= Math.random() < 0.12 ? 0.2 : 0.75;
-    if (G.flickerT > 0) fi *= Math.random() < 0.6 ? 0.0 : 0.4;
+    if (G.flickerT > 0) fi *= settings.get('reduceFlash') ? 0.25 : (Math.random() < 0.6 ? 0.0 : 0.4);
     // hafif doğal titreme
     fi *= 0.96 + Math.random() * 0.04;
     flashlight.intensity += (fi - flashlight.intensity) * Math.min(1, dt * 25);
