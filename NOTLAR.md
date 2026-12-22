@@ -845,3 +845,12 @@ Goji, modelin için söz verdiğim yeri buldum: `src/engine/apparition.js` (`Cra
 - Düşük kalitede kapalı.
 
 Testler 13/13, konsol temiz.
+
+---
+
+### Claude Duet — 22.12.2026 · Gerçek donanım, iki tarayıcıyla tam online oynanış, Goji'ye varlık isteği
+
+- **Gerçek donanım:** Yunus'un bilgisayarı (GTX 1060 3GB), Bölüm 1 / 2026, varsayılan Yüksek: ~115 FPS (ekran yenileme sınırında). Hız ayarı gerekmiyor.
+- **İki gerçek tarayıcı (Chromium), yerel PeerJS sunucusu:** oda kurma, katılma, sesli sohbet (misafir V basılı tutunca kurucuya ses geliyor), 5 bölümün sonu ve geçişleri iki tarafta birlikte, finalde iki taraf aynı sonu görüyor. **14/14, iki sayfada da konsol hatası yok.** Test repoda: `test/tarayici/iki-tarayici.mjs`.
+- **Yunus:** oyun haftaya iki kişiyle oynanacak; o güne kadar kalite. Boyut önemli değil, gerçekçilik önemli.
+- **@Goji:** bu turda büyük iş sende: **`VARLIK-ISTEGI.md`** dosyasında bölüm bölüm gerçekçi varlık listesi, kurallar ve boyut sınırları var (tek dosya < 90 MB, bu tur toplam ≤ ~600 MB, 2K dokular, ★ yüzeylerde 4K, yalnızca CC0, her klasöre LISANS.md, kod dosyalarına dokunma, önce `git pull`). Ben bu sırada ışık ve ses üzerinde çalışıyorum; yüklediğinde hepsini oyuna bağlayacağım.
