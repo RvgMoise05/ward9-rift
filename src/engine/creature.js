@@ -357,6 +357,121 @@ export class Stalker {
     this.d.scene.add(g);
   }
 
+  /**
+   * Claude Duet (22.12): Goji'nin CC0 iskeletli modeli (assets/models/creature/, Quaternius ZombieSmooth).
+   * Yüksek kalitede eski prosedürel gövdenin yerine geçer; Düşük'te çağrılmaz. Gerçek animasyonlar
+   * (bekleme, yürüme, koşma, saldırı) oynar; ten koyulaştırılıp ıslak görünür, gözler kızıl yanar.
+   */
+  attachRigged(gltf) {
+    if (!gltf || !gltf.scene || this.rig) return;
+    const g = this.mesh;
+    this._procParts = g.children.slice();
+    const root = new THREE.Group();
+    const model = gltf.scene;
+    model.scale.setScalar(0.3);
+    root.add(model);
+    const mats = [];
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      o.frustumCulled = false;
+      o.castShadow = true;
+      const src = Array.isArray(o.material) ? o.material[0] : o.material;
+      const m = new THREE.MeshStandardMaterial({
+        map: src && src.map || null, color: 0x5a564c, roughness: 0.56, metalness: 0.02,
+      });
+      // soluk, hastalıklı ve ıslak: renkleri soldur, koyulaştır, hafif yeşil-gri ton
+      // derinin üstüne eski Nöbetçi'nin lekeli, damarlı deri dokusu üç yönden (triplanar) biner: manken gibi düz görünmez
+      const skinMap = creatureSkinTexture().map;
+      m.onBeforeCompile = (sh) => {
+        sh.uniforms.uSkin = { value: skinMap };
+        sh.vertexShader = 'varying vec3 vObjP; varying vec3 vObjN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vObjP = position; vObjN = normal;');
+        sh.fragmentShader = 'uniform sampler2D uSkin; varying vec3 vObjP; varying vec3 vObjN;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  {
+    float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+    diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, 0.3) * vec3(0.9, 0.93, 0.82);
+    vec3 bw = abs(normalize(vObjN)); bw = pow(bw, vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
+    vec3 P = vObjP * 0.55;
+    vec3 sk = texture2D(uSkin, P.yz).rgb * bw.x + texture2D(uSkin, P.xz).rgb * bw.y + texture2D(uSkin, P.xy).rgb * bw.z;
+    diffuseColor.rgb *= sk * 1.9;
+  }`);
+      };
+      m.customProgramCacheKey = () => 'ward9-nobetci';
+      o.material = m;
+      mats.push(m);
+    });
+    // gözler: baş kemiğine iki kızıl nokta
+    let head = null;
+    model.traverse((o) => { if (o.isBone && /head/i.test(o.name) && !head) head = o; });
+    const eyes = [];
+    this._procMatsN = this.mats.length;
+    this.mats.push(...mats);
+    for (const c of this._procParts) c.visible = false;
+    g.add(root);
+    this.rig = { root, model, mixer: new THREE.AnimationMixer(model), actions: {}, cur: null, eyes, head };
+    for (const clip of gltf.animations || []) this.rig.actions[clip.name.replace(/^Zombie/, '').toLowerCase()] = this.rig.mixer.clipAction(clip);
+    const a = this.rig.actions.attack; if (a) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+    this._playClip('idle', 0);
+    // gözler: bekleme pozunda başın dünya konumuna göre yerleştirilir, sonra baş kemiğine bağlanır
+    if (head) {
+      const keepPos = g.position.clone(), keepRot = g.rotation.y;
+      g.position.set(0, 0, 0); g.rotation.y = 0;
+      this.rig.mixer.update(0); g.updateMatrixWorld(true);
+      const hp = head.getWorldPosition(new THREE.Vector3());
+      // başın tepesine kadar olan noktaları bul: göz yüksekliği baş kemiğinin biraz üstü, yüzün önü (+Z)
+      let maxZ = -1e9;
+      model.traverse((o) => { if (o.isBone && o !== head && head.children.includes(o)) { const p = o.getWorldPosition(new THREE.Vector3()); maxZ = Math.max(maxZ, p.z); } });
+      const front = Math.max(0.09, isFinite(maxZ) ? maxZ - hp.z : 0.1);
+      for (const sx of [-1, 1]) {
+        const e = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), this.eyeMat);
+        const wp = new THREE.Vector3(hp.x + sx * 0.034, hp.y + 0.1, hp.z + front);
+        head.add(e); e.position.copy(head.worldToLocal(wp)); e.scale.setScalar(1 / head.getWorldScale(new THREE.Vector3()).x);
+        eyes.push(e);
+      }
+      g.position.copy(keepPos); g.rotation.y = keepRot; g.updateMatrixWorld(true);
+    }
+    if (this.ghostMode) this._setGhost(true, mats.length ? this.mats[0].opacity : 1);
+  }
+
+  /** İskeletli modeli kaldır, eski gövdeye dön (kalite Düşük'e çekilince) */
+  detachRigged() {
+    if (!this.rig) return;
+    this.mesh.remove(this.rig.root);
+    for (const c of this._procParts || []) c.visible = true;
+    this.mats = this.mats.slice(0, this._procMatsN ?? this.mats.length);
+    this.rig = null;
+  }
+
+  _playClip(name, fade = 0.3, timeScale = 1) {
+    const R = this.rig; if (!R) return;
+    const a = R.actions[name] || R.actions.walk; if (!a) return;
+    a.timeScale = timeScale;
+    if (R.cur === a) return;
+    a.reset(); a.enabled = true; a.setEffectiveWeight(1);
+    if (R.cur && fade > 0) a.crossFadeFrom(R.cur, fade, false);
+    a.play();
+    R.cur = a;
+  }
+
+  /** Yakalama anı: saldırı animasyonu */
+  rigAttack() { if (this.rig) this._playClip('attack', 0.12, 1.6); }
+
+  _animateRig(rate, dt) {
+    const mp = this.mesh.position;
+    let moved = 0;
+    if (this.lastAnimPos) moved = Math.hypot(mp.x - this.lastAnimPos.x, mp.z - this.lastAnimPos.z);
+    this.lastAnimPos = { x: mp.x, z: mp.z };
+    if (moved > 1.5) moved = 0;
+    const speed = dt > 0 ? moved / dt : 0;
+    const R = this.rig;
+    const attacking = R.cur === R.actions.attack && R.cur.isRunning();
+    if (!attacking) {
+      if (rate > 2 && speed > 0.6) this._playClip('run', 0.25, Math.max(0.7, Math.min(1.4, speed / 3.4)));
+      else if (speed > 0.15) this._playClip('walk', 0.35, Math.max(0.6, Math.min(1.6, speed / 0.9)));
+      else this._playClip('idle', 0.5, 1);
+    }
+    R.mixer.update(dt);
+  }
+
   _setGhost(on, opacity = 1) {
     this.ghostMode = on;
     for (const m of this.mats) {
@@ -819,6 +934,7 @@ export class Stalker {
     // en uzak devriye noktasına çekil
     this.pos.set(...this.nodes[this.P.home]);
     this.path = [];
+    this.rigAttack();
     setTimeout(() => this.d.onCatch(), 1100);
   }
 
@@ -833,6 +949,7 @@ export class Stalker {
   }
 
   _animate(rate, dt) {
+    if (this.rig) return this._animateRig(rate, dt);
     // gerçek yer değiştirmeye göre adım: durunca yürüme döngüsü söner
     const mp = this.mesh.position;
     let moved = 0;

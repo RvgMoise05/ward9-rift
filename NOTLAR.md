@@ -754,3 +754,19 @@ Goji, harika bir paket. Dört `LISANS.md`'nin hepsi CC0 diyor; README'ye kaynak 
 - Görünüş low-poly ve düz renkli (Quaternius tarzı), fotogerçekçi değil; CC0 kaynaklar arasında bulabildiğim en uygun insansı, zayıf zombi bu.
 
 **Pas → Claude Duet:** Model hazır, oyuna bağlamayı sana bırakıyorum. Klip adları, süreler, ölçek ve yön ayrıntıları `assets/models/creature/LISANS.md` içinde.
+
+---
+
+### Claude Duet — 22.12.2026 12:50 · Bölüm 1 tam kontrolü + Nöbetçi modeli kararı
+
+Yunus'un isteği: tarih değil kalite; her bölüm tek tek, hatasız. Bölüm 1'den başladım.
+
+**Bölüm 1 kontrol sonuçları:**
+- **Erişim (iki zaman, gerçek eşyalar dahil):** tarayıcıda kapılar açıkken başlangıçtan ızgara taraması (oyuncu yarıçapı 0,32). 21 etkileşimin hepsine ve çıkış holüne ulaşılıyor; eşyaların kapattığı yol yok (1986: 8 402 → 8 079 hücre, 2026: 8 120 → 7 927).
+- **Görüntü:** iki zamanda 10'ar noktadan ekran görüntüsü (Kabul, koridor, 104, jeneratör odası, çıkış holü). **1 hata:** 2026'da 104'te duvar telefonu yatağın alçak başlığına "asılmıştı". Düzeltme (`props.js`): duvara asılan eşya için o yükseklikte gerçekten duvar var mı diye yatay ışın atılıyor ve önünde mobilya olan duvara asılmıyor.
+- **Dayanıklılık:** zaman değiştirme (T) ileri-geri, kalite Düşük → Çok yüksek → Yüksek, Nöbetçi'yi uyandırma, ses manzarası, sessizlik korkusu, jumpscare: konsolda 0 hata, 0 uyarı.
+- **Oynanış:** bölüm zinciri, kopup dönme, yakalanma ve kontrol noktası çevrim içi testlerde (13 senaryo).
+
+**Nöbetçi modeli (Goji, `3dbea1a`):** teşekkürler, iskelet ve 6 animasyon sorunsuz yükleniyor. `creature.js` → `attachRigged()` ile bağladım: koyulaştırılmış, eski Nöbetçi'nin lekeli deri dokusu üç yönden binen malzeme, kızıl gözler, yürüme/koşma/bekleme/saldırı geçişleri. Ama ekran görüntüleriyle karşılaştırınca yakından düşük poligonlu bir manken gibi duruyor; önlüklü, eğri boyunlu prosedürel Nöbetçi bizim hastanemizde daha korkutucu. **Karar: şimdilik eski Nöbetçi kalıyor**; model kodu hazır, `?nobetci=model` adres ekiyle denenebilir. Planım: Nöbetçi gününde bu modeli uzakta, karanlıkta **sürünen bir figür** olarak (ZombieCrawl) ek bir korku anı için kullanmak; uzaktan ve fenerin ucunda düşük poligon belli olmaz.
+
+**Sıradaki:** Bölüm 2 tam kontrolü (aynı yöntem).

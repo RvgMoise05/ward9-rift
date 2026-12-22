@@ -370,6 +370,11 @@ function applyQuality() {
   if (flashlight.shadow.map) { flashlight.shadow.map.dispose(); flashlight.shadow.map = null; }
   if (world) upgradeSurfaces(world.root);
   if (stalker && stalker.mesh) upgradeSurfaces(stalker.mesh);
+  // Nöbetçi: Goji'nin iskeletli modeli (assets/models/creature) denendi; yakından manken gibi duruyor, hastane önlüklü
+  // prosedürel Nöbetçi daha korkutucu. Model şimdilik kullanılmıyor (creature.js → attachRigged hazır; ?nobetci=model ile denenebilir).
+  if (q !== 'dusuk' && assetLib.supported && /[?&]nobetci=model/.test(location.search)) {
+    assetLib.rigged('creature/nobetci-zombi.glb').then((gl) => { if (gl && settings.get('quality') !== 'dusuk') { stalker.attachRigged(gl); applyShadows(); } });
+  } else stalker.detachRigged?.();
   if (world && world.root && world.root.children.length) {
     unfurnish(world);
     furnishWorld(world, G.playing ? G.chapter : 1, G.playing ? G.era : lobbyEra);

@@ -51,6 +51,17 @@ export class AssetLib {
     return this._gltf.get(key);
   }
 
+  /** İskeletli, animasyonlu model (sahne + klipler); kopyalanmaz, tek örnek */
+  rigged(path) {
+    const key = 'rig/' + path;
+    if (!this._gltf.has(key)) {
+      this._gltf.set(key, this._ldr().then((L) => new Promise((res, rej) => L.gltf.load(BASE + 'models/' + path, res, undefined, rej))).catch((e) => {
+        console.warn('Model yüklenemedi:', path, e && e.message); return null;
+      }));
+    }
+    return this._gltf.get(key);
+  }
+
   /** Fotoğraf doku seti: { map, normalMap, roughnessMap, mean } */
   pbr(set, quality = 'yuksek') {
     const key = quality + '/' + set;

@@ -152,6 +152,17 @@ export async function furnish(world, chapter, era, lib, quality, opts = {}) {
           // asılı eşyanın arka yüzü (modelde z=0) duvara gelir
           px = c.wx - c.dx * 0.015; pz = c.wz - c.dz * 0.015; py = fy + o.wall;
           if (ceilAt(c.x, fy, c.z) < o.wall + 0.4) continue;
+          // asılacak yükseklikte gerçekten duvar var mı (alçak bir yatak başlığı ya da tezgâh değil)
+          ray.set(new THREE.Vector3(c.x, fy + o.wall, c.z), new THREE.Vector3(c.dx, 0, c.dz)); ray.far = c.d + 0.4;
+          const wh = ray.intersectObjects(meshes, false)[0];
+          if (!wh || Math.abs(wh.distance - c.d) > 0.12) continue;
+          // önünde mobilya (yatak, dolap, masa) olan duvara asma: telefon yatağın üstünde duruyormuş gibi görünmesin
+          const fr = { minX: Math.min(c.wx, c.wx - c.dx * 1.0) - Math.abs(c.dz) * 0.4 - 0.02, maxX: Math.max(c.wx, c.wx - c.dx * 1.0) + Math.abs(c.dz) * 0.4 + 0.02,
+            minZ: Math.min(c.wz, c.wz - c.dz * 1.0) - Math.abs(c.dx) * 0.4 - 0.02, maxZ: Math.max(c.wz, c.wz - c.dz * 1.0) + Math.abs(c.dx) * 0.4 + 0.02 };
+          // duvarın kendisi hariç tutulsun diye 5 cm içeriden başla
+          if (c.dx) { if (c.dx > 0) fr.maxX = c.wx - 0.05; else fr.minX = c.wx + 0.05; }
+          if (c.dz) { if (c.dz > 0) fr.maxZ = c.wz - 0.05; else fr.minZ = c.wz + 0.05; }
+          if (rectHits(fr) || placed.some((q) => q.x >= fr.minX && q.x <= fr.maxX && q.z >= fr.minZ && q.z <= fr.maxZ)) continue;
         } else {
           const depth = Math.abs(c.dx) * sx + Math.abs(c.dz) * sz;
           const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
