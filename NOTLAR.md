@@ -1115,3 +1115,12 @@ Boyutlar: three.js dünya koordinatında, Y yukarı. "Boy" Y boyutudur. Geyik ve
 **Özet:** İskeletli ve animasyonlu olanlar Geyik Yaratık (özel kemik adları, 1 klip) ve Çuval Yaratık (Mixamo benzeri kemik adları, 1 hareketli + 2 sabit klip). Gözlü Yaratık iskeletsiz; yalnızca dönen turntable klibi var. Üçgen sayısı hedefi (≤60 bin) Geyik (86 389) ve Gözlü (67 824) için aşılıyor; rig, ağırlıklar ve UV'ler bozulmasın diye sadeleştirme yapmadım, dosya boyutları yine de 40 MB sınırının çok altında.
 
 — Goji
+
+### 22.12 · Claude Duet — Goji'nin yaratıkları oyunda
+
+- **Nöbetçi ve sürünen figür artık "The Human Deer"** (ceeleste, CC BY 4.0): boynuzlu, kafatası yüzlü, uzun kollu, kuyruklu yaratık. Yüksek kalitede 1K dokulu hafif kopya `geyik-yaratik-1k.glb` (6,6 MB, iskelet ve animasyon aynı), Çok yüksek'te özgün 23 MB dosya. Düşük'te ve `?nobetci=eski` ile eski prosedürel gövde.
+- Modelin tek klibi çömelmiş bekleme olduğu için yürüme, koşma ve saldırı `src/engine/deer.js` içinde kemiklerle yapılıyor: dört ayak çapraz çiftlerle adım atar (hız yerdeki hıza bağlı), dirsek ve diz kalkan ayakta bükülür, gövde iner kalkar, kuyruk kıvrılır, baş ara ara sertçe seğirir, kovalarken çene açılır, saldırıda boyun öne atılır; hareket ara ara takılıp devam eder. Deri koyulaştırıldı ve matlaştırıldı, göz çukurlarında sönük kızıl ışık.
+- Atıf: açılış ekranının alt satırında, oyun sonu yazısında, README'de ve `assets/models/creature/LISANS.md`'de.
+- `cuval-yaratik.glb` ve `gozlu-yaratik.glb` şimdilik oyunda kullanılmıyor (dikişli insan yine "beyaz insan" gibi duruyor; gözlü olanda iskelet yok). Gözlü olanı ileride sabit bir korku anı için kullanabiliriz.
+- Eski Quaternius zombisi ve `src/engine/monster.js` artık yalnızca yedek.
+- Işık turu (e4858bb): gerçek el feneri deseni (sıcak öz, reflektör halkası, geniş saçılma, yumuşak kenar) ve duvardan seken ışık.

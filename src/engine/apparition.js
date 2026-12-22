@@ -8,6 +8,7 @@
 // ============================================================================
 import * as THREE from 'three';
 import { monsterSkin, monsterize } from './monster.js';
+import { buildDeer } from './deer.js';
 import { clone as skClone } from '../../vendor/three-addons/utils/SkeletonUtils.js';
 
 const R = 0.45; // geçiş yolu için boşluk yarıçapı
@@ -27,6 +28,17 @@ export class CrawlApparition {
 
   load(gltf) {
     if (!gltf || this.root) return;
+    if (gltf.scene.getObjectByName('C_Hip_J_00')) {
+      // Claude Duet (22.12): Goji'nin gerçekçi yaratığı ("The Human Deer", ceeleste, CC-BY-4.0); Nöbetçi'yle aynı beden,
+      // burada daha alçak ve dört ayak üstünde sinsice ilerler (hareket deer.js'de kemiklerle)
+      this.deer = buildDeer(gltf, { clone: skClone, height: 1.45, transparent: true, seed: 2026 });
+      this.root = this.deer.root;
+      this.mats.push(...this.deer.mats);
+      this.mixer = this.deer.mixer;
+      this.root.visible = false;
+      this.d.scene.add(this.root);
+      return;
+    }
     const model = skClone(gltf.scene);
     model.scale.setScalar(0.3);
     // Claude Duet (22.12, Yunus: "bembeyaz bir insan gibi, böyle canavar olmaz"): Nöbetçi'yle aynı
@@ -189,8 +201,13 @@ export class CrawlApparition {
       return;
     }
     this.t += dt;
-    this.mixer.update((this.monster ? this.monster.timeWarp(dt) : dt) * (this.action ? this.action.timeScale : 1));
-    if (this.monster) this.monster.post(dt);
+    if (this.deer) {
+      const mode = { cross: ['walk', 0.55], look: ['idle', 0], flee: ['run', 3.2], fade: ['walk', 0.55] }[this.state] || ['idle', 0];
+      this.deer.update(dt, mode[1], mode[0]);
+    } else {
+      this.mixer.update((this.monster ? this.monster.timeWarp(dt) : dt) * (this.action ? this.action.timeScale : 1));
+      if (this.monster) this.monster.post(dt);
+    }
     const cam = this.d.camera, p = cam.position;
     const to = new THREE.Vector3(this.pos.x - p.x, 0.5 - p.y, this.pos.z - p.z);
     const dist = to.length();

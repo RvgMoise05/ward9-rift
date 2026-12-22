@@ -19,6 +19,7 @@ import { NODES_CH4 } from '../world/chapter4.js';
 import { NODES_CH5, anchorsStable } from '../world/chapter5.js';
 import { creatureSkinTexture, patientGownTexture } from './textures.js';
 import { monsterSkin, monsterize } from './monster.js';
+import { buildDeer } from './deer.js';
 import { clone as skClone } from '../../vendor/three-addons/utils/SkeletonUtils.js';
 
 // Bölüm 1 yol ağı (x, z). Kapı boşluklarından geçen düğümler.
@@ -177,7 +178,7 @@ export class Stalker {
     const strap = new THREE.MeshStandardMaterial({ color: 0x5a4a34, roughness: 0.9 });
     const band = new THREE.MeshStandardMaterial({ map: gownTex.map, color: 0x9a9482, roughness: 0.8 });
     // gözler: fener ışığında ıslak, soluk bir parıltı; kendi kendine çok hafif kızıl
-    const eyeMat = new THREE.MeshStandardMaterial({ color: 0xd8d2c4, emissive: 0xc8200c, emissiveIntensity: 1.1, roughness: 0.08, metalness: 0.1 }); // karanlıkta iki kızıl nokta
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x1a0402, emissive: 0xff1a06, emissiveIntensity: 0.55, roughness: 0.55, metalness: 0 }); // karanlıkta iki sönük kızıl nokta (fenerde bembeyaz parlamasın)
     this.eyeMat = eyeMat;
     this.mats = [skin, skinDark, gown, gownBack, hair, socket, mouth, teeth, nail, strap, band, eyeMat];
 
@@ -366,6 +367,7 @@ export class Stalker {
    */
   attachRigged(gltf) {
     if (!gltf || !gltf.scene || this.rig) return;
+    if (gltf.scene.getObjectByName('C_Hip_J_00')) return this.attachDeer(gltf);
     const g = this.mesh;
     this._procParts = g.children.slice();
     const root = new THREE.Group();
@@ -406,6 +408,25 @@ export class Stalker {
     if (this.ghostMode) this._setGhost(true, mats.length ? this.mats[0].opacity : 1);
   }
 
+  /**
+   * Claude Duet (22.12): Goji'nin gerçekçi yaratığı "The Human Deer" (ceeleste, CC-BY-4.0). Tek klibi çömelmiş
+   * bekleme; yürüme, koşma ve saldırı deer.js'de kemiklerle yapılır. Gözler sönük kızıl.
+   */
+  attachDeer(gltf) {
+    const g = this.mesh;
+    this._procParts = g.children.slice();
+    const keepPos = g.position.clone(), keepRot = g.rotation.y;
+    g.position.set(0, 0, 0); g.rotation.y = 0; g.updateMatrixWorld(true);
+    const d = buildDeer(gltf, { clone: skClone, height: 1.95, eyeMat: this.eyeMat, shadows: true, seed: 1986 });
+    g.add(d.root);
+    g.position.copy(keepPos); g.rotation.y = keepRot; g.updateMatrixWorld(true);
+    this._procMatsN = this.mats.length;
+    this.mats.push(...d.mats);
+    for (const c of this._procParts) c.visible = false;
+    this.rig = { root: d.root, model: d.model, mixer: d.mixer, actions: {}, cur: null, eyes: [], head: d.bones.C_Head, deer: d, attackT: 0 };
+    if (this.ghostMode) this._setGhost(true, this.mats.length ? this.mats[0].opacity : 1);
+  }
+
   /** İskeletli modeli kaldır, eski gövdeye dön (kalite Düşük'e çekilince) */
   detachRigged() {
     if (!this.rig) return;
@@ -427,7 +448,7 @@ export class Stalker {
   }
 
   /** Yakalama anı: saldırı animasyonu */
-  rigAttack() { if (this.rig) this._playClip('attack', 0.12, 1.6); }
+  rigAttack() { if (this.rig && this.rig.deer) { this.rig.attackT = 1.2; return; } if (this.rig) this._playClip('attack', 0.12, 1.6); }
 
   _animateRig(rate, dt) {
     const mp = this.mesh.position;
@@ -437,6 +458,11 @@ export class Stalker {
     if (moved > 1.5) moved = 0;
     const speed = dt > 0 ? moved / dt : 0;
     const R = this.rig;
+    if (R.deer) {
+      if (R.attackT > 0) R.attackT -= dt;
+      R.deer.update(dt, speed, R.attackT > 0 ? 'attack' : rate > 2 && speed > 0.6 ? 'run' : speed > 0.15 ? 'walk' : 'idle');
+      return;
+    }
     const attacking = R.cur === R.actions.attack && R.cur.isRunning();
     if (!attacking) {
       if (rate > 2 && speed > 0.6) this._playClip('run', 0.25, Math.max(0.7, Math.min(1.4, speed / 3.4)));
@@ -455,7 +481,7 @@ export class Stalker {
       m.depthWrite = !on;
     }
     // yankıda gözler sönük; bedende geri gelir
-    if (this.eyeMat) this.eyeMat.emissiveIntensity = on ? 0.1 : 1.1;
+    if (this.eyeMat) this.eyeMat.emissiveIntensity = on ? 0.1 : 0.55;
   }
 
   // ---------------------------------------------------------------- yaşam döngüsü

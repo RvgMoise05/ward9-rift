@@ -22,7 +22,7 @@ export function monsterSkin(opts = {}) {
   // Fizik tabanlı: koyu deri fenerin tam karşısında gri bir manken gibi parlamasın diye yansıma düşük,
   // ıslaklığı ise üstteki ince, keskin parlayan bir sıvı katmanı (clearcoat) verir
   const m = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff, roughness: 0.7, metalness: 0.0, specularIntensity: 0.12, clearcoat: 0.18, clearcoatRoughness: 0.22,
+    color: 0xffffff, roughness: 0.82, metalness: 0.0, specularIntensity: 0.1, clearcoat: 0.0, clearcoatRoughness: 0.4,
     emissive: 0x5a0d06, emissiveIntensity: 0.0, transparent: !!opts.transparent, opacity: 1,
   });
   // sahnenin ortam ışığı (HDRI) parlak bir stüdyo; koyu deriyi gri bir mankene çeviriyordu
@@ -32,7 +32,7 @@ export function monsterSkin(opts = {}) {
     sh.uniforms.uGlow = { value: opts.glow ?? 0.55 };
     m.userData.shader = sh;
     sh.vertexShader = 'varying vec3 vObjP; varying vec3 vObjN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vObjP = position; vObjN = normal;');
-    sh.fragmentShader = 'uniform sampler2D uSkin; uniform float uGlow; varying vec3 vObjP; varying vec3 vObjN; float w9crack; float w9h; float w9raw;\n' +
+    sh.fragmentShader = 'uniform sampler2D uSkin; uniform float uGlow; varying vec3 vObjP; varying vec3 vObjN; float w9crack; float w9h; float w9raw; float w9wet;\n' +
       'vec3 w9perturb(vec3 sp, vec3 sn, vec2 dH) { vec3 sx = dFdx(sp), sy = dFdy(sp); vec3 r1 = cross(sy, sn), r2 = cross(sn, sx); float det = dot(sx, r1); vec3 g = sign(det) * (dH.x * r1 + dH.y * r2); return normalize(abs(det) * sn - g); }\n' + sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
   {
@@ -46,17 +46,22 @@ export function monsterSkin(opts = {}) {
     float l = dot(sk, vec3(0.3, 0.59, 0.11));
     // morarmış, çürük et: koyu gri-mor zemin, lekelerde ham kırmızı
     // (doğrusal renk uzayı) koyu, morarmış gri-kahve zemin; açık lekeler çürük et rengi
-    vec3 base = mix(vec3(0.0010, 0.0008, 0.0008), vec3(0.0055, 0.0042, 0.0034), smoothstep(0.12, 0.40, l)); // doku sRGB'den doğrusala çevrilmiş gelir
+    vec3 base = mix(vec3(0.0012, 0.0009, 0.0010), vec3(0.0110, 0.0080, 0.0060), smoothstep(0.12, 0.40, l)); // doku sRGB'den doğrusala çevrilmiş gelir
     float raw = smoothstep(-0.05, -0.13, sk.g - sk.r); // kırmızı lekeler: ham et
     w9raw = raw;
+    // ıslak alanlar: büyük, yumuşak lekeler (en düşük ayrıntı düzeyinden)
+    vec3 skw = texture2D(uSkin, vObjP.zx * 0.21, 5.0).rgb;
+    w9wet = smoothstep(0.02, 0.0, skw.g - skw.r) * 0.7;
+    // damarlar: ince, koyu morumsu çizgiler
+    float vein = smoothstep(-0.025, 0.0, sk.b - sk.g); // dokudaki mavimsi damar çizgileri
     base = mix(base, vec3(0.016, 0.0012, 0.0009), raw * 0.9);
     float l2 = dot(sk2, vec3(0.3, 0.59, 0.11));
     w9crack = smoothstep(0.17, 0.08, l2);
     w9h = dot(skh, vec3(0.3, 0.59, 0.11)) - w9crack * 0.25; // yumuşak kabarıklık (pürüzlü parıltı yapmasın) // kabarık, yarık deri yüzeyi (model UV'si palet olduğu için üç yönden)
-    diffuseColor.rgb = base * diffuseColor.rgb * mix(1.0, 0.45, w9crack);
+    diffuseColor.rgb = mix(base, vec3(0.0035, 0.0012, 0.0045), vein * 0.6) * diffuseColor.rgb * mix(1.0, 0.45, w9crack);
   }`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = w9perturb(-vViewPosition, normal, vec2(dFdx(w9h), dFdy(w9h)) * 0.35);')
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor - w9raw * 0.15, 0.85, w9crack); // açık et ıslak parlar, yarıklar mat')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n // plastik gibi parlamasın: yalnızca ham et ve ıslak lekeler parlar, gerisi mat\n roughnessFactor = mix(mix(roughnessFactor, 0.38, max(w9raw, w9wet)), 0.95, w9crack);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(0.30, 0.03, 0.01) * w9crack * uGlow * 0.09;');
   };
   m.customProgramCacheKey = () => 'ward9-canavar-' + (opts.transparent ? 't' : 'o');
@@ -138,7 +143,7 @@ export function monsterize(model, opts = {}) {
 
   // yüz: dikine yarılmış ağız ve sivri dişler; iki kızıl göz
   const head = bone('Head');
-  const eyeMat = opts.eyeMat || new THREE.MeshStandardMaterial({ color: 0xffe0d0, emissive: 0xff2a10, emissiveIntensity: 1.3, roughness: 0.1, transparent: !!opts.transparent });
+  const eyeMat = opts.eyeMat || new THREE.MeshStandardMaterial({ emissive: 0xff1a06, emissiveIntensity: 0.55, roughness: 0.55, color: 0x1a0402, transparent: !!opts.transparent });
   if (!opts.eyeMat) mats.push(eyeMat);
   if (head) {
     const hp = head.getWorldPosition(new THREE.Vector3());

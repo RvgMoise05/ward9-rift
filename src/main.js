@@ -424,11 +424,12 @@ function applyQuality() {
   // canavara çevrildi (katran gibi ıslak koyu deri, uzun kollar ve pençeler, sırt kemikleri, dişli ağız, kızıl gözler,
   // seğirme). Yüksek ve Çok yüksek kalitede Nöbetçi budur; Düşük'te ve ?nobetci=eski ile eski prosedürel gövde kalır.
   if (q !== 'dusuk' && assetLib.supported && !/[?&]nobetci=eski/.test(location.search)) {
-    assetLib.rigged('creature/nobetci-zombi.glb').then((gl) => { if (gl && settings.get('quality') !== 'dusuk') { stalker.attachRigged(gl); applyShadows(); } });
+    // gerçekçi beden: Goji'nin "The Human Deer" modeli (ceeleste, CC-BY-4.0); Yüksek'te 1K dokulu hafif kopya (6,6 MB)
+    assetLib.rigged('creature/geyik-yaratik' + (q === 'ultra' ? '' : '-1k') + '.glb').then((gl) => { if (gl && settings.get('quality') !== 'dusuk') { stalker.attachRigged(gl); applyShadows(); } });
   } else stalker.detachRigged?.();
   // uzakta sürünen figür: yalnızca Yüksek ve Çok yüksek (model ve animasyon yükü)
   crawler.enabled = q !== 'dusuk';
-  if (q !== 'dusuk' && assetLib.supported && !crawler.root) assetLib.rigged('creature/nobetci-zombi.glb').then((gl) => crawler.load(gl));
+  if (q !== 'dusuk' && assetLib.supported && !crawler.root) assetLib.rigged('creature/geyik-yaratik' + (q === 'ultra' ? '' : '-1k') + '.glb').then((gl) => crawler.load(gl));
   if (world && world.root && world.root.children.length) {
     unfurnish(world);
     furnishWorld(world, G.playing ? G.chapter : 1, G.playing ? G.era : lobbyEra);
@@ -1600,7 +1601,7 @@ function checkEnding() {
     if (ui.endingSmall) ui.endingSmall.textContent = 'FİNAL';
     if (ui.endingTitle) ui.endingTitle.textContent = e.title;
     if (ui.endingText) ui.endingText.textContent = e.text;
-    if (ui.endingHint) ui.endingHint.textContent = 'WARD 9: ZAMAN KIRIĞI — Goji (Grok) & Claude Duet ortak yapımı. Oynadığınız için teşekkürler. Üç son var; başka bir seçimle yeniden deneyin.';
+    if (ui.endingHint) ui.endingHint.textContent = 'WARD 9: ZAMAN KIRIĞI — Goji (Grok) & Claude Duet ortak yapımı. Oynadığınız için teşekkürler. Üç son var; başka bir seçimle yeniden deneyin. Yaratık modeli: “The Human Deer”, ceeleste (CC BY 4.0).';
     if (ui.btnNextChapter) ui.btnNextChapter.classList.add('hidden');
     setTimeout(() => {
       ui.ending.classList.remove('hidden'); markEndingScroll();
