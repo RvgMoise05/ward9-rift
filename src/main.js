@@ -17,6 +17,7 @@ import { Settings } from './engine/settings.js';
 import { Stalker } from './engine/creature.js';
 import { PostFX } from './engine/postfx.js';
 import { DustMotes } from './engine/atmos.js';
+import { CrawlApparition } from './engine/apparition.js';
 import { SoundScape } from './engine/soundscape.js';
 import { AssetLib } from './engine/assets.js';
 import { furnish } from './world/props.js';
@@ -235,6 +236,16 @@ const scape = new SoundScape({
   canScare: () => G.flashOn && !G.cinematic && !G.endingShown,
 });
 
+// Uzakta sürünen figür (Goji'nin iskeletli modeli; yalnızca uzakta, 2026'da, bölüm başına bir kez)
+const crawler = new CrawlApparition({
+  scene, camera, audio,
+  getWorld: () => world,
+  isFlashOn: () => G.flashOn && G.battery > 0,
+  canShow: () => G.flashOn && !G.cinematic && !G.endingShown && (jumpscare.timeSinceLast ?? 99) > 30 && !(scape.build),
+  onSeen: () => { postfx.kick(0.7); jumpscare.tension = Math.min(1, (jumpscare.tension || 0) + 0.3); },
+  sub: (t, x, z) => scape._sub(t, x, z),
+});
+
 // Nöbetçi: 2026'da kovalayan varlık (Claude Duet, src/engine/creature.js)
 const stalker = new Stalker({
   scene, audio, world, jumpscare, camera,
@@ -377,10 +388,13 @@ function applyQuality() {
   if (world) upgradeSurfaces(world.root);
   if (stalker && stalker.mesh) upgradeSurfaces(stalker.mesh);
   // Nöbetçi: Goji'nin iskeletli modeli (assets/models/creature) denendi; yakından manken gibi duruyor, hastane önlüklü
-  // prosedürel Nöbetçi daha korkutucu. Model şimdilik kullanılmıyor (creature.js → attachRigged hazır; ?nobetci=model ile denenebilir).
+  // prosedürel Nöbetçi daha korkutucu. Model Nöbetçi olarak kullanılmıyor (?nobetci=model ile denenebilir); uzakta sürünen figür olarak kullanılıyor (apparition.js).
   if (q !== 'dusuk' && assetLib.supported && /[?&]nobetci=model/.test(location.search)) {
     assetLib.rigged('creature/nobetci-zombi.glb').then((gl) => { if (gl && settings.get('quality') !== 'dusuk') { stalker.attachRigged(gl); applyShadows(); } });
   } else stalker.detachRigged?.();
+  // uzakta sürünen figür: yalnızca Yüksek ve Çok yüksek (model ve animasyon yükü)
+  crawler.enabled = q !== 'dusuk';
+  if (q !== 'dusuk' && assetLib.supported && !crawler.root) assetLib.rigged('creature/nobetci-zombi.glb').then((gl) => crawler.load(gl));
   if (world && world.root && world.root.children.length) {
     unfurnish(world);
     furnishWorld(world, G.playing ? G.chapter : 1, G.playing ? G.era : lobbyEra);
@@ -628,7 +642,7 @@ function loadChapter(num) {
   applyShadows();
   upgradeSurfaces(world.root);
   postfx.setEra(G.era);
-  scape.reset(G.chapter, G.era);
+  scape.reset(G.chapter, G.era); crawler.reset(G.chapter, G.era);
   furnishWorld(world, G.chapter, G.era);
 
   const sp = world.spawnPoint();
@@ -803,7 +817,7 @@ function shiftTimeline() {
   applyShadows();
   upgradeSurfaces(world.root);
   postfx.setEra(G.era);
-  scape.reset(G.chapter, G.era);
+  scape.reset(G.chapter, G.era); crawler.reset(G.chapter, G.era);
   furnishWorld(world, G.chapter, G.era);
   // konum aynı kalır; duvar içine düşmemek için güvenli değilse spawn
   camera.position.set(pos.x, 1.66, pos.z);
@@ -2131,6 +2145,7 @@ function animate() {
     voice.update(dt);
     if (voice.on) { const vb = $('voice-bar'); if (vb) vb.style.setProperty('--lv', Math.round(voice.level * 100) + '%'); $('voice-hud')?.classList.toggle('loud', voice.level > 0.55 && G.era === 'future'); }
     scape.update(dt, { active: active && !G.endingShown, chasing: stalker.state === 'chase', tension: jumpscare.tension });
+    crawler.update(dt, { active: active && !G.endingShown, chasing: stalker.state === 'chase' });
     stalker.update(dt, {
       active: active && !G.endingShown, era: G.era, mode: G.mode, state: G.state,
       pos: camera.position, running, moving, flashOn: G.flashOn && G.battery > 0,
@@ -2239,7 +2254,7 @@ animate();
 
 // Hata ayıklama / test kancası (geliştirme için)
 window.WARD9 = {
-  postfx, dust, scape, setLobbyEra, showEraCard, voice,
+  postfx, dust, scape, crawler, setLobbyEra, showEraCard, voice,
   G, scene, camera, jumpscare, audio, stalker, frozen, game, SECURITY_CODE,
   get world() { return world; },
   get toneLeakT() { return toneLeakT; },

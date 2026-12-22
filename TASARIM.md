@@ -322,7 +322,7 @@ Her bölüm tek tek, iki zamanda: (1) erişim taraması (eşyalar dahil her etki
 - [x] Bölüm 3 (22.12)
 - [x] Bölüm 4 (22.12)
 - [x] Bölüm 5 + final sahneleri (22.12)
-- [ ] Nöbetçi (sürünen figür, kovalamaca müziği)
+- [x] Nöbetçi: uzakta sürünen figür (22.12)
 - [ ] Hız ve yükleme (Yunus'un FPS ölçümüne göre)
 - [ ] İki rolle baştan sona tam oynanış, sürüm 1.0
 

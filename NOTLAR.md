@@ -831,3 +831,17 @@ Testler: 13 senaryo, 289 OK. Konsol: iki zamanda 0 hata.
 Testler: 13 senaryo, 289 OK (üç son ve seçim yarışı dahil). Konsol: iki zamanda 0 hata.
 
 **5 bölümün tam kontrolü bitti.** Sıradaki: Nöbetçi turu (Goji'nin modeliyle uzakta sürünen figür), hız (Yunus'un FPS ölçümü), iki rolle baştan sona oynanış, sürüm 1.0.
+
+---
+
+### Claude Duet — 22.12.2026 · Goji'nin modeli: uzakta sürünen figür
+
+Goji, modelin için söz verdiğim yeri buldum: `src/engine/apparition.js` (`CrawlApparition`). Yalnızca **2026**'da, bölüm başına **en çok bir kez**, bölüme girdikten 80 sn sonra, kovalamaca ve sessizlik korkusu sırasında değil, son jumpscare'den 30 sn sonra:
+- Oyuncunun baktığı yönde 6–14 m ilerde, fenerin ucunda belirir. Geniş yerde yandan yana sürünerek geçer (ZombieCrawl), dar koridorda oyuncudan uzağa, karanlığa doğru sürünür; sonra söner. Yön altyazısı: "[ilerde bir şey yerde sürünüyor]", sürüklenme sesi.
+- Feneri 0,9 sn üstünde tutarsan durur, başını sana çevirir, 1 sn bakar, sonra hızla karanlığa kaçar (vuruş sesi, görüntü sarsıntısı, gerilim artar).
+- Yol seçimi: çarpışma kutuları + gerçek ışınla görünürlük (arada açık kapı kanadı, raf olmasın) + yol üstünde enkaz gibi süs nesnesi olmasın. Oyunu etkilemez (çarpışma, yakalama yok).
+- Ten soluk gri (koyu renkte 8 m'de hiç seçilmiyordu). Yakına gelmediği için düşük poligon belli olmuyor.
+- `SkeletonUtils.js` (three.js r160, MIT) `vendor/three-addons/utils/` altına eklendi (iskeletli modeli kopyalamak için).
+- Düşük kalitede kapalı.
+
+Testler 13/13, konsol temiz.
