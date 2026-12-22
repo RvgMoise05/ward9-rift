@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { buildLore } from './lore.js';
 import {
   concreteTexture, floorTileTexture, ceilingTexture, rustedMetalTexture,
-  woodTexture, signTexture, bloodDecalTexture,
+  woodTexture, signTexture, bloodDecalTexture, fabricTexture,
 } from '../engine/textures.js';
 
 export const CH3_COUNTDOWN_SEC = 13 * 60; // 03:04 -> 03:17 (780 sn)
@@ -641,8 +641,25 @@ export class Chapter3 {
     });
 
     // Uyku Odası içi: çelik deney yatağı + serum askısı
-    this.addBox(1.2, 0.72, 2.2, -9.4, 0.36, 7.6, this.mats.steel, { collide: true });
-    this.addBox(1.12, 0.14, 2.1, -9.4, 0.79, 7.6, new THREE.MeshStandardMaterial({ color: past ? 0xdbe4e8 : 0x5c524d, roughness: 0.9 }));
+    // (22.12 Bölüm 3 kontrolü: dolu çelik blok + düz beyaz şilte yerine açık çerçeveli deney yatağı,
+    // kumaş dokulu şilte, yastık ve kayış bağlar; çarpışma kutusu aynı)
+    {
+      const bx = -9.4, bz = 7.6;
+      this.colliders.push({ minX: bx - 0.6, maxX: bx + 0.6, minZ: bz - 1.1, maxZ: bz + 1.1, disabled: false });
+      this.addBox(1.2, 0.06, 2.2, bx, 0.69, bz, this.mats.steel);              // yatak tablası
+      this.addBox(1.1, 0.04, 2.0, bx, 0.22, bz, this.mats.steel);              // alt raf
+      for (const [lx, lz] of [[-0.55, -1.05], [0.55, -1.05], [-0.55, 1.05], [0.55, 1.05]]) {
+        this.addBox(0.05, 0.69, 0.05, bx + lx, 0.345, bz + lz, this.mats.darkMetal);
+      }
+      this.addBox(1.2, 0.5, 0.05, bx, 0.97, bz - 1.08, this.mats.steel);       // başlık
+      const fab = fabricTexture(this.era).map || fabricTexture(this.era);
+      const sheet = new THREE.MeshStandardMaterial({ map: fab, color: past ? 0xd6dcd8 : 0x6a5e52, roughness: 0.95 });
+      this.addBox(1.1, 0.14, 2.06, bx, 0.79, bz, sheet, { tileScale: 1.2 });
+      this.addBox(0.6, 0.1, 0.34, bx, 0.91, bz - 0.8, sheet, { rx: -0.12, tileScale: 1.2 });  // yastık
+      const strap = new THREE.MeshStandardMaterial({ color: past ? 0x3a2a1c : 0x1e1712, roughness: 0.7 });
+      for (const sz of [-0.15, 0.55]) this.addBox(1.16, 0.02, 0.09, bx, 0.865, bz + sz, strap); // kayışlar
+      if (!past) this.addBox(0.5, 0.004, 0.6, bx + 0.15, 0.862, bz + 0.2, new THREE.MeshStandardMaterial({ color: 0x2a1410, roughness: 0.4, transparent: true, opacity: 0.75 })); // eski leke
+    }
     // Köşe masası (saklanma noktası: -10.8, 5.6)
     this.addBox(1.6, 0.08, 0.9, -10.8, 0.88, 5.5, this.mats.steel);
     this.addBox(0.08, 0.88, 0.08, -11.5, 0.44, 5.1, this.mats.darkMetal);
@@ -662,8 +679,18 @@ export class Chapter3 {
 
       // Havada asılı su/serum damlaları
       const drops = [];
+      // Claude Duet (22.12 Bölüm 3 kontrolü): düz mavi lekeler gibi görünüyordu; artık camsı su damlası,
+      // oyuncu içinden geçerken yüzüne yapışmasın diye yakında küçülüp kayboluyor.
+      const dropMat = new THREE.MeshStandardMaterial({
+        color: 0xcff2ff, emissive: 0x0e3a4a, emissiveIntensity: 0.55,
+        roughness: 0.04, metalness: 0.0, transparent: true, opacity: 0.4, depthWrite: false,
+      });
+      const dropGeo = new THREE.SphereGeometry(1, 16, 12);
       for (let i = 0; i < 22; i++) {
-        const drop = new THREE.Mesh(new THREE.SphereGeometry(0.032 + (i % 3) * 0.014, 8, 8), this.mats.frozenGlow);
+        const drop = new THREE.Mesh(dropGeo, dropMat);
+        const r = 0.022 + (i % 3) * 0.01;
+        drop.scale.set(r, r * 1.25, r); // hafif gözyaşı biçimi
+        drop.userData.r = r;
         const bx = -10.8 + (i * 1.37 % 5.6);
         const by = 0.7 + (i * 0.61 % 1.9);
         const bz = 6.2 + (i * 1.91 % 6.8);
@@ -671,8 +698,18 @@ export class Chapter3 {
         this.root.add(drop);
         drops.push({ mesh: drop, by, ph: i * 0.7 });
       }
-      this.anim.push((t) => {
-        for (const d of drops) d.mesh.position.y = d.by + Math.sin(t * 1.4 + d.ph) * 0.035;
+      this.anim.push((t, pp) => {
+        for (const d of drops) {
+          d.mesh.position.y = d.by + Math.sin(t * 1.4 + d.ph) * 0.035;
+          let k = 1;
+          if (pp) {
+            const dd = Math.hypot(d.mesh.position.x - pp.x, d.mesh.position.y - (pp.y ?? 1.66), d.mesh.position.z - pp.z);
+            k = THREE.MathUtils.smoothstep(dd, 0.35, 1.0);
+          }
+          const r = d.mesh.userData.r * Math.max(0.001, k);
+          d.mesh.scale.set(r, r * 1.25, r);
+          d.mesh.visible = k > 0.01;
+        }
       });
 
       // --- Donmuş Bariyerler (z = 10.6, x: -11.8..-4.7) ---
@@ -1304,7 +1341,7 @@ export class Chapter3 {
   // -------------------------------------------------------------------------
   // Güncelleme
   // -------------------------------------------------------------------------
-  update(dt, t) {
+  update(dt, t, playerPos) {
     const c3 = this.state.ch3 || {};
 
     // Kapılar
@@ -1357,7 +1394,7 @@ export class Chapter3 {
       e.light.intensity = e.base * (this.alarmMode ? 1.7 : 1.0) * k;
     }
 
-    for (const fn of this.anim) fn(t);
+    for (const fn of this.anim) fn(t, playerPos);
     if (this.dust) this.dust.rotation.y += dt * (this.era === 'past' ? 0.008 : 0.0015);
     if (this.echo && this.echo.visible) this.echoMat.opacity = 0.16 + Math.sin(t * 5) * 0.06;
   }

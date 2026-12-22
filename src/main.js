@@ -2013,6 +2013,7 @@ function updateToneLeak(dt, active) {
 }
 
 let ch3BeatTimer = 0;
+let ch3PauseAt = 0;
 function updateCh3Clock(dt) {
   const c3 = G.state.ch3;
   if (!c3 || !c3.clockStartAt) return;
@@ -2130,6 +2131,12 @@ function animate() {
       frozen.update(dt, { active: active && !G.endingShown, era: G.era, flashOn: G.flashOn && G.battery > 0 });
       updateToneLeak(dt, active);
     }
+    // Tek başına oyunda duraklatma menüsü / not okuma sırasında 13 dakikalık saat durur (22.12 Bölüm 3 kontrolü:
+    // eskiden saat Date.now ile aktığı için uzun bir duraklatmadan dönünce döngü anında patlıyordu)
+    if (G.mode === 'solo' && G.chapter === 3 && G.state.ch3 && G.state.ch3.clockStartAt) {
+      if (!active) { if (!ch3PauseAt) ch3PauseAt = Date.now(); }
+      else if (ch3PauseAt) { G.state.ch3.clockStartAt += Date.now() - ch3PauseAt; ch3PauseAt = 0; }
+    } else ch3PauseAt = 0;
     if (G.chapter === 3 && active && !G.endingShown) updateCh3Clock(dt);
 
     camera.rotation.y = G.yaw;

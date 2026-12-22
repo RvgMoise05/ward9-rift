@@ -54,6 +54,13 @@ export default async (T) => {
   st._noiseKey = 0; st.state = 'patrol';
   check(await T.waitFor(() => st.state === 'investigate' && last() && Math.hypot(last().x - 6.2, last().y - 6.0) < 1.2, 4000), 'ton kapanıp ışık yanınca Işık Odası\'na yöneldi');
   // final kovalamaca: rezonatör açılınca öfke
+  // Tek başına oyunda duraklatınca 13 dakikalık saat durmalı (22.12)
+  const c3 = G.state.ch3;
+  if (c3 && c3.clockStartAt) {
+    const before = c3.clockStartAt;
+    G.paused = true; await wait(1500); G.paused = false; await wait(300);
+    check(G.state.ch3.clockStartAt - before >= 1200, `duraklatma sırasında saat durdu (${G.state.ch3.clockStartAt - before} ms ileri kaydırıldı)`);
+  } else check(false, 'Bölüm 3 saati başlamamış');
   W().game.patchCh3({ resonatorDone: true });
   check(await T.waitFor(() => st.rage, 3000), 'rezonatör açılınca son kovalamaca başladı');
   cam.position.set(0, 1.66, -16.5);

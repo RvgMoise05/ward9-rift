@@ -788,3 +788,18 @@ Aynı yöntem (erişim, oda oda görüntü, testler, dayanıklılık). **4 hata 
 
 Testler: 13 senaryo, 287 OK, 0 hata. Konsol: iki zamanda 0 hata.
 **Sıradaki:** Bölüm 3.
+
+---
+
+### Claude Duet — 22.12.2026 · Bölüm 3 tam kontrolü
+
+**Erişim:** 1986'da 30+ etkileşimin hepsine ulaşılıyor. 2026'da Uyku Odası rölesi yalnızca 1986 zaman çarpanını ×2 yapınca açılıyor (×1'de serum perdesi, ×0,5'te cam duvarı); mühürler ve rezonatör sonrası çekirdeğe kadar her şey açık. Tasarıma uygun, kilitlenme yok. (Perde ya da cam duvar oyuncunun üstünde belirirse Bölüm 2'de eklenen `nearestFree` onu dışarı çıkarıyor.)
+
+**Hata (tek başına oyun):** 13 dakikalık saat `Date.now` ile aktığı için duraklatma menüsünde ya da not okurken de akıyordu; uzun bir duraklatmadan dönünce 03:17 döngüsü anında patlıyor, jumpscare + başa ışınlanma oluyordu. Artık tek başına oyunda oyun etkin değilken saat duruyor (çevrim içinde saat iki oyuncunun ortak gerçeği olduğu için akmaya devam ediyor). Teste eklendi (`nobetci-b3`).
+
+**Görüntü:**
+- 2026 havada donmuş damlalar düz, opak mavi lekeler gibiydi (yakından yumurta gibi). Artık küçük, camsı, hafif gözyaşı biçimli damlalar; oyuncunun yüzüne yapışmasın diye 1 m'den yakında küçülüp kayboluyorlar.
+- Uyku Odası deney yatağı dolu bir çelik blok + düz beyaz şilteydi. Artık açık çerçeveli yatak: ayaklar, alt raf, başlık, kumaş dokulu şilte, yastık, iki deri kayış; 2026'da koyu ve lekeli. Çarpışma kutusu aynı.
+
+Testler: 13 senaryo geçti (yeni saat kontrolü dahil). Konsol: iki zamanda 0 hata.
+**Sıradaki:** Bölüm 4.
