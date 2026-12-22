@@ -22,7 +22,7 @@ import { SoundScape } from './engine/soundscape.js';
 import { AssetLib } from './engine/assets.js';
 import { furnish } from './world/props.js';
 import { VoiceRadio } from './engine/voice.js';
-import { surfaceMaps } from './engine/textures.js';
+import { flashlightCookieTexture, surfaceMaps } from './engine/textures.js';
 
 // ---------------------------------------------------------------------------
 // DOM
@@ -132,7 +132,10 @@ function updateFps(dtReal) {
 }
 
 // El feneri (kameraya bağlı spot)
-const flashlight = new THREE.SpotLight(0xfff1d6, 0, 22, 0.48, 0.55, 1.3);
+// Claude Duet (22.12, ışık turu): gerçek fener deseni (sıcak öz, reflektör halkası, geniş sönük saçılma) ve
+// yumuşak kenar; eskiden karanlıkta keskin kenarlı bembeyaz bir daire gibi duruyordu
+const flashlight = new THREE.SpotLight(0xfff1d6, 0, 22, 0.62, 0.35, 1.3); // kenar yumuşaklığını desen veriyor
+flashlight.map = flashlightCookieTexture();
 flashlight.position.set(0.15, -0.1, 0.1);
 const flashTarget = new THREE.Object3D();
 flashTarget.position.set(0, 0, -6);
@@ -149,6 +152,12 @@ flashlight.shadow.normalBias = 0.03;
 // fenerin yakın çevreyi hafif aydınlatması
 const fillLight = new THREE.PointLight(0xffe6c0, 0, 3.5, 2);
 camera.add(fillLight);
+// Claude Duet (22.12, ışık turu): yansıyan ışık. Fenerin vurduğu yüzey odayı o yüzeyin renginde hafifçe aydınlatır
+// (gerçekte duvardan seken ışık çevreyi görünür kılar). Işık, fenerin çarptığı noktanın biraz önüne konur.
+const bounceLight = new THREE.PointLight(0xc8b8a0, 0, 7, 2);
+scene.add(bounceLight);
+const _bounce = { p: new THREE.Vector3(), c: new THREE.Color(0xc8b8a0), k: 0, want: 0, has: false };
+const _bounceTint = new THREE.Color(0xb8a890);
 
 // ---------------------------------------------------------------------------
 // Oyun durumu
@@ -1753,8 +1762,21 @@ function nearSurfaceFactor(dt) {
       let vis = true; for (let q = o; q && q !== world.root; q = q.parent) if (!q.visible) { vis = false; break; }
       if (!vis) continue;
       const m = o.material; if (m && (m.transparent && m.opacity < 0.6)) continue;
-      d = h.distance; break;
+      d = h.distance;
+      // yansıyan ışık için: çarpma noktası ve yüzey rengi (dokulu malzemelerde renk beyaz; nötr sıcak griye çekilir)
+      const mm = Array.isArray(m) ? m[0] : m;
+      _bounce.p.copy(h.point).addScaledVector(_eyeDir, -Math.min(1.2, h.distance * 0.5)); // yüzeyden geride: duvarda sıcak bir leke yapmasın
+      _bounce.c.copy(mm && mm.color ? mm.color : _bounceTint).lerp(_bounceTint, 0.55);
+      _bounce.has = true;
+      break;
     }
+    if (d === 99) {
+      // yakında yüzey yok: daha uzağa bak (yansıma uzaktan da gelir, ama zayıf)
+      _eyeRay.far = 9;
+      const far = _eyeRay.intersectObject(world.root, true).find((h) => !h.object.isPoints && !h.object.isSprite && !h.object.isLine && (!h.object.material || !h.object.material.transparent));
+      _eyeRay.far = 2.4;
+      if (far) { _bounce.p.copy(far.point).addScaledVector(_eyeDir, -1.2); _bounce.has = true; _bounce.dist = far.distance; } else _bounce.has = false;
+    } else _bounce.dist = d;
     _eyeTarget = d >= 2.4 ? 1 : 0.22 + 0.78 * Math.pow(Math.max(0, d - 0.25) / 2.15, 1.25);
   }
   _eyeF += (_eyeTarget - _eyeF) * Math.min(1, dt * 8);
@@ -2209,6 +2231,16 @@ function animate() {
     fi *= Math.min(nearWallFactor(), nearSurfaceFactor(dt));
     flashlight.intensity += (fi - flashlight.intensity) * Math.min(1, dt * 25);
     fillLight.intensity = flashlight.intensity * (world.flashSpill ?? 0.012);
+    // yansıyan ışık: uzaklıkla azalır (yüzeye düşen ışık 1/d²), yakında duvara gömülünce de taşmasın
+    {
+      const bd = _bounce.has ? Math.max(0.6, _bounce.dist || 3) : 99;
+      // yakın duvarda doğrudan ışık zaten güçlü: yansıma 1-2,5 m arasında devreye girer
+      _bounce.want = _bounce.has ? flashlight.intensity * 0.05 * Math.min(1, 4 / (bd * bd)) * THREE.MathUtils.smoothstep(bd, 0.8, 2.5) : 0;
+      _bounce.k += (_bounce.want - _bounce.k) * Math.min(1, dt * 10);
+      bounceLight.intensity = _bounce.k;
+      bounceLight.position.lerp(_bounce.p, Math.min(1, dt * 14));
+      bounceLight.color.lerp(_bounce.c, Math.min(1, dt * 6));
+    }
     ui.battery.style.width = G.battery.toFixed(0) + '%';
     ui.battery.classList.toggle('low', G.battery < 20);
 
@@ -2260,6 +2292,7 @@ function setLobbyEra(e) {
   if (el) { el.className = e; el.textContent = e === 'past' ? '1986\n14 MART · 02:41\nKABUL SALONU' : '2026\n14 MART · 03:17\nKABUL SALONU'; }
 }
 function updateLobby(dt) {
+  bounceLight.intensity = 0;
   lobbyT += dt; lobbySwapT -= dt;
   if (lobbySwapT <= 0) {
     lobbySwapT = 16;

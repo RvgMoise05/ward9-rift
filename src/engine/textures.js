@@ -1019,3 +1019,35 @@ export function horrorFaceTexture(variant = 0) {
   });
 }
 export function horrorFaceCanvas(variant = 0) { horrorFaceTexture(variant); return _faceCanvases[variant] || null; }
+
+// Claude Duet (22.12, ışık turu): gerçek bir el fenerinin ışık deseni (spot ışığının "cookie" dokusu).
+// Ortada sıcak bir öz, reflektörün bıraktığı hafif koyu ve açık halkalar, dışta geniş ve sönük bir saçılma;
+// camdaki leke ve çiziklerden çok hafif düzensizlik. Düz, keskin kenarlı bir daire yerine gerçek fener gibi.
+export function flashlightCookieTexture() {
+  return cached('flashlight-cookie', () => {
+    const S = 256, c = makeCanvas(S), ctx = c.getContext('2d');
+    const img = ctx.createImageData(S, S), d = img.data;
+    const rand = rng(7311);
+    // camdaki lekeler: birkaç yumuşak, düşük genlikli bozulma
+    const blobs = Array.from({ length: 9 }, () => ({ x: (rand() - 0.5) * 0.9, y: (rand() - 0.5) * 0.9, r: 0.08 + rand() * 0.2, a: (rand() - 0.5) * 0.12 }));
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const u = (x + 0.5) / S * 2 - 1, v = (y + 0.5) / S * 2 - 1;
+      const r = Math.hypot(u, v);
+      let I = 0;
+      I += Math.exp(-Math.pow(r / 0.22, 2)) * 0.5;            // sıcak öz
+      I += Math.exp(-Math.pow((r - 0.3) / 0.05, 2)) * 0.18;   // reflektör halkası
+      I += Math.exp(-Math.pow(r / 0.62, 2)) * 0.8;            // ana ışık
+      I += Math.max(0, 1 - r) * 0.25;                         // geniş saçılma
+      I -= Math.exp(-Math.pow((r - 0.24) / 0.035, 2)) * 0.05;  // öz ile halka arasındaki koyuluk
+      for (const b of blobs) I *= 1 + b.a * Math.exp(-((u - b.x) ** 2 + (v - b.y) ** 2) / (b.r * b.r));
+      I *= 1 - Math.pow(Math.min(1, r), 6);                   // kenarda yumuşakça sıfıra iner
+      const k = (y * S + x) * 4, val = Math.max(0, Math.min(255, I * 255));
+      // öz biraz daha sıcak, saçılma biraz daha soğuk (gerçek akkor/LED fener gibi)
+      d[k] = Math.min(255, val * 1.0); d[k + 1] = Math.min(255, val * (0.96 + 0.03 * (1 - r))); d[k + 2] = Math.min(255, val * (0.86 + 0.12 * r)); d[k + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    const t = toTexture(c);
+    t.wrapS = t.wrapT = 1001; // ClampToEdge
+    return t;
+  });
+}
