@@ -209,5 +209,5 @@ Ayrıntılı teknik notlar ve yapılan değişiklikler `assets/models/jumpscare/
 | Dosya | Özgün ad | Yazar | Kaynak | Lisans | Boyut | Üçgen |
 |---|---|---|---|---|---|---|
 | `assets/models/jumpscare/kadin-kafa-1.glb` | Head 03 A | Nikitos & 3130 | https://sketchfab.com/3d-models/head-03-a-04a94494d88d48d18c46b82c7ab7c7b8 | CC-BY-4.0 | 13,59 MB | 54 789 |
-| `assets/models/jumpscare/kadin-kafa-2.glb` | HEAD 3 scan | Nikitos & 3130 | https://sketchfab.com/3d-models/head-3-scan-1b14ce0f5a73497386bc1c2417451792 | CC-BY-4.0 | 7,14 MB | 54 632 |
+| `assets/models/jumpscare/erkek-kafa-1.glb` | Head scan 02 (Optimized PBR) (tarama: yaro.pro) | Cratera Games | https://sketchfab.com/3d-models/head-scan-02-optimized-pbr-2f1978b43032415c8fdf911c7acfb1a4 | CC-BY-4.0 | 23,16 MB | 21 494 |
 | `assets/models/jumpscare/selena-jumpscare.glb` | Selena | Zizian1987 | https://sketchfab.com/3d-models/selena-d60e3f3ced114952b945de00e29a5902 | CC-BY-4.0 | 10,52 MB | 54 892 |

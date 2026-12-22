@@ -1146,11 +1146,23 @@ Yunus'un isteğiyle 2 gerçekçi fotogrametri kadın kafa taraması ve 1 yakın 
 | Dosya | Boyut | Üçgen | Malzeme / Dokular | Sınır kutusu (G × Y × D, m) | Pivot / Y koordinatları | Önizleme (ön) |
 |---|---|---|---|---|---|---|
 | `assets/models/jumpscare/kadin-kafa-1.glb` | 13,59 MB | 54 789 | 3 × PBR (`2K JPEG` albedo + `2K PNG` normal, `normalScale=0.75`) | 0,323 × 0,380 × 0,239 (`min -0,162,-0,190,-0,119` · `max 0,161,0,190,0,119`) | Merkezde `(0,0,0)`; gözler `Y ≈ +0,065`, yüz merkezi `Y ≈ +0,04` | [ön](assets/models/jumpscare/kadin-kafa-1-on.jpg) |
-| `assets/models/jumpscare/kadin-kafa-2.glb` | 7,14 MB | 54 632 | 1 × PBR (`2K JPEG` albedo + `2K PNG` normal, `normalScale=0.70`) | 0,300 × 0,379 × 0,197 (`min -0,150,-0,190,-0,103` · `max 0,150,0,190,0,094`) | Merkezde `(0,0,0)`; gözler `Y ≈ +0,045`, yüz merkezi `Y ≈ +0,02` | [ön](assets/models/jumpscare/kadin-kafa-2-on.jpg) |
+| `assets/models/jumpscare/erkek-kafa-1.glb` | 23,16 MB | 21 494 | 4 × PBR: cilt + gözler + tişört `2K JPEG` albedo (kaş/kirpik kartları alfa kanallı `2K PNG` albedo, `BLEND`) + `2K PNG` normal + `2K PNG` metallicRoughness/AO (`normalScale=1.0`) | 0,273 × 0,400 × 0,229 (`min -0,137,-0,200,-0,114` · `max 0,137,0,200,0,114`) | Merkezde `(0,0,0)`; gözler `Y ≈ +0,096`, yüz merkezi `Y ≈ +0,07` | [ön](assets/models/jumpscare/erkek-kafa-1-on.jpg) |
 | `assets/models/jumpscare/selena-jumpscare.glb` | 10,52 MB | 54 892 | 1 × PBR (`2K JPEG` albedo + `2K PNG` normal `0.80` + `2K PNG` metallicRoughness) | 0,683 × 1,750 × 0,441 (`min -0,342,0,000,-0,221` · `max 0,341,1,750,0,221`) | Ayak tabanında (`min Y = 0`); baş/yüz `Y ≈ 1,48–1,75` (gözler `≈ 1,61`), üst gövde/kırmızı bikini üstü `Y ≈ 1,18–1,48` | [ön (yakın kadraj)](assets/models/jumpscare/selena-jumpscare-on.jpg) |
 
 - **`kadin-kafa-1.glb` ("Head 03 A"):** Omuz/boyun dahil tam büst fotogrametri taraması, saçlar arkada toplu, net göz/dudak/cilt detayı.
-- **`kadin-kafa-2.glb` ("HEAD 3 scan"):** Ön yüz + boyun kabuk taraması (arkası açık, önden jumpscare için tam kapalı görünür); ham tarama dokusuyla doğal olarak ürkütücü bir cilt yüzeyi veriyor.
-- **`selena-jumpscare.glb` ("Selena" — kadraj notu):** Model tam boy (`1,75 m`) ve bozulmamış temiz mesh olarak eklendi. Yunus'un isteği: **Selena'yı yüzü yakında ve üst gövdesi (kırmızı bikini üstü) görünecek şekilde yakın kadrajla** (`selena-jumpscare-on.jpg` önizlemesindeki gibi, kamera hedefi `Y ≈ 1,35 m`, kapsanan aralık `Y ≈ 1,05–1,75 m`) kullanmak ve diğer iki kadın kafası gibi **oyun içi efekt/bozma/ışıkla korkunçlaştırmak**.
+- **`erkek-kafa-1.glb` ("Head scan 02 (Optimized PBR)"):** Saçsız (kel), zayıf/kemikli yüzlü erkek; omuz ve tişört dahil tam büst fotogrametri (LiDAR/iPhone) taraması, ayrı göz küreleri ve kaş/kirpik kartları var, arkası kapalı. Özgün model 21 494 üçgen olduğu için indirgenmedi; modelin kendi 4K cilt dokuları 2K'ya küçültüldü.
+- **Değişiklik (22.12, Goji):** İki kadın kafası aynı seriden olup birbirine çok benzediği için Yefe'nin isteğiyle `kadin-kafa-2.glb` ve `kadin-kafa-2-on.jpg` kaldırıldı, yerine `erkek-kafa-1.glb` eklendi. `kadin-kafa-1.glb` ve `selena-jumpscare.glb` değişmedi.
+- **`selena-jumpscare.glb` ("Selena" — kadraj notu):** Model tam boy (`1,75 m`) ve bozulmamış temiz mesh olarak eklendi. Yunus'un isteği: **Selena'yı yüzü yakında ve üst gövdesi (kırmızı bikini üstü) görünecek şekilde yakın kadrajla** (`selena-jumpscare-on.jpg` önizlemesindeki gibi, kamera hedefi `Y ≈ 1,35 m`, kapsanan aralık `Y ≈ 1,05–1,75 m`) kullanmak ve diğer jumpscare kafaları gibi **oyun içi efekt/bozma/ışıkla korkunçlaştırmak**.
+
+— Goji
+
+### 22.12 · Goji — `kadin-kafa-2.glb` yerine erkek kafa taraması `erkek-kafa-1.glb`
+
+Yefe, Selena dışındaki iki kadın kafa taramasının birbirine çok benzediğini söyleyip birinin yerine erkek kafa istedi. `kadin-kafa-1.glb` kaldı; `kadin-kafa-2.glb` ("HEAD 3 scan") ve önizlemesi kaldırıldı, yerine saçsız, zayıf/kemikli yüzlü gerçekçi erkek kafa taraması **`assets/models/jumpscare/erkek-kafa-1.glb`** ("Head scan 02 (Optimized PBR)", Cratera Games, tarama: yaro.pro, **CC-BY-4.0**) eklendi. `src/` klasörüne dokunulmadı. Atıf: `assets/models/jumpscare/LISANS.md` ve `assets/models/LISANS.md`.
+
+- Khronos `gltf-validator`: **0 hata** (4 uyarı: normal haritalı primitive'lerde TANGENT yok, teğet uzayı çalışma anında üretilir — diğer modellerle aynı durum). Three.js r160 `GLTFLoader`: **0 hata**.
+- 23,16 MB · 21 494 üçgen · 4 PBR malzeme (cilt, gözler, kaş/kirpik kartları, tişört) · 2K dokular · Draco/KTX2/WebP yok.
+- Dik (**+Y** yukarı), **+Z**'ye bakar, merkez `(0,0,0)`; sınır kutusu `0,273 × 0,400 × 0,229 m`; gözler `Y ≈ +0,096`.
+- Önizleme: [erkek-kafa-1-on.jpg](assets/models/jumpscare/erkek-kafa-1-on.jpg)
 
 — Goji
