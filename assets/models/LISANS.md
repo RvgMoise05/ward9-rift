@@ -114,3 +114,88 @@ Ekleyen: Goji · 22.12.2026. Hepsi yine **Poly Haven**, hepsi **CC0 1.0 Universa
 - Khronos glTF Validator: 22 dosyada da 0 hata. Uyarılar yalnızca `MESH_PRIMITIVE_GENERATED_TANGENT_SPACE` (teğet verisi yok, three.js kendisi türetir).
 - Draco/meshopt yok. `duvar-saati` ve `jenerator` standart `KHR_materials_transmission` (jeneratörde ayrıca `KHR_materials_specular`) kullanır; bunlar sıkıştırma değil, three.js GLTFLoader ikisini de destekler.
 - Alınmayanlar: `steel_frame_shelves_01` (≈11 × 21 × 5 m'lik dev depo rafı, ölçeği sahneye uymuyor; yerine `steel_frame_shelves_03` = `arsiv-rafi`), `modular_pipes` (106 parçalık, yan yana dizili modüler boru kiti), `binder_notebook`, `WetFloorSign_01`, `metal_jerrycan`, `cassette_player`, `security_camera_01` (gerekirse eklenebilir).
+
+---
+
+## Gerçekçilik turu 2 — yeni modeller (29 model, Goji, 22.12.2026)
+
+Kaynak: `VARLIK-ISTEGI.md`. Hepsi **Poly Haven**, **CC0 1.0 Universal** (https://polyhaven.com/license). Bu kez **2K** glTF paketleri (`<ad>_2k.gltf` + `.bin` + `textures/*_2k.jpg`) indirildi ve önceki turlarla aynı yöntemle tek parça, dokuları gömülü `.glb` yapıldı; geometri ve düğüm yapısı değiştirilmedi. JPEG dokular 2048×2048 kaldı, yalnızca boyut için JPEG kalite 92 ile yeniden kodlandı. Hepsi istekteki "tek dosya ≤ 40 MB" sınırının altında. Khronos glTF Validator: 29 dosyada da **0 hata**; uyarılar yalnızca `MESH_PRIMITIVE_GENERATED_TANGENT_SPACE`. Draco/meshopt yok.
+
+Not: Modüler kitler (`boru-vana-seti`, `endustriyel-boru-seti`, havalandırma kanalları, `kalin-kablo-seti`) parçaları yan yana dizili hâlde gelir; sınır kutusu bütün kitin kapladığı alandır. Parçalar ayrı kök düğüm olduğu için tek tek alınıp duvara/tavana dizilebilir.
+
+| Dosya | İstekteki karşılığı | İçerik | Poly Haven adı | Yazar | Kaynak | Lisans | Boyut | Üçgen | Mesh / malzeme / doku | Sınır kutusu (G × Y × D, m) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `assets/models/endustriyel-boru-seti.glb` | Genel: duvar ve tavan boruları; B5: büyük borular ve flanşlar | 8 ayrı endüstriyel boru parçası (düz, dirsek, flanşlı), yan yana dizili | Modular Industrial Pipes 01 (`modular_industrial_pipes_01`) | Jorge Camacho | https://polyhaven.com/a/modular_industrial_pipes_01 | CC0 1.0 | 7.03 MB | 12 340 | 8 / 2 / 6 | 1.40 × 1.96 × 0.31 |
+| `assets/models/boru-vana-seti.glb` | Genel: duvar ve tavan boruları; B2: büyük vana çarkı; B5: borular ve flanşlar | 106 parçalık modüler boru kiti: metal ve PVC borular, dirsekler, T bağlantılar, vanalar/çarklar, flanşlar | Modular Pipes (`modular_pipes`) | Kuutti Siitonen | https://polyhaven.com/a/modular_pipes | CC0 1.0 | 8.32 MB | 94 856 | 106 / 2 / 6 | 4.19 × 2.44 × 0.46 |
+| `assets/models/havalandirma-kanali-dikdortgen.glb` | B4: havalandırma kanalı parçaları | 18 parçalık dikdörtgen havalandırma kanalı kiti (düz, dirsek, köşe, ayırıcı, bağlantı) | Modular Airduct Rectangular 01 (`modular_airduct_rectangular_01`) | James Ray Cock | https://polyhaven.com/a/modular_airduct_rectangular_01 | CC0 1.0 | 4.81 MB | 45 090 | 18 / 2 / 6 | 7.66 × 1.26 × 2.59 |
+| `assets/models/havalandirma-kanali-yuvarlak.glb` | B4: havalandırma kanalı parçaları + büyük havalandırma pervanesi | 16 parçalık yuvarlak kanal kiti; içinde kanal tipi fan/pervane parçaları da var (`modular_airduct_circular_fan`, `modular_airduct_rectangular_vent_fan`) | Modular Airduct Circular 01 (`modular_airduct_circular_01`) | Riley Queen | https://polyhaven.com/a/modular_airduct_circular_01 | CC0 1.0 | 2.40 MB | 14 280 | 16 / 2 / 3 | 4.17 × 1.32 × 1.46 |
+| `assets/models/kalin-kablo-seti.glb` | B5: kalın kablolar ve kablo kanalı | 49 parçalık modüler elektrik kablosu kiti (düz, kıvrım, köşe, bağlantı, buat kutuları) | Modular Electric Cables (`modular_electric_cables`) | Kuutti Siitonen | https://polyhaven.com/a/modular_electric_cables | CC0 1.0 | 8.30 MB | 42 078 | 49 / 2 / 6 | 2.08 × 0.76 × 0.21 |
+| `assets/models/plastik-supurge.glb` | Genel: paspas ve kova (süpürge) | Plastik süpürge | Plastic Broom (`plastic_broom`) | L | https://polyhaven.com/a/plastic_broom | CC0 1.0 | 2.04 MB | 18 736 | 1 / 2 / 4 | 0.42 × 1.20 × 0.57 |
+| `assets/models/tahta-kova.glb` | Genel: paspas ve kova | Ahşap kova (kulplu) | Wooden Bucket 01 (`wooden_bucket_01`) | James Ray Cock | https://polyhaven.com/a/wooden_bucket_01 | CC0 1.0 | 3.52 MB | 5 116 | 2 / 1 / 3 | 0.37 × 0.55 × 0.34 |
+| `assets/models/tahta-kova-2.glb` | Genel: paspas ve kova — ikinci varyant | Alçak, geniş ahşap kova/leğen | Wooden Bucket 02 (`wooden_bucket_02`) | James Ray Cock | https://polyhaven.com/a/wooden_bucket_02 | CC0 1.0 | 3.71 MB | 7 252 | 3 / 1 / 3 | 0.61 × 0.35 × 0.62 |
+| `assets/models/faras.glb` | Genel: paspas ve kova (ek temizlik eşyası) | Faraş | Dustpan (`dustpan`) | Balen | https://polyhaven.com/a/dustpan | CC0 1.0 | 3.97 MB | 4 332 | 1 / 1 / 3 | 0.33 × 0.10 × 0.37 |
+| `assets/models/islak-zemin-tabelasi.glb` | Genel: ek (ıslak zemin uyarı tabelası) | Sarı katlanır "Caution Wet Floor" tabelası | Wet Floor Sign 01 (`WetFloorSign_01`) | Fran Calvente | https://polyhaven.com/a/WetFloorSign_01 | CC0 1.0 | 0.74 MB | 228 | 1 / 1 / 3 | 0.30 × 0.63 × 0.36 |
+| `assets/models/yangin-alarm-butonu.glb` | Genel: ek (yangın alarm butonu) | Kırmızı duvar tipi yangın alarm butonu | Fire Alarm (`fire_alarm`) | Slinc | https://polyhaven.com/a/fire_alarm | CC0 1.0 | 2.90 MB | 2 705 | 2 / 1 / 3 | 0.10 × 0.14 × 0.03 |
+| `assets/models/kepenk-kapi.glb` | Genel: kapı (metal kepenk) — hastane kapısı değil | Metal kepenk kapı, grafitili varyant düğümüyle | Rollershutter Door (`rollershutter_door`) | MP | https://polyhaven.com/a/rollershutter_door | CC0 1.0 | 3.64 MB | 1 104 | 2 / 2 / 4 | 3.08 × 2.40 × 0.30 |
+| `assets/models/guvenlik-kamerasi.glb` | Genel/B4: ek (güvenlik kamerası) | Duvara monte güvenlik kamerası | Security Camera 01 (`security_camera_01`) | Alexander Otterbeck, Yann Kervran | https://polyhaven.com/a/security_camera_01 | CC0 1.0 | 3.05 MB | 13 571 | 1 / 2 / 4 | 0.17 × 0.29 × 0.55 |
+| `assets/models/boyali-ahsap-dolap.glb` | B1: dosya dolabı (yakın karşılık: boyalı ahşap dolap) | Beyaz boyalı, eski ahşap dolap | Painted Wooden Cabinet (`painted_wooden_cabinet`) | Kirill Sannikov | https://polyhaven.com/a/painted_wooden_cabinet | CC0 1.0 | 2.70 MB | 2 227 | 5 / 1 / 3 | 1.20 × 1.18 × 0.62 |
+| `assets/models/eski-tuplu-televizyon.glb` | B1: eski tüplü televizyon | Eski tüplü TV (ilk turdaki `eski-monitor.glb` = Television 02'den farklı model) | Television 01 (`Television_01`) | Gabriel Radić | https://polyhaven.com/a/Television_01 | CC0 1.0 | 1.55 MB | 1 918 | 1 / 1 / 3 | 0.60 × 0.46 × 0.47 |
+| `assets/models/sigorta-panosu.glb` | B1: sigorta panosu / şalter | Gri sigorta panosu, kapaklı, sigorta ve şalterler | Power Box 01 (`power_box_01`) | Rico Cilliers, Yann Kervran | https://polyhaven.com/a/power_box_01 | CC0 1.0 | 3.69 MB | 21 272 | 2 / 1 / 3 | 0.46 × 0.50 × 0.40 |
+| `assets/models/elektrik-panosu-2.glb` | B1: sigorta panosu — ikinci varyant | Yeşil metal elektrik panosu | Utility Box 02 (`utility_box_02`) | James Ray Cock | https://polyhaven.com/a/utility_box_02 | CC0 1.0 | 2.82 MB | 6 268 | 1 / 1 / 3 | 0.92 × 1.12 × 0.43 |
+| `assets/models/klasor.glb` | B2: karton dosya / klasör (kâğıt yığınları için de) | Klasör/dosya | Binder Notebook (`binder_notebook`) | DaDrood | https://polyhaven.com/a/binder_notebook | CC0 1.0 | 2.36 MB | 18 077 | 2 / 1 / 3 | 0.58 × 0.03 × 0.20 |
+| `assets/models/eski-kompresor.glb` | B2: su pompası (yakın karşılık: eski kompresör) ve B5: sanayi tipi makine | Eski, paslı kompresör: motor, yatay tank, hortum | Old Military Compressor (`old_military_compressor`) | Brian Speight | https://polyhaven.com/a/old_military_compressor | CC0 1.0 | 6.44 MB | 79 042 | 1 / 2 / 4 | 0.60 × 1.18 × 1.68 |
+| `assets/models/tasinabilir-kasetcalar.glb` | B2: makaralı teyp (yakın karşılık: kasetçalar) | Taşınabilir kasetçalar | Portable Cassette Player (`portable_cassette_player`) | Mateusz Sadek | https://polyhaven.com/a/portable_cassette_player | CC0 1.0 | 4.52 MB | 13 307 | 3 / 2 / 4 | 0.17 × 0.13 × 0.04 |
+| `assets/models/kasetcalar.glb` | B2: makaralı teyp (yakın karşılık) — ikinci varyant | Kasetçalar | Cassette Player (`cassette_player`) | Oday Abuzaeed | https://polyhaven.com/a/cassette_player | CC0 1.0 | 3.92 MB | 4 830 | 2 / 3 / 9 | 0.13 × 0.24 × 0.05 |
+| `assets/models/buyuk-teyp.glb` | B2: makaralı teyp (yakın karşılık: büyük teyp) | Büyük taşınabilir teyp (boombox) | Boombox (`boombox`) | Thomas Paul Mouilleron | https://polyhaven.com/a/boombox | CC0 1.0 | 4.12 MB | 10 168 | 1 / 2 / 5 | 0.72 × 0.47 × 0.19 |
+| `assets/models/bunsen-beki.glb` | B3: cam laboratuvar malzemeleri (ek: bunsen beki) | Bunsen beki | Bunsen Burner (`bunsen_burner`) | BKS | https://polyhaven.com/a/bunsen_burner | CC0 1.0 | 3.45 MB | 8 434 | 2 / 1 / 3 | 0.14 × 0.17 × 0.14 |
+| `assets/models/endustriyel-mikroskop.glb` | B3: laboratuvar cihazı (ek) | Endüstriyel mikroskop | Industrial Microscope (`industrial_microscope`) | Lukas Walzer | https://polyhaven.com/a/industrial_microscope | CC0 1.0 | 3.20 MB | 16 598 | 2 / 1 / 3 | 0.21 × 0.46 × 0.50 |
+| `assets/models/tavan-pervanesi.glb` | B4: büyük endüstriyel havalandırma pervanesi (yakın karşılık: tavan pervanesi) | Tavan pervanesi, 3 kanat | Ceiling Fan (`ceiling_fan`) | Ulan Cabanilla | https://polyhaven.com/a/ceiling_fan | CC0 1.0 | 2.32 MB | 16 356 | 2 / 1 / 5 | 1.46 × 0.52 × 1.46 |
+| `assets/models/alet-arabasi.glb` | B4: ilaç arabası (yakın karşılık: tekerlekli alet arabası) | Yeşil tekerlekli metal alet/servis arabası | Tool Cart (`tool_cart`) | Savva Zakharov | https://polyhaven.com/a/tool_cart | CC0 1.0 | 4.62 MB | 29 394 | 1 / 1 / 3 | 1.27 × 0.96 × 0.75 |
+| `assets/models/dis-klima-unitesi.glb` | B4/B5: sanayi tipi makine / havalandırma ünitesi (yakın karşılık) | Dış klima üniteleri: temiz ve paslı varyantlar | Exterior Aircon Unit (`exterior_aircon_unit`) | Monsta3D | https://polyhaven.com/a/exterior_aircon_unit | CC0 1.0 | 12.72 MB | 18 986 | 2 / 4 / 12 | 1.80 × 0.93 × 0.37 |
+| `assets/models/eski-matkap-tezgahi.glb` | B5: sanayi tipi makine | Eski sütunlu matkap tezgâhı | Old Drill Press (`old_drill_press`) | Harsh Vardhan Singh | https://polyhaven.com/a/old_drill_press | CC0 1.0 | 2.87 MB | 21 842 | 2 / 1 / 3 | 0.53 × 1.05 × 0.61 |
+| `assets/models/matkap-tezgahi.glb` | B5: sanayi tipi makine — ikinci varyant | Sütunlu matkap tezgâhı | Drill Press 01 (`drill_press_01`) | Viktor | https://polyhaven.com/a/drill_press_01 | CC0 1.0 | 4.96 MB | 58 526 | 13 / 1 / 3 | 0.35 × 0.90 × 0.60 |
+
+Turu 2 modelleri toplamı: 29 model, 120 679 892 bayt (~120.7 MB).
+
+### Turu 2: sınır kutuları ve pivot
+
+| Dosya | min (x, y, z) | max (x, y, z) | Pivot / not |
+|---|---|---|---|
+| `endustriyel-boru-seti.glb` | (-0.704, -1.002, -0.128) | (0.699, 0.952, 0.179) | orijin modelin içinde; min y = -1.002, zemine koymak için y +1.002 kaydır; 8 ayrı kök düğüm (parçalar tek tek kullanılabilir). |
+| `boru-vana-seti.glb` | (-2.056, -0.000, -0.115) | (2.132, 2.435, 0.343) | zeminde (min y ≈ -0.000); 106 ayrı kök düğüm (parçalar tek tek kullanılabilir). |
+| `havalandirma-kanali-dikdortgen.glb` | (-3.332, -0.706, -1.050) | (4.331, 0.550, 1.537) | orijin modelin içinde; min y = -0.706, zemine koymak için y +0.706 kaydır; yatayda orijinden kayık (merkez x ≈ 0.50, z ≈ 0.24); 18 ayrı kök düğüm (parçalar tek tek kullanılabilir). **Dikkat:** bir malzemenin normal dokusu DirectX düzeninde (`nor_dx`); three.js yeşil kanalı ters görünebilir, gerekirse o malzemede `normalScale.y = -1`. |
+| `havalandirma-kanali-yuvarlak.glb` | (-2.085, -0.272, -0.041) | (2.085, 1.053, 1.422) | orijin modelin içinde; min y = -0.272, zemine koymak için y +0.272 kaydır; yatayda orijinden kayık (merkez x ≈ 0.00, z ≈ 0.69); 16 ayrı kök düğüm (parçalar tek tek kullanılabilir). |
+| `kalin-kablo-seti.glb` | (-0.729, -0.000, -0.107) | (1.348, 0.757, 0.107) | zeminde (min y ≈ -0.000); yatayda orijinden kayık (merkez x ≈ 0.31, z ≈ 0.00); 49 ayrı kök düğüm (parçalar tek tek kullanılabilir). |
+| `plastik-supurge.glb` | (-0.208, -0.000, -0.528) | (0.208, 1.197, 0.039) | zeminde (min y ≈ -0.000). |
+| `tahta-kova.glb` | (-0.184, 0.000, -0.170) | (0.183, 0.550, 0.172) | zeminde (min y ≈ 0.000); 2 ayrı kök düğüm (parçalar tek tek kullanılabilir). |
+| `tahta-kova-2.glb` | (-0.308, 0.000, -0.309) | (0.308, 0.351, 0.308) | zeminde (min y ≈ 0.000); 3 ayrı kök düğüm (parçalar tek tek kullanılabilir). |
+| `faras.glb` | (-0.166, -0.001, -0.192) | (0.166, 0.100, 0.176) | zeminde (min y ≈ -0.001). |
+| `islak-zemin-tabelasi.glb` | (-0.150, 0.002, -0.193) | (0.150, 0.632, 0.165) | zeminde (min y ≈ 0.002). |
+| `yangin-alarm-butonu.glb` | (-0.050, -0.077, 0.000) | (0.050, 0.066, 0.027) | orijin modelin içinde; min y = -0.077, zemine koymak için y +0.077 kaydır; 2 ayrı kök düğüm (parçalar tek tek kullanılabilir). |
+| `kepenk-kapi.glb` | (-0.540, 0.000, -0.001) | (2.540, 2.400, 0.299) | zeminde (min y ≈ 0.000); yatayda orijinden kayık (merkez x ≈ 1.00, z ≈ 0.15); 2 ayrı kök düğüm (parçalar tek tek kullanılabilir). Graffiti katmanı ayrı düğüm (`rollershutter_door_graffiti`), istenirse gizlenebilir. |
+| `guvenlik-kamerasi.glb` | (-0.085, -0.025, -0.303) | (0.085, 0.261, 0.250) | zeminde (min y ≈ -0.025). |
+| `boyali-ahsap-dolap.glb` | (-0.595, -0.000, -0.282) | (0.600, 1.181, 0.334) | zeminde (min y ≈ -0.000); 5 ayrı kök düğüm (parçalar tek tek kullanılabilir). |
+| `eski-tuplu-televizyon.glb` | (-0.300, -0.000, -0.258) | (0.300, 0.457, 0.212) | zeminde (min y ≈ -0.000). |
+| `sigorta-panosu.glb` | (-0.286, -0.252, -0.047) | (0.175, 0.252, 0.352) | orijin modelin içinde; min y = -0.252, zemine koymak için y +0.252 kaydır; 2 ayrı kök düğüm (parçalar tek tek kullanılabilir). |
+| `elektrik-panosu-2.glb` | (-0.460, 0.000, -0.210) | (0.460, 1.120, 0.222) | zeminde (min y ≈ 0.000). |
+| `klasor.glb` | (-0.157, -0.002, -0.100) | (0.427, 0.023, 0.100) | zeminde (min y ≈ -0.002); 2 ayrı kök düğüm (parçalar tek tek kullanılabilir). |
+| `eski-kompresor.glb` | (-0.721, -0.002, -5.057) | (-0.123, 1.177, -3.381) | zeminde (min y ≈ -0.002); yatayda orijinden kayık (merkez x ≈ -0.42, z ≈ -4.22). |
+| `tasinabilir-kasetcalar.glb` | (-0.064, -0.056, -0.017) | (0.108, 0.074, 0.023) | orijin modelin içinde; min y = -0.056, zemine koymak için y +0.056 kaydır; 3 ayrı kök düğüm (parçalar tek tek kullanılabilir). |
+| `kasetcalar.glb` | (-0.065, -0.111, -0.000) | (0.064, 0.126, 0.049) | orijin modelin içinde; min y = -0.111, zemine koymak için y +0.111 kaydır; 2 ayrı kök düğüm (parçalar tek tek kullanılabilir). |
+| `buyuk-teyp.glb` | (-0.362, 0.000, -0.073) | (0.362, 0.470, 0.113) | zeminde (min y ≈ 0.000). |
+| `bunsen-beki.glb` | (-0.069, 0.000, -0.069) | (0.069, 0.173, 0.069) | zeminde (min y ≈ 0.000); 2 ayrı kök düğüm (parçalar tek tek kullanılabilir). |
+| `endustriyel-mikroskop.glb` | (-0.094, -0.002, -0.331) | (0.121, 0.460, 0.167) | zeminde (min y ≈ -0.002); 2 ayrı kök düğüm (parçalar tek tek kullanılabilir). |
+| `tavan-pervanesi.glb` | (-0.732, -0.516, -0.731) | (0.731, 0.000, 0.732) | tavandan asılır/monte: üst yüzey y ≈ 0.000, gövde aşağı iner; 2 ayrı kök düğüm (parçalar tek tek kullanılabilir). |
+| `alet-arabasi.glb` | (-0.658, -0.004, -0.385) | (0.616, 0.961, 0.369) | zeminde (min y ≈ -0.004). |
+| `dis-klima-unitesi.glb` | (-0.893, -0.320, -0.216) | (0.907, 0.608, 0.158) | orijin modelin içinde; min y = -0.320, zemine koymak için y +0.320 kaydır; 2 ayrı kök düğüm (parçalar tek tek kullanılabilir). Temiz ve paslı üniteler ayrı düğümler. |
+| `eski-matkap-tezgahi.glb` | (-0.359, 0.000, -0.428) | (0.168, 1.050, 0.182) | zeminde (min y ≈ 0.000); 2 ayrı kök düğüm (parçalar tek tek kullanılabilir). |
+| `matkap-tezgahi.glb` | (-0.194, 0.000, -0.353) | (0.160, 0.901, 0.246) | zeminde (min y ≈ 0.000); 13 ayrı kök düğüm (parçalar tek tek kullanılabilir). |
+
+### Turu 2: CC0 olarak bulunamayan istenen modeller
+
+- **Gerçek hastane kapısı (kasası ile):** Poly Haven'da yok; en yakın metal kapı `kepenk-kapi.glb` (kepenk). İlk turdaki `kapi.glb` eski ahşap çift kanatlı kapı.
+- **Serum askısı, sedye/tekerlekli yatak, lavabo, radyatör, havalandırma ızgarası, acil çıkış tabelası, yangın dolabı, kırık cam parçaları:** Poly Haven'da yok (ShareTextures CC0 taranmış model kitaplığında da hastane eşyası yok).
+- **Kabul bankosu, perde raylı hastane yatağı + perde, kartoteks dolabı (ilk turdaki `cekmeceli-dolap.glb` kartoteks olarak var), çelik kasa kapısı, laboratuvar tezgâhı, osiloskop, santrifüj, EEG cihazı / tıbbi monitör, ameliyat masası, gözetleme pencereli çelik hücre kapısı, kayışlı yatak, hemşire istasyonu masası, büyük trafo, kontrol konsolu:** CC0 gerçekçi model bulunamadı.
+- **Makaralı teyp:** makaralı (reel-to-reel) CC0 model yok; üç kasetçalar/teyp yakın karşılık olarak eklendi.
+- **Sandalye, metal dolap:** ilk turda zaten var (`plastik-sandalye.glb`, `metal-dolap.glb`); tekrar eklenmedi.
+- **Yaratık:** gerçekçi, CC0, iskeletli + animasyonlu insan/yaratık modeli bulunamadı. Poly Haven'daki tek yaratık `street_rat` (fare). İstekte belirtildiği gibi uğraşılmadı; mevcut Quaternius modeli duruyor.
