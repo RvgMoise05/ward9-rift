@@ -1166,3 +1166,14 @@ Yefe, Selena dışındaki iki kadın kafa taramasının birbirine çok benzediğ
 - Önizleme: [erkek-kafa-1-on.jpg](assets/models/jumpscare/erkek-kafa-1-on.jpg)
 
 — Goji
+
+### 22.12 · Claude — Gerçek kafa taramalarıyla jumpscare yüzü
+
+Yunus "çizim gibi, yapmacık" dediği için yüz jumpscare'i artık Goji'nin iki fotogrametri kafasıyla yapılıyor (`src/engine/scanface.js`, `jumpscare.js` içinde `_animScan`).
+- Hafif kopyalar: `erkek-kafa-1-2k.glb` (3,5 MB) ve `kadin-kafa-1-2k.glb` (2,9 MB), 2K WebP. Her kalitede yüklenir; shader yüklenince önceden derlenir (jumpscare anında takılma olmasın).
+- Bozma (shader ile): çene dudak çizgisinden 8-12 cm sarkar, dudak çizgisindeki gerilen üçgenler zifiri ağız boşluğu olur (ışığı ve yansımayı da yutar); ağız yanlara yırtılır, çene yana kayabilir; gözler kapkara ve ıslak ya da sütbeyazı; göz çevresi çökük, morarmış; deri soğuk gri-yeşil, lekeli, ince damarlı; gözlerden kara izler süzülür; boyun ve omuzlar karanlığa karışır; deri altında hafif kıpırdanma.
+- 4 biçim (`SCAN_VARIANTS`): erkek kara göz, kadın kara göz (yana kayık çene, eğik baş), erkek sütbeyazı göz, kadın sütbeyazı göz. Aynısı arka arkaya gelmez.
+- Hareket: bir kare zifiri karanlık, sonra kafa 0,24 m önde; 35-95 ms'de bir yeni duruşa sertçe atlayarak seğirir, hızlı titrer; ara karelerde gözler ekranı doldurur (eski tam ekran çizim flaşının yerine); sonda karanlığa geri çekilir. Işığa duyarlı modda flaş ve kesik kareler yok.
+- Işık: sahneye yeni ışık eklenmedi (tüm shader'ları yeniden derletirdi); `bounceLight` jumpscare süresince yüzün altına taşınır (soğuk, 0,55), fener 0,9'a kısılır.
+- Kafalar yüklenemezse eski çizim yüz yedek olarak kalır (`trigger({ kind: 'face', drawn: true })` ile de zorlanabilir).
+- `selena-jumpscare.glb` kullanılmadı: bikinili tam boy bir model, jumpscare'in amacına uymuyor. Dosya repoda 10,5 MB yer tutuyor; kaldırılıp kaldırılmayacağı Yunus'a soruldu.

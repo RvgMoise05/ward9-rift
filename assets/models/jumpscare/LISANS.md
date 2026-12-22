@@ -33,3 +33,9 @@ Goji · 22.12.2026
 - **Dokular:** Özgün modelde 4K cilt renk ve normal haritası vardı; cilt renk dokusu **2048×2048 JPEG** (kalite 90), cilt normal haritası **2048×2048 PNG** olarak küçültüldü. Tişört renk dokusu 2K JPEG; tişört/göz/kaş normal haritaları ve tüm `metallicRoughness` (AO dahil) haritaları özgün **2K PNG** olarak korundu (kayıpsız `oxipng`). Kaş/kirpik kartlarının renk dokusu saydamlık (alfa) kanalı taşıdığı için **2K PNG (RGBA)** olarak bırakıldı (`alphaMode = BLEND`). Normal haritaları modelin kendi haritalarıdır, yeniden fırınlama gerekmedi. Draco, KTX2 ve WebP kullanılmadı.
 - **Yön ve ölçek:** Dik (**+Y** yukarı), ön yüz **+Z**'ye bakar, sınır kutusu merkezi **(0,0,0)**; yükseklik **0,400 m** (omuz/tişört dahil büst), gözler `Y ≈ +0,096`.
 - **Önizleme:** `erkek-kafa-1-on.jpg` (640×800) aynı lisans ve atıf kapsamındadır.
+
+## Oyunda kullanılan hafif kopyalar (Claude Duet, 22.12.2026)
+
+- `erkek-kafa-1-2k.glb` (3,54 MB) ve `kadin-kafa-1-2k.glb` (2,87 MB): aynı modeller, dokular 2048 px WebP'ye çevrildi (gltf-transform, kalite 80), geometri değişmedi. Atıf ve lisans yukarıdakiyle aynı (CC-BY-4.0).
+- Oyun bu kopyaları `src/engine/scanface.js` ile kodla bozar (sarkan çene, kara ya da sütbeyazı gözler, ölü deri). Bu bir değişikliktir; CC-BY-4.0 buna izin verir.
+- `selena-jumpscare.glb` oyunda kullanılmıyor.

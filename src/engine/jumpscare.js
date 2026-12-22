@@ -6,6 +6,7 @@
 // ============================================================================
 import * as THREE from 'three';
 import { entityFaceTexture, horrorFaceTexture, horrorFaceCanvas, FACE_VARIANTS } from './textures.js';
+import { buildScanHead, applyScanVariant, SCAN_VARIANTS } from './scanface.js';
 
 export class JumpscareDirector {
   /**
@@ -30,6 +31,12 @@ export class JumpscareDirector {
     this.shake = 0;
     this.count = 0;
     this._buildEntity();
+    // Claude Duet (22.12): gerçek taranmış kafalar yüklenince yüz jumpscare'i onlarla yapılır (scanface.js)
+    this.scan = {};
+    this.scanVariants = [];
+    this._scanLast = -1;
+    this.rig = null;       // jumpscare ışığı (main.js bounceLight'ı buraya taşır)
+    this.flashCap = null;  // yüz kameranın dibindeyken fener bembeyaz yakmasın
     // Claude Duet (22.12): tam ekran yüz flaşı — 3B yüzün yanında 2-3 karelik bilinçaltı görüntü
     this._variant = -1;
     this._faceUrls = [];
@@ -39,6 +46,19 @@ export class JumpscareDirector {
       this.d.overlay.appendChild(img);
       this.faceImg = img;
     }
+  }
+
+  /** Goji'nin taranmış kafalarından birini ekler (key: 'erkek' | 'kadin'). */
+  addScanHead(key, gltf) {
+    if (!gltf || this.scan[key]) return;
+    try {
+      const head = buildScanHead(gltf, key);
+      this.d.scene.add(head.group);
+      this.scan[key] = head;
+      this.scanVariants = SCAN_VARIANTS.map((v, i) => ({ ...v, i })).filter((v) => this.scan[v.head]);
+      // shader'ı şimdi derle: jumpscare anında takılma olmasın
+      if (this.d.compile) { head.group.visible = true; try { this.d.compile(head.group); } catch (e) { /* önemli değil */ } head.group.visible = false; }
+    } catch (e) { console.warn('Taranmış kafa kurulamadı:', key, e && e.message); }
   }
 
   _faceUrl(v) {
@@ -112,7 +132,20 @@ export class JumpscareDirector {
     this.count++;
     const audio = this.d.audio;
     this.entity.scale.set(1, 1, 1);
-    if (kind === 'face') {
+    if (kind === 'face' && this.scanVariants.length && !opts.drawn) {
+      // gerçek taranmış kafa, her seferinde başka bir bozulma (aynısı arka arkaya gelmez)
+      const list = this.scanVariants;
+      let v = list[Math.floor(Math.random() * list.length)];
+      if (list.length > 1) while (v.i === this._scanLast) v = list[Math.floor(Math.random() * list.length)];
+      if (opts.variant != null && list.find((x) => x.i === opts.variant)) v = list.find((x) => x.i === opts.variant);
+      this._scanLast = v.i;
+      const head = this.scan[v.head];
+      applyScanVariant(head, v);
+      this.active.scan = { head, v, jerkT: 0, yaw: 0, pitch: 0, roll: 0, snap: 0 };
+      if (audio.faceStinger) audio.faceStinger(intensity); else audio.screech(0.7 + intensity * 0.3);
+      this.shake = 1.25 * intensity;
+      this.entity.visible = false;
+    } else if (kind === 'face') {
       // her seferinde farklı bir yüz (aynısı arka arkaya gelmez)
       const v = (this._variant + 1 + Math.floor(Math.random() * (FACE_VARIANTS - 1))) % FACE_VARIANTS;
       this._variant = v;
@@ -152,6 +185,8 @@ export class JumpscareDirector {
     this.faceMat.opacity = 0;
     this.bodyMat.opacity = 0;
     this.entity.scale.set(1, 1, 1);
+    for (const k in this.scan) { this.scan[k].group.visible = false; this.scan[k].U.uOpen.value = 0; }
+    this.rig = null; this.flashCap = null;
     if (this.d.overlay) { this.d.overlay.classList.add('hidden'); this.d.overlay.style.setProperty('--face', '0'); }
     if (was && was.kind === 'apparition') this.d.blackoutLights(0.7); // görüntü kaybolurken ışıklar bir an söner
   }
@@ -193,6 +228,51 @@ export class JumpscareDirector {
     if (this.d.overlay) this.d.overlay.style.setProperty('--face', f.toFixed(2));
   }
 
+  // Gerçek kafa: bir kare zifiri karanlık, sonra kafa kameranın dibinde. Sarsak, kesik kesik titreyerek
+  // seğirir; çene insanın açamayacağı kadar sarkar. Alttan soğuk bir ışık, fener ise sönük ve kesik kesik.
+  _animScan(a, cam) {
+    const S = a.scan, head = S.head, g = head.group, U = head.U;
+    const dark = 0.07;
+    const p = a.t / a.duration;
+    if (this.d.overlay) this.d.overlay.style.setProperty('--face', '0');
+    this.flashCap = 0.9;
+    if (a.t < dark) { g.visible = false; this.rig = null; return; }
+    const k = Math.min(1, (a.t - dark) / 0.1);
+    const ease = 1 - Math.pow(1 - k, 3);
+    let dist = THREE.MathUtils.lerp(0.75, 0.24, ease) - Math.min(0.04, Math.max(0, a.t - 0.25) * 0.035);
+    // kaçarken geri çekilip karanlığa gömülür
+    const out = p > 0.84 ? (p - 0.84) / 0.16 : 0;
+    dist += out * out * 0.9;
+    // ara karelerde gözler ekranı doldurur (eski tam ekran flaşın yerine)
+    S.snap = Math.max(0, S.snap - 1);
+    if (!this.reduceFlash && S.snap === 0 && p > 0.15 && p < 0.7 && Math.random() < 0.05) S.snap = 2;
+    if (S.snap > 0) dist = 0.16;
+    // kesik kesik seğirme: ara ara yeni bir duruşa sertçe atlar
+    S.jerkT -= Math.max(0, a.t - (S.lastT ?? a.t)); S.lastT = a.t;
+    if (S.jerkT <= 0) {
+      S.jerkT = 0.035 + Math.random() * 0.06;
+      const j = a.intensity;
+      S.yaw = (Math.random() - 0.5) * 0.24 * j; S.pitch = (Math.random() - 0.5) * 0.16 * j; S.roll = (Math.random() - 0.5) * 0.3 * j;
+    }
+    const vib = Math.sin(a.t * 61 + a.rollSeed) * 0.045;
+    const dir = new THREE.Vector3(); cam.getWorldDirection(dir);
+    g.position.copy(cam.position).addScaledVector(dir, dist);
+    g.quaternion.copy(cam.quaternion);
+    g.rotateY(S.yaw + vib); g.rotateX(S.pitch - 0.05); g.rotateZ(S.roll + S.v.tilt + Math.sin(a.t * 2.3) * 0.05);
+    g.scale.setScalar(1.06);
+    // ağız: hızla sonuna kadar açılır, çığlıkla atar
+    const open = Math.min(1, Math.max(0, (a.t - dark - 0.03) / 0.16));
+    U.uOpen.value = open * (0.86 + 0.14 * Math.max(0, Math.sin(a.t * 12))) * (1 - out * 0.5);
+    U.uTime.value = a.t; U.uFlutter.value = 1;
+    const strobe = !this.reduceFlash && p > 0.2 && Math.random() < 0.06;
+    g.visible = !strobe;
+    // ışık: yüzün altından ve biraz önünden soğuk, çiğ bir ışık
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+    const pos = g.position.clone().addScaledVector(up, -0.17).addScaledVector(dir, -0.17);
+    const flick = this.reduceFlash ? 1 : (Math.random() < 0.12 ? 0.35 : 1);
+    this.rig = { pos, color: 0xb8c8d8, intensity: 0.55 * flick * (1 - out) };
+  }
+
   /**
    * @param {number} dt
    * @param {object} ctx { danger: 0..1 (bölge tehlikesi), moving: bool }
@@ -221,7 +301,9 @@ export class JumpscareDirector {
       a.t += dt;
       const p = a.t / a.duration;
       const cam = this.d.camera;
-      if (a.kind === 'face') {
+      if (a.kind === 'face' && a.scan) {
+        this._animScan(a, cam);
+      } else if (a.kind === 'face') {
         this._animFace(a, cam);
       } else if (a.kind === 'apparition') {
         // koridorun ucunda, fenerin menzilinin hemen dışında duran uzun bir figür

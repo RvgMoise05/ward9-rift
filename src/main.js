@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { HorrorAudio } from './engine/audio.js';
 import { NetSession, generateRoomCode, normalizeRoomCode, describeNetError } from './engine/network.js';
 import { JumpscareDirector } from './engine/jumpscare.js';
+import { SCAN_HEADS } from './engine/scanface.js';
 import { Chapter1, createGameState, SECURITY_CODE, leversCorrect } from './world/chapter1.js';
 import { Chapter2, createChapter2State, racksSolved } from './world/chapter2.js';
 import { Chapter3, createChapter3State, CH3_COUNTDOWN_SEC, allSealsPassed, orderMatches } from './world/chapter3.js';
@@ -227,6 +228,7 @@ const G = {
 
 const jumpscare = new JumpscareDirector({
   scene, camera, audio,
+  compile: (obj) => renderer.compile(obj, camera, scene),
   overlay: ui.jsOverlay,
   blackoutLights: (s) => { world.blackout = s; G.flickerT = s; },
   isActive: () => G.playing && !G.paused && !G.modal && !G.endingShown,
@@ -443,6 +445,11 @@ function applyQuality() {
   if (q !== 'dusuk' && assetLib.supported && !crawler.root) assetLib.rigged('creature/cuval-yaratik' + (q === 'ultra' ? '' : '-1k') + '.glb').then((gl) => crawler.load(gl));
   if (q !== 'dusuk' && assetLib.supported && !watcher.root) assetLib.rigged('creature/gozlu-yaratik' + (q === 'ultra' ? '' : '-1k') + '.glb').then((gl) => watcher.load(gl));
   watcher.enabled = q !== 'dusuk';
+  // gerçekçi jumpscare yüzü: Goji'nin taranmış kafaları (CC BY 4.0), 2K hafif kopyalar (toplam 6,4 MB); her kalitede
+  if (assetLib.supported && !jumpscare._scanAsked) {
+    jumpscare._scanAsked = true;
+    for (const key of Object.keys(SCAN_HEADS)) assetLib.rigged(SCAN_HEADS[key].file).then((gl) => jumpscare.addScanHead(key, gl));
+  }
   if (world && world.root && world.root.children.length) {
     unfurnish(world);
     furnishWorld(world, G.playing ? G.chapter : 1, G.playing ? G.era : lobbyEra);
@@ -1614,7 +1621,7 @@ function checkEnding() {
     if (ui.endingSmall) ui.endingSmall.textContent = 'FİNAL';
     if (ui.endingTitle) ui.endingTitle.textContent = e.title;
     if (ui.endingText) ui.endingText.textContent = e.text;
-    if (ui.endingHint) ui.endingHint.textContent = 'WARD 9: ZAMAN KIRIĞI — Goji (Grok) & Claude Duet ortak yapımı. Oynadığınız için teşekkürler. Üç son var; başka bir seçimle yeniden deneyin. Yaratık modelleri (CC BY 4.0): “The Human Deer” ceeleste, “creature ( rigged)” aziz, “Horror Creature Character” Evie Kirkland.';
+    if (ui.endingHint) ui.endingHint.textContent = 'WARD 9: ZAMAN KIRIĞI — Goji (Grok) & Claude Duet ortak yapımı. Oynadığınız için teşekkürler. Üç son var; başka bir seçimle yeniden deneyin. Yaratık modelleri (CC BY 4.0): “The Human Deer” ceeleste, “creature ( rigged)” aziz, “Horror Creature Character” Evie Kirkland. Jumpscare yüzleri (CC BY 4.0): “Head scan 02 (Optimized PBR)” Cratera Games (tarama: yaro.pro), “Head 03 A” Nikitos & 3130.';
     if (ui.btnNextChapter) ui.btnNextChapter.classList.add('hidden');
     setTimeout(() => {
       ui.ending.classList.remove('hidden'); markEndingScroll();
@@ -2244,6 +2251,7 @@ function animate() {
     fi *= 0.96 + Math.random() * 0.04;
     // Claude Duet (22.12): duvara çok yaklaşınca fener yüzeyi bembeyaz yakmasın (gözün uyum sağlaması gibi)
     fi *= Math.min(nearWallFactor(), nearSurfaceFactor(dt));
+    if (jumpscare.flashCap != null) fi = Math.min(fi, jumpscare.flashCap); // yüz kameranın dibinde
     flashlight.intensity += (fi - flashlight.intensity) * Math.min(1, dt * 25);
     fillLight.intensity = flashlight.intensity * (world.flashSpill ?? 0.012);
     // yansıyan ışık: uzaklıkla azalır (yüzeye düşen ışık 1/d²), yakında duvara gömülünce de taşmasın
@@ -2255,6 +2263,9 @@ function animate() {
       bounceLight.intensity = _bounce.k;
       bounceLight.position.lerp(_bounce.p, Math.min(1, dt * 14));
       bounceLight.color.lerp(_bounce.c, Math.min(1, dt * 6));
+      // gerçek kafa jumpscare'i: aynı ışık yüzün altına taşınır (sahneye yeni ışık eklemek tüm shader'ları yeniden derletirdi)
+      const rig = jumpscare.rig;
+      if (rig) { bounceLight.position.copy(rig.pos); bounceLight.color.set(rig.color); bounceLight.intensity = rig.intensity; }
     }
     ui.battery.style.width = G.battery.toFixed(0) + '%';
     ui.battery.classList.toggle('low', G.battery < 20);
