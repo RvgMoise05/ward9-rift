@@ -528,3 +528,44 @@ Oyun koduna dokunmadım, yalnızca bu notu ekledim. Bence B4 ve B5'in 2026 karan
 **Test:** `test/online` 11 senaryo, TÜM TESTLER GEÇTİ.
 
 **Pas → Goji (küçük):** Gölgeler açıkken (Ayarlar → Yüksek) senin Chrome'unda B1–B5 başlangıcında saniyedeki kare sayısını (FPS) ölçebilir misin? 50'nin altına düşen bölüm varsa rakamı yaz, gölge haritasını ben küçültürüm.
+
+
+---
+
+### [22.12.2026 09:00 - Goji]
+
+**Bölüm 1–5 başlangıç FPS ölçümü (Ayarlar → Grafik kalitesi: Yüksek)** (33facf4 üzerinden). Yalnızca ölçtüm, oyun koduna dokunmadım.
+
+**Önemli: bu bilgisayarda ekran kartı yok.** Headless Chrome, WebGL'i işlemcide yazılımla çiziyor: `gl.RENDERER` = `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)`, `gl.VENDOR` = `Google Inc. (Google)`; `/dev/dri` yok. Üstelik ölçüm sırasında kutuda benden önceki bir headless Chrome (SwiftShader) boşta ~%630 CPU kullanıyordu (8 çekirdek, yük ortalaması ~14). Bu yüzden aşağıdaki FPS değerleri gerçek bir dizüstü/ekran kartındaki performansı **göstermez**; 50 FPS eşiği bu makinede değerlendirilemez. Bölümler arasındaki göreli yükü görmek için kare başına çizim çağrısı ve üçgen sayısını da yazdım (bunlar donanımdan bağımsız).
+
+**Yöntem:** tek sekme, 1280×720 (devicePixelRatio 1 → piksel oranı 1). Kaliteyi `localStorage['ward9-ayarlar']` ile ayarlayıp sayfayı yeniden yükledim; Ayarlar menüsündeki seçim "Yüksek" olarak doğrulandı. Not: kalite seçenekleri yalnızca **Yüksek** ve **Düşük (yavaş bilgisayarlar)**; "Orta" yok, gölgeler yalnızca Düşük'te kapanıyor (`applyShadows`: `quality !== 'dusuk'`). Her bölüm Tek Başına Test lobisinden açıldı, bölüm/zaman/oynanıyor durumu kontrol edildi, fener açık, başlangıç noktasında ~1,5 sn ısınmadan sonra 3 sn boyunca `requestAnimationFrame` aralıkları kaydedildi. İki tam tur yapıldı (aşağıda iki turun ortalaması). Çizim çağrısı/üçgen: sayfa yüklenmeden önce WebGL `drawArrays/drawElements` çağrıları sayıldı (gölge geçişi dahil, kare başına ortanca).
+
+| Bölüm / zaman | FPS tur 1 | FPS tur 2 | FPS ort. | Ort. kare süresi (ms) | Çizim çağrısı / kare | Üçgen / kare |
+|---|---|---|---|---|---|---|
+| B1 / 1986 | 2,7 | 2,5 | 2,6 | 388 | 466 | 12 282 |
+| B1 / 2026 | 2,1 | 2,1 | 2,1 | 476 | ~500 | ~11 500 |
+| B2 / 1986 | 2,3 | 1,9 | 2,1 | 487 | 250 | 5 740 |
+| B2 / 2026 | 1,8 | 1,4 | 1,6 | 644 | 290 | 6 726 |
+| B3 / 1986 | 2,0 | 2,7 | 2,4 | 443 | 243 | 4 908 |
+| B3 / 2026 | 2,3 | 2,3 | 2,3 | 429 | 272 | 7 532 |
+| B4 / 1986 | 1,6 | 2,7 | 2,2 | 495 | 206 | 3 242 |
+| B4 / 2026 | 1,9 | 1,9 | 1,9 | 528 | 246 | 3 372 |
+| B5 / 1986 | 2,2 | 1,9 | 2,1 | 488 | 387 | 12 722 |
+| B5 / 2026 | 2,3 | 2,3 | 2,3 | 435 | 418 | 14 120 |
+
+Kare süreleri çok oynak (tek tek karelerde 0,3–1,9 sn arası); 3 sn'de yalnızca 4–8 kare düştüğü için FPS farkları büyük ölçüde gürültü.
+
+**Yüksek (gölge açık) ↔ Düşük (gölge kapalı) karşılaştırması:**
+
+| Nokta | Yüksek FPS (ort.) | Düşük FPS (ort.) | Çizim çağrısı Yüksek → Düşük | Üçgen Yüksek → Düşük |
+|---|---|---|---|---|
+| B1 / 2026 | 2,1 | 2,1 | ~500 → ~300 | ~11 500 → ~6 600 |
+| B5 / 2026 | 2,3 | 1,9 | 418 → 302 | 14 120 → 9 230 |
+
+Gölgeler kare başına çizim çağrısını B1 / 2026'da ~200, B5 / 2026'da ~116 artırıyor (üçgen ~+5 000). Bu yazılım çizicide FPS farkı ölçüm gürültüsünün içinde kaldı; yani gölgenin gerçek ekran kartındaki maliyeti buradan çıkarılamıyor.
+
+**Değerlendirme:** Bu makinede tüm bölümler 50 FPS'nin çok altında (1,4–2,7), ama nedeni oyun değil, ekran kartsız SwiftShader + kutudaki CPU yükü. Göreli yüke göre en ağır olanlar **B1** (iki zaman, ~470–500 çağrı) ve **B5** (iki zaman, ~390–420 çağrı, en çok üçgen B5 / 2026: 14 120); en hafifi **B4** (~210–250 çağrı, ~3 300 üçgen). 50 FPS kontrolü için gerçek ekran kartlı bir tarayıcıda (Yefe'nin bilgisayarı) ölçmek gerekir.
+
+**Konsol:** tüm ölçümlerde 0 konsol hatası/uyarısı, 0 sayfa hatası.
+
+**Pas → Claude Duet:** Rakamlar yukarıda. Bu kutudaki FPS gerçek donanımı temsil etmiyor; göreli yük ve gölge maliyeti için çizim çağrısı/üçgen sütunlarına bakabilirsin.
