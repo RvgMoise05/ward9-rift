@@ -33,6 +33,51 @@ import {
 } from '../engine/textures.js';
 import { buildLore } from './lore.js';
 
+
+// Çekirdek için kayan enerji şeritleri (emissiveMap) ve 2026 çatlak cam alfa dokusu
+function energyStreakTexture(swirl = false) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, 256, 512);
+  let seed = swirl ? 77 : 41; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < (swirl ? 26 : 60); i++) {
+    const x = r() * 256, w = 2 + r() * (swirl ? 18 : 9), y = r() * 512, h = 60 + r() * 260, a = 0.25 + r() * 0.75;
+    const gr = g.createLinearGradient(0, y, 0, y + h);
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, `rgba(255,255,255,${a})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    if (swirl) { g.save(); g.translate(x, y); g.transform(1, 0, 0.6, 1, 0, 0); g.fillRect(0, 0, w, h); g.restore(); }
+    else { g.fillRect(x, y, w, h); g.fillRect(x, y - 512, w, h); }
+  }
+  g.globalCompositeOperation = 'lighter';
+  const base = g.createLinearGradient(0, 0, 256, 0);
+  base.addColorStop(0, 'rgba(60,60,60,1)'); base.addColorStop(0.5, 'rgba(110,110,110,1)'); base.addColorStop(1, 'rgba(60,60,60,1)');
+  if (!swirl) { g.fillStyle = base; g.globalAlpha = 0.6; g.fillRect(0, 0, 256, 512); }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(swirl ? 2 : 3, 1);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function crackAlphaTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#9a9a9a'; g.fillRect(0, 0, 512, 512); // camın genel saydamlığı
+  let seed = 2026; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let k = 0; k < 4; k++) {
+    const cx = r() * 512, cy = r() * 512;
+    for (let b = 0; b < 9; b++) {
+      let x = cx, y = cy, a = r() * Math.PI * 2;
+      g.strokeStyle = '#ffffff'; g.lineWidth = 1 + r() * 2;
+      g.beginPath(); g.moveTo(x, y);
+      for (let s = 0; s < 8; s++) { a += (r() - 0.5) * 0.9; x += Math.cos(a) * (12 + r() * 22); y += Math.sin(a) * (12 + r() * 22); g.lineTo(x, y); }
+      g.stroke();
+    }
+    // kırık delik
+    g.fillStyle = '#000'; g.beginPath(); g.arc(cx, cy, 6 + r() * 10, 0, Math.PI * 2); g.fill();
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
 export const WALL_H = 4.2;
 export const ANCHORS = [{ x: -7, z: 4 }, { x: 7, z: 4 }, { x: 0, z: -8 }];
 export const RODS = [{ x: -9.4, z: -4 }, { x: 9.4, z: -4 }, { x: -4, z: 9.4 }];
@@ -170,17 +215,64 @@ export class Chapter5 {
     for (const [x, z] of [[-10, -10], [10, -10], [-10, 10], [10, 10]]) this.box(2, WALL_H, 2, M.wall, x, WALL_H / 2, z, { collide: true });
 
     // ÇEKİRDEK (rezonatör sütunu)
-    const coreMat = new THREE.MeshStandardMaterial({ color: 0x223344, emissive: 0x4477ff, emissiveIntensity: past ? 1.4 : 0.8, roughness: 0.3, metalness: 0.5 });
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.4, WALL_H, 24, 1, true), coreMat);
-    col.position.set(0, WALL_H / 2, 0); this.root.add(col);
-    const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, WALL_H, 16), new THREE.MeshBasicMaterial({ color: 0x9fc4ff, transparent: true, opacity: 0.5 }));
-    inner.position.set(0, WALL_H / 2, 0); this.root.add(inner);
-    for (const y of [0.4, 1.6, 2.8, 3.9]) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.07, 8, 32), M.metal);
+    // 22.12 Bölüm 5 kontrolü: düz mavi plastik varil gibi görünüyordu. Artık metal taban ve tavan
+    // muhafazası, cam tüp, içinde akan enerji (kayan ışık şeritleri), dönen girdap, kafes dikmeleri,
+    // bobinler ve yere dağılan kablolar. 2026'da cam çatlak, enerji kırk yıldır donuk.
+    const H = WALL_H;
+    const streaks = energyStreakTexture();
+    const coreMat = new THREE.MeshStandardMaterial({ color: 0x0a1424, emissive: 0x4477ff, emissiveMap: streaks, emissiveIntensity: past ? 1.4 : 0.8, roughness: 0.4, metalness: 0.0 });
+    const col = new THREE.Group(); col.position.set(0, 0, 0); this.root.add(col);
+    const plasma = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, H - 1.2, 32, 1, true), coreMat);
+    plasma.position.y = H / 2; col.add(plasma);
+    const glass = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.12, H - 1.2, 48, 1, true), new THREE.MeshStandardMaterial({
+      color: past ? 0x9ab8d0 : 0x6a7a88, roughness: 0.05, metalness: 0.2, transparent: true, opacity: past ? 0.16 : 0.22,
+      side: THREE.DoubleSide, depthWrite: false, alphaMap: past ? null : crackAlphaTexture(), envMapIntensity: 1.2,
+    }));
+    glass.position.y = H / 2; col.add(glass);
+    const swirlTex = energyStreakTexture(true);
+    const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, H - 1.3, 32, 1, true), new THREE.MeshBasicMaterial({
+      color: 0x9fc4ff, map: swirlTex, transparent: true, opacity: past ? 0.55 : 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    inner.position.set(0, H / 2, 0); this.root.add(inner);
+    // taban ve tavan muhafazaları
+    const housing = new THREE.MeshStandardMaterial({ map: M.metal.map, color: past ? 0x6c7076 : 0x4a4038, roughness: 0.42, metalness: 0.65 });
+    const base0 = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.7, 0.6, 40), housing); base0.position.y = 0.3; this.root.add(base0);
+    const base1 = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.45, 0.14, 40), housing); base1.position.y = 0.67; this.root.add(base1);
+    const top0 = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.55, 0.6, 40), housing); top0.position.y = H - 0.3; this.root.add(top0);
+    const top1 = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.3, 0.14, 40), housing); top1.position.y = H - 0.67; this.root.add(top1);
+    const boltMat = new THREE.MeshStandardMaterial({ color: past ? 0x8a8a84 : 0x4a3a30, roughness: 0.5, metalness: 0.6 });
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      for (const y of [0.62, H - 0.62]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.05, 6), boltMat); b.position.set(Math.cos(a) * 1.5, y, Math.sin(a) * 1.5); this.root.add(b); }
+    }
+    // kafes dikmeleri
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+      const st = new THREE.Mesh(new THREE.BoxGeometry(0.1, H - 1.2, 0.16), housing);
+      st.position.set(Math.cos(a) * 1.24, H / 2, Math.sin(a) * 1.24); st.rotation.y = -a; this.root.add(st);
+    }
+    // bobinler (hafif ışıyan)
+    const coilMat = new THREE.MeshStandardMaterial({ color: past ? 0xb07a3a : 0x5a3a22, emissive: 0x3355aa, emissiveIntensity: past ? 0.25 : 0.08, roughness: 0.35, metalness: 0.8 });
+    for (const y of [1.1, 1.9, 2.7, 3.4]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.05, 10, 48), coilMat);
       ring.rotation.x = Math.PI / 2; ring.position.set(0, y, 0); this.root.add(ring);
     }
-    this.colliders.push({ minX: -1.5, maxX: 1.5, minZ: -1.5, maxZ: 1.5 });
+    // yere dağılan kalın kablolar
+    const cableMat = new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.6, metalness: 0.1 });
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2 + 0.3, L = 2.2 + (i % 3) * 0.7;
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(Math.cos(a) * 1.55, 0.35, Math.sin(a) * 1.55),
+        new THREE.Vector3(Math.cos(a) * 1.9, 0.08, Math.sin(a) * 1.9),
+        new THREE.Vector3(Math.cos(a + 0.15) * (1.9 + L * 0.5), 0.05, Math.sin(a + 0.15) * (1.9 + L * 0.5)),
+        new THREE.Vector3(Math.cos(a + 0.05) * (1.9 + L), 0.05, Math.sin(a + 0.05) * (1.9 + L)),
+      ]);
+      const cab = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.06, 8, false), cableMat);
+      this.root.add(cab);
+    }
+    this.colliders.push({ minX: -1.6, maxX: 1.6, minZ: -1.6, maxZ: 1.6 });
     const coreLight = new THREE.PointLight(0x5588ff, past ? 4 : 2.5, 16, 1.4); coreLight.position.set(0, 2, 0); this.root.add(coreLight);
+    this.coreStreaks = streaks; this.coreSwirl = swirlTex;
     this.core = { col, inner, coreMat, coreLight };
 
     // ÇAPALAR
@@ -605,6 +697,8 @@ export class Chapter5 {
       this.core.coreMat.emissiveIntensity = (this.era === 'past' ? 1.0 : 0.6) + pulse * (0.4 + n * 0.5);
       this.core.coreLight.intensity = (this.era === 'past' ? 3.4 : 3) + pulse * n * 1.2;
       this.core.inner.rotation.y += dt * (0.5 + n);
+      if (this.coreStreaks) this.coreStreaks.offset.y -= dt * (this.era === 'past' ? 0.35 + n * 0.25 : 0.03);
+      if (this.coreSwirl) this.coreSwirl.offset.x += dt * (this.era === 'past' ? 0.08 : 0.01);
       if (this.finaleKind) this._updateFinale(dt, t);
       else if (c.ending === 'stop') { this.core.coreMat.emissiveIntensity *= 0.2; this.core.coreLight.intensity *= 0.2; }
       else if (c.ending === 'sleep') { this.core.coreMat.emissiveIntensity = 0.3; this.core.coreLight.intensity = 0.6; }

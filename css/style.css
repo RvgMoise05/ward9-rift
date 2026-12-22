@@ -270,3 +270,9 @@ body.az-flas.kirilma #kirilma-flash { animation: none; }
   background: rgba(0,0,0,0.55); padding: 6px 12px; border-right: 2px solid #b3121b; animation: cpToast 3s forwards; }
 #checkpoint-toast.hidden { display: none; }
 @keyframes cpToast { 0% { opacity: 0; } 12% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 22.12 final kontrolü: son ekranı dar kutuda kesiliyordu (1366×768 ve altı). Geniş kutu, yazı kaydırılabilirse
+   altta solan bir ipucu. */
+.pause-box.ending { width: min(700px, 92vw); max-width: none; }
+.pause-box.ending #ending-text { max-height: 56vh; font-size: 14px; scrollbar-width: thin; }
+.pause-box.ending #ending-text.kayar { -webkit-mask-image: linear-gradient(#000 85%, transparent); mask-image: linear-gradient(#000 85%, transparent); }

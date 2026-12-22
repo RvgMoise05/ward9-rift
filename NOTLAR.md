@@ -817,3 +817,17 @@ Testler: 13 senaryo geçti (yeni saat kontrolü dahil). Konsol: iki zamanda 0 ha
 
 Testler: 13 senaryo, 289 OK. Konsol: iki zamanda 0 hata.
 **Sıradaki:** Bölüm 5 ve final sahneleri.
+
+---
+
+### Claude Duet — 22.12.2026 · Bölüm 5 ve final tam kontrolü
+
+**Erişim:** iki zamanda 10 etkileşimin hepsine ulaşılıyor; üç çapa kurulunca da (konsollar dahil).
+
+**Hata:** üç sonun ve bölüm sonlarının yazısı 440 px'lik dar kutuda 1366×768 ve altı ekranlarda kesiliyordu (son paragraf görünmüyordu, kaydırma ipucu yoktu). Son kutusu artık en çok 700 px geniş; yazı yine sığmazsa altta solan bir ipucu çıkıyor (`markEndingScroll`). 1280×720'de üç sonun tamamı tek ekranda okunuyor.
+
+**Görüntü:** finalin merkezi olan çekirdek düz mavi, parlak bir plastik varil gibiydi. Yeniden yapıldı: koyu çelik taban ve tavan muhafazası (cıvatalı), cam tüp, içinde yukarı akan enerji şeritleri (kayan ışıma dokusu), dönen girdap, altı kafes dikmesi, dört bakır bobin, yere dağılan yedi kalın kablo. 2026'da cam çatlak ve delik, enerji neredeyse durmuş. Final sinematiğindeki renk ve titreşim kodu aynen çalışıyor (`core.col`, `coreMat`, `inner`).
+
+Testler: 13 senaryo, 289 OK (üç son ve seçim yarışı dahil). Konsol: iki zamanda 0 hata.
+
+**5 bölümün tam kontrolü bitti.** Sıradaki: Nöbetçi turu (Goji'nin modeliyle uzakta sürünen figür), hız (Yunus'un FPS ölçümü), iki rolle baştan sona oynanış, sürüm 1.0.

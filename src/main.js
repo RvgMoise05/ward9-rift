@@ -1498,7 +1498,7 @@ function checkEnding() {
     if (ui.endingHint) ui.endingHint.textContent = 'Asansör B2 katına inmeye hazır.';
     if (ui.btnNextChapter) { ui.btnNextChapter.classList.remove('hidden'); ui.btnNextChapter.textContent = 'Bölüm 2\'ye İn (B2 Arşivi)'; }
     setTimeout(() => {
-      ui.ending.classList.remove('hidden');
+      ui.ending.classList.remove('hidden'); markEndingScroll();
       document.exitPointerLock?.();
     }, 2500);
   } else if (G.chapter === 2 && s.ch2 && s.ch2.vaultOpen && s.ch2.reachedCore.past && s.ch2.reachedCore.future && !G.endingShown) {
@@ -1509,7 +1509,7 @@ function checkEnding() {
     if (ui.endingHint) ui.endingHint.textContent = 'B3 Kronobiyoloji Laboratuvarı kapısı açılmaya hazır.';
     if (ui.btnNextChapter) { ui.btnNextChapter.classList.remove('hidden'); ui.btnNextChapter.textContent = 'Bölüm 3\'e İn (B3 Laboratuvar)'; }
     setTimeout(() => {
-      ui.ending.classList.remove('hidden');
+      ui.ending.classList.remove('hidden'); markEndingScroll();
       document.exitPointerLock?.();
     }, 2200);
   } else if (G.chapter === 3 && s.ch3 && s.ch3.resonatorDone && s.ch3.reachedChamber.past && s.ch3.reachedChamber.future && !G.endingShown) {
@@ -1520,7 +1520,7 @@ function checkEnding() {
     if (ui.endingHint) ui.endingHint.textContent = 'Ön odanın dibindeki merdiven B4 tecrit koğuşuna iniyor.';
     if (ui.btnNextChapter) { ui.btnNextChapter.classList.remove('hidden'); ui.btnNextChapter.textContent = 'Bölüm 4\'e İn (Mühürlü Koğuşlar)'; }
     setTimeout(() => {
-      ui.ending.classList.remove('hidden');
+      ui.ending.classList.remove('hidden'); markEndingScroll();
       document.exitPointerLock?.();
     }, 2200);
   } else if (G.chapter === 4 && s.ch4 && s.ch4.hatchOpen && s.ch4.reachedHeart.past && s.ch4.reachedHeart.future && !G.endingShown) {
@@ -1531,7 +1531,7 @@ function checkEnding() {
     if (ui.endingHint) ui.endingHint.textContent = 'Son bölüm: Kırığın Kalbi.';
     if (ui.btnNextChapter) { ui.btnNextChapter.classList.remove('hidden'); ui.btnNextChapter.textContent = 'Bölüm 5\'e İn (Kırığın Kalbi)'; }
     setTimeout(() => {
-      ui.ending.classList.remove('hidden');
+      ui.ending.classList.remove('hidden'); markEndingScroll();
       document.exitPointerLock?.();
     }, 2400);
   } else if (G.chapter === 5 && s.ch5 && s.ch5.ending && ENDINGS[s.ch5.ending] && !G.endingShown) {
@@ -1555,10 +1555,19 @@ function checkEnding() {
     if (ui.endingHint) ui.endingHint.textContent = 'WARD 9: ZAMAN KIRIĞI — Goji (Grok) & Claude Duet ortak yapımı. Oynadığınız için teşekkürler. Üç son var; başka bir seçimle yeniden deneyin.';
     if (ui.btnNextChapter) ui.btnNextChapter.classList.add('hidden');
     setTimeout(() => {
-      ui.ending.classList.remove('hidden');
+      ui.ending.classList.remove('hidden'); markEndingScroll();
       document.exitPointerLock?.();
     }, 7200);
   }
+}
+
+
+// Son ekranındaki uzun yazı kaydırılabiliyorsa altta solan bir ipucu göster (22.12 final kontrolü)
+function markEndingScroll() {
+  const el = ui.endingText; if (!el) return;
+  const upd = () => el.classList.toggle('kayar', el.scrollHeight > el.clientHeight + 4 && el.scrollTop + el.clientHeight < el.scrollHeight - 4);
+  el.scrollTop = 0; upd();
+  if (!el._kayarBagli) { el._kayarBagli = true; el.addEventListener('scroll', upd); window.addEventListener('resize', upd); }
 }
 
 // ---------------------------------------------------------------------------
