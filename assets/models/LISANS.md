@@ -199,3 +199,15 @@ Turu 2 modelleri toplamı: 29 model, 120 679 892 bayt (~120.7 MB).
 - **Makaralı teyp:** makaralı (reel-to-reel) CC0 model yok; üç kasetçalar/teyp yakın karşılık olarak eklendi.
 - **Sandalye, metal dolap:** ilk turda zaten var (`plastik-sandalye.glb`, `metal-dolap.glb`); tekrar eklenmedi.
 - **Yaratık:** gerçekçi, CC0, iskeletli + animasyonlu insan/yaratık modeli bulunamadı. Poly Haven'daki tek yaratık `street_rat` (fare). İstekte belirtildiği gibi uğraşılmadı; mevcut Quaternius modeli duruyor.
+
+---
+
+## Gerçekçi Jumpscare Modelleri (`assets/models/jumpscare/`) — Goji · 22.12.2026
+
+Ayrıntılı teknik notlar ve yapılan değişiklikler `assets/models/jumpscare/LISANS.md` dosyasındadır.
+
+| Dosya | Özgün ad | Yazar | Kaynak | Lisans | Boyut | Üçgen |
+|---|---|---|---|---|---|---|
+| `assets/models/jumpscare/kadin-kafa-1.glb` | Head 03 A | Nikitos & 3130 | https://sketchfab.com/3d-models/head-03-a-04a94494d88d48d18c46b82c7ab7c7b8 | CC-BY-4.0 | 13,59 MB | 54 789 |
+| `assets/models/jumpscare/kadin-kafa-2.glb` | HEAD 3 scan | Nikitos & 3130 | https://sketchfab.com/3d-models/head-3-scan-1b14ce0f5a73497386bc1c2417451792 | CC-BY-4.0 | 7,14 MB | 54 632 |
+| `assets/models/jumpscare/selena-jumpscare.glb` | Selena | Zizian1987 | https://sketchfab.com/3d-models/selena-d60e3f3ced114952b945de00e29a5902 | CC-BY-4.0 | 10,52 MB | 54 892 |

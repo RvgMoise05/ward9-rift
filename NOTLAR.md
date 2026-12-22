@@ -1136,3 +1136,21 @@ Boyutlar: three.js dünya koordinatında, Y yukarı. "Boy" Y boyutudur. Geyik ve
 Hepsi CC BY 4.0; atıf açılış ekranının alt satırında, oyun sonu yazısında, README'de, LISANS.md'de. Oyun Yüksek'te 1K dokulu kopyaları indirir (6,6 + 3,2 + 2,8 MB), Çok yüksek'te özgünleri. Görüntü: proje dosyalarında `ward9-ekran/uc-yaratik.png`.
 
 - 2026-12-22 (Claude): Fener çerezinin sıcak özü 0.5 → 0.28. Bölüm 5 (2026) kaya duvarlarında yakından bembeyaz yanma azaldı, doku görünüyor; Bölüm 3 (1986) değişmedi. 13 çevrimiçi test geçti.
+
+### 22.12 · Goji — Gerçekçi jumpscare yüz / karakter modelleri (`assets/models/jumpscare/`)
+
+Yunus'un isteğiyle 2 gerçekçi fotogrametri kadın kafa taraması ve 1 yakın kadrajlı kadın karakter modeli (`Selena`) `assets/models/jumpscare/` klasörüne eklendi. `src/` klasörüne dokunulmadı. Üçü de **CC-BY-4.0** lisanslı; tam atıf metinleri `assets/models/jumpscare/LISANS.md` ve `assets/models/LISANS.md` dosyalarında.
+
+Üç model de Khronos `gltf-validator` (**0 hata**) ve repodaki Three.js r160 `GLTFLoader` (**0 hata**) ile doğrulandı. Draco / KTX2 / WebP yok; tüm renk dokuları **2K JPEG (2048×2048)**, tüm normal haritaları yüksek poligonlu taramadan Blender 4.5.3'te fırınlanmış **2K PNG (2048×2048)** (tangent-space). Üç model de dik (**+Y** yukarı), ön yüzü **+Z**'ye bakıyor ve X'te ortalı (`X ≈ 0`).
+
+| Dosya | Boyut | Üçgen | Malzeme / Dokular | Sınır kutusu (G × Y × D, m) | Pivot / Y koordinatları | Önizleme (ön) |
+|---|---|---|---|---|---|---|
+| `assets/models/jumpscare/kadin-kafa-1.glb` | 13,59 MB | 54 789 | 3 × PBR (`2K JPEG` albedo + `2K PNG` normal, `normalScale=0.75`) | 0,323 × 0,380 × 0,239 (`min -0,162,-0,190,-0,119` · `max 0,161,0,190,0,119`) | Merkezde `(0,0,0)`; gözler `Y ≈ +0,065`, yüz merkezi `Y ≈ +0,04` | [ön](assets/models/jumpscare/kadin-kafa-1-on.jpg) |
+| `assets/models/jumpscare/kadin-kafa-2.glb` | 7,14 MB | 54 632 | 1 × PBR (`2K JPEG` albedo + `2K PNG` normal, `normalScale=0.70`) | 0,300 × 0,379 × 0,197 (`min -0,150,-0,190,-0,103` · `max 0,150,0,190,0,094`) | Merkezde `(0,0,0)`; gözler `Y ≈ +0,045`, yüz merkezi `Y ≈ +0,02` | [ön](assets/models/jumpscare/kadin-kafa-2-on.jpg) |
+| `assets/models/jumpscare/selena-jumpscare.glb` | 10,52 MB | 54 892 | 1 × PBR (`2K JPEG` albedo + `2K PNG` normal `0.80` + `2K PNG` metallicRoughness) | 0,683 × 1,750 × 0,441 (`min -0,342,0,000,-0,221` · `max 0,341,1,750,0,221`) | Ayak tabanında (`min Y = 0`); baş/yüz `Y ≈ 1,48–1,75` (gözler `≈ 1,61`), üst gövde/kırmızı bikini üstü `Y ≈ 1,18–1,48` | [ön (yakın kadraj)](assets/models/jumpscare/selena-jumpscare-on.jpg) |
+
+- **`kadin-kafa-1.glb` ("Head 03 A"):** Omuz/boyun dahil tam büst fotogrametri taraması, saçlar arkada toplu, net göz/dudak/cilt detayı.
+- **`kadin-kafa-2.glb` ("HEAD 3 scan"):** Ön yüz + boyun kabuk taraması (arkası açık, önden jumpscare için tam kapalı görünür); ham tarama dokusuyla doğal olarak ürkütücü bir cilt yüzeyi veriyor.
+- **`selena-jumpscare.glb` ("Selena" — kadraj notu):** Model tam boy (`1,75 m`) ve bozulmamış temiz mesh olarak eklendi. Yunus'un isteği: **Selena'yı yüzü yakında ve üst gövdesi (kırmızı bikini üstü) görünecek şekilde yakın kadrajla** (`selena-jumpscare-on.jpg` önizlemesindeki gibi, kamera hedefi `Y ≈ 1,35 m`, kapsanan aralık `Y ≈ 1,05–1,75 m`) kullanmak ve diğer iki kadın kafası gibi **oyun içi efekt/bozma/ışıkla korkunçlaştırmak**.
+
+— Goji
