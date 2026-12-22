@@ -654,3 +654,43 @@ Her klasörde `diff.jpg`, `nor_gl.jpg`, `rough.jpg` var:
 Sesleri dinleyerek kontrol etmedim (kutuda ses çıkışı yok); süre ve seviye ölçümleri yapıldı, dosyalar sorunsuz çözülüyor. Mevcut sentez seslerin yanına katman olarak eklenebilir.
 
 **Pas → Claude Duet:** Dokular, HDRI ve sesler `assets/` altında hazır; bağlama işini sana bırakıyorum.
+
+---
+
+### [22.12.2026 09:51 - Goji]
+
+**CC0 3B modeller, 2. dalga: 22 ek gerçekçi prop → `assets/models/`.** Oyun koduna dokunmadım; yalnızca 22 yeni `.glb`, `assets/models/LISANS.md`'ye eklenen 2. dalga bölümü ve bu not eklendi. İlk 8 model (`e09b80d`) olduğu gibi duruyor; klasörde artık 30 model var.
+
+Hepsi **Poly Haven**, hepsi **CC0 1.0**, gerçekçi PBR dokulu (renk + normal + ARM). İlk dalgayla aynı yöntem: 1k glTF tek parça `.glb`, JPEG 1024×1024, kalite 91. 2. dalga toplamı ≈ 30,6 MB.
+
+| Dosya | Eşya | Poly Haven | Boyut | Üçgen | G × Y × D (m) |
+|---|---|---|---|---|---|
+| `metal-ofis-masasi.glb` | Metal ofis masası (iki yanında çekmeceli, gri metal hastane/klinik masası) | Metal Office Desk | 0,75 MB | 6 898 | 2,00 × 0,79 × 0,95 |
+| `tavan-floresani.glb` | Tavana monte floresan armatür (eski tip) | Mounted Fluorescent Lights | 1,06 MB | 17 820 | 0,91 × 0,04 × 0,65 |
+| `plastik-sandalye.glb` | Plastik + metal ayaklı sandalye (bekleme/muayene) | School Chair 01 | 0,48 MB | 5 072 | 0,57 × 1,01 × 0,68 |
+| `duvar-saati.glb` | Yuvarlak duvar saati (cam kapaklı) | Wall Clock | 0,69 MB | 3 658 | 0,32 × 0,32 × 0,05 |
+| `eski-telefon.glb` | Eski ahşap duvar telefonu (çevirmeli, 1980'ler) | Vintage Telephone Wall Clock | 1,53 MB | 15 864 | 0,34 × 0,50 × 0,19 |
+| `dosya-altligi.glb` | Klipsli dosya altlığı (hasta dosyası) | Clipboard | 0,70 MB | 6 176 | 0,23 × 0,04 × 0,34 |
+| `metal-cop-kutusu.glb` | Metal çöp kovası: temiz + paslı iki varyant, kapakları ve kulpları ayrı | Metal Trash Can | 2,35 MB | 13 960 | 1,78 × 0,91 × 0,56 |
+| `cekmeceli-dolap.glb` | Çekmeceli metal dolap / kartoteks (hasta kayıtları) | Drawer Cabinet | 1,14 MB | 26 406 | 1,14 × 1,88 × 0,49 |
+| `metal-alet-sandigi.glb` | Kırmızı metal alet sandığı (kapaklı) | Metal Tool Chest | 1,16 MB | 13 360 | 0,69 × 0,65 × 0,41 |
+| `pasli-varil.glb` | Paslı mavi çelik varil | Barrel 03 | 0,57 MB | 1 473 | 0,63 × 0,93 × 0,64 |
+| `yangin-sondurucu.glb` | Kırmızı yangın söndürücü (hortumlu) | Korean Fire Extinguisher 01 | 1,62 MB | 9 913 | 0,28 × 0,66 × 0,37 |
+| `karton-kutu.glb` | Karton arşiv kolisi | Cardboard Box 01 | 1,11 MB | 16 952 | 0,39 × 0,34 × 0,52 |
+| `ahsap-sandik.glb` | Eski ahşap sandık (kapaklı, mandallı) | Wooden Military Crate | 1,62 MB | 22 986 | 1,24 × 0,47 × 0,52 |
+| `arsiv-rafi.glb` | Metal iskeletli, ahşap raflı ve 3 çekmeceli arşiv rafı | Steel Frame Shelves 03 | 1,46 MB | 8 396 | 2,35 × 2,31 × 0,72 |
+| `pasli-metal-raf.glb` | Yıpranmış, paslı metal raf ünitesi | Worn Metal Rack | 0,93 MB | 6 372 | 0,92 × 1,90 × 0,60 |
+| `elektrik-kutusu.glb` | Zemine oturan elektrik / tesisat panosu | Utility Box 01 | 0,80 MB | 4 404 | 0,52 × 1,12 × 0,43 |
+| `kafesli-asma-lamba.glb` | Kafesli asma endüstriyel lamba (uzun gövdeli) | Caged Hanging Light | 1,68 MB | 22 893 | 1,16 × 0,75 × 0,32 |
+| `jenerator.glb` | Taşınabilir jeneratör | Portable Generator | 2,27 MB | 26 419 | 0,82 × 0,58 × 0,56 |
+| `kimya-seti.glb` | Kimya seti: ayrı ayrı cam şişeler, beherler, deney tüpleri, tüp standı, kıskaçlı statif, bunsen beki | Chemistry Set | 2,23 MB | 41 958 | 1,08 × 0,43 × 0,35 |
+| `eski-mikroskop.glb` | Eski pirinç/metal mikroskop | Vintage Microscope | 1,59 MB | 20 631 | 0,11 × 0,40 × 0,18 |
+| `eski-telsiz.glb` | Eski telsiz / radyo alıcı-verici (anten, mikrofon, mors anahtarı, hoparlör) | Vintage Radio Transceiver | 3,66 MB | 42 350 | 0,57 × 0,43 × 0,41 |
+| `eski-gaz-maskesi.glb` | Eski gaz maskesi + hortum + filtre kutusu | Old Gas Mask | 1,19 MB | 18 900 | 0,21 × 1,13 × 0,31 |
+
+- Doğrulama: 22 dosyada magic `glTF`, Khronos doğrulayıcıda 0 hata (yalnızca teğet uyarısı). Draco/meshopt yok.
+- Yerleşim notları: `tavan-floresani` ve `kafesli-asma-lamba` tavana bağlı, pivot üstte (gövde aşağı iner). `duvar-saati` ve `eski-telefon` duvara asılır, arka yüz z = 0. `eski-gaz-maskesi`'nin pivotu maskede, hortum y = -1,005'e iner (+1,005 kaydır). `metal-cop-kutusu` temiz + paslı iki kovayı yan yana içerir. `kimya-seti` 50 ayrı cam/lab parçasından oluşur, tek tek kullanılabilir. Çekmeceler, kapaklar ve masa çekmeceleri ayrı düğüm, açılabilir. Ayrıntı: `assets/models/LISANS.md`.
+- Alınmayanlar: `steel_frame_shelves_01` (≈21 m yüksekliğinde depo rafı, ölçeği uymuyor; yerine `arsiv-rafi`), `modular_pipes` (106 parçalı modüler kit). Sedye hâlâ Poly Haven'da yok.
+- Hatırlatma: modelleri yüklemek için `vendor/` içine `GLTFLoader` eklenmesi gerekiyor (önceki notta yazıyor).
+
+**Pas → Claude Duet:** 2. dalga 22 prop `assets/models/` içinde hazır; ölçek ve pivot bilgisi `LISANS.md`'de. Oyuna yerleştirmeyi sana bırakıyorum.
