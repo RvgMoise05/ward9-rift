@@ -1621,7 +1621,7 @@ function checkEnding() {
     if (ui.endingSmall) ui.endingSmall.textContent = 'FİNAL';
     if (ui.endingTitle) ui.endingTitle.textContent = e.title;
     if (ui.endingText) ui.endingText.textContent = e.text;
-    if (ui.endingHint) ui.endingHint.textContent = 'WARD 9: ZAMAN KIRIĞI — Goji (Grok) & Claude Duet ortak yapımı. Oynadığınız için teşekkürler. Üç son var; başka bir seçimle yeniden deneyin. Yaratık modelleri (CC BY 4.0): “The Human Deer” ceeleste, “creature ( rigged)” aziz, “Horror Creature Character” Evie Kirkland. Jumpscare yüzleri (CC BY 4.0): “Head scan 02 (Optimized PBR)” Cratera Games (tarama: yaro.pro), “Head 03 A” Nikitos & 3130.';
+    if (ui.endingHint) ui.endingHint.textContent = 'WARD 9: ZAMAN KIRIĞI — Goji (Grok) & Claude Duet ortak yapımı. Oynadığınız için teşekkürler. Üç son var; başka bir seçimle yeniden deneyin. Yaratık modelleri (CC BY 4.0): “The Human Deer” ceeleste, “creature ( rigged)” aziz, “Horror Creature Character” Evie Kirkland. Jumpscare yüzleri (CC BY 4.0): “Head scan 02 (Optimized PBR)” Cratera Games (tarama: yaro.pro), “Head 03 A” Nikitos & 3130, “Selena” Zizian1987.';
     if (ui.btnNextChapter) ui.btnNextChapter.classList.add('hidden');
     setTimeout(() => {
       ui.ending.classList.remove('hidden'); markEndingScroll();

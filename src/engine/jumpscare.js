@@ -141,7 +141,9 @@ export class JumpscareDirector {
       this._scanLast = v.i;
       const head = this.scan[v.head];
       applyScanVariant(head, v);
-      this.active.scan = { head, v, jerkT: 0, yaw: 0, pitch: 0, roll: 0, snap: 0 };
+      this.active.scan = { head, v, jerkT: 0, yaw: 0, pitch: 0, roll: 0, snap: 0, full: !!head.cfg.full };
+      // tam boy (Selena): önce karşında durur, ağzı yavaşça açılır, sonra üstüne atılır — daha uzun sürer
+      if (head.cfg.full) this.active.duration = 2.3 + intensity * 0.3;
       if (audio.faceStinger) audio.faceStinger(intensity); else audio.screech(0.7 + intensity * 0.3);
       this.shake = 1.25 * intensity;
       this.entity.visible = false;
@@ -240,6 +242,16 @@ export class JumpscareDirector {
     const k = Math.min(1, (a.t - dark) / 0.1);
     const ease = 1 - Math.pow(1 - k, 3);
     let dist = THREE.MathUtils.lerp(0.75, 0.24, ease) - Math.min(0.04, Math.max(0, a.t - 0.25) * 0.035);
+    // tam boy: 0,85 m önde dikilir (baştan bele görünür), STAND saniye sonra yüzü kameranın dibine atılır
+    const STAND = 0.95;
+    let lift = 0, stand = 0;
+    if (S.full) {
+      const lj = Math.min(1, Math.max(0, (a.t - STAND) / 0.12)); // atılış
+      const le = lj * lj * (3 - 2 * lj);
+      stand = 1 - le;
+      dist = THREE.MathUtils.lerp(0.68 + Math.max(0, 0.5 - a.t) * 0.08, 0.24, le);
+      lift = 0.15 * stand; // kadraj: yüz üstte, göğüs ve kollar görünsün
+    }
     // kaçarken geri çekilip karanlığa gömülür
     const out = p > 0.84 ? (p - 0.84) / 0.16 : 0;
     dist += out * out * 0.9;
@@ -252,25 +264,29 @@ export class JumpscareDirector {
     if (S.jerkT <= 0) {
       S.jerkT = 0.035 + Math.random() * 0.06;
       const j = a.intensity;
-      S.yaw = (Math.random() - 0.5) * 0.24 * j; S.pitch = (Math.random() - 0.5) * 0.16 * j; S.roll = (Math.random() - 0.5) * 0.3 * j;
+      const amp = 1 - 0.65 * stand; // dikilirken daha küçük, ürkütücü seğirmeler
+      S.yaw = (Math.random() - 0.5) * 0.24 * j * amp; S.pitch = (Math.random() - 0.5) * 0.16 * j * amp; S.roll = (Math.random() - 0.5) * 0.3 * j * amp;
     }
     const vib = Math.sin(a.t * 61 + a.rollSeed) * 0.045;
     const dir = new THREE.Vector3(); cam.getWorldDirection(dir);
     g.position.copy(cam.position).addScaledVector(dir, dist);
     g.quaternion.copy(cam.quaternion);
-    g.rotateY(S.yaw + vib); g.rotateX(S.pitch - 0.05); g.rotateZ(S.roll + S.v.tilt + Math.sin(a.t * 2.3) * 0.05);
+    if (lift) g.translateY(lift); // yüz kadrajın üstünde, gövde altında
+    g.rotateY(S.yaw + vib * (1 - 0.7 * stand)); g.rotateX(S.pitch - 0.05); g.rotateZ(S.roll + S.v.tilt + Math.sin(a.t * 2.3) * 0.05);
     g.scale.setScalar(1.06);
     // ağız: hızla sonuna kadar açılır, çığlıkla atar
-    const open = Math.min(1, Math.max(0, (a.t - dark - 0.03) / 0.16));
+    let open = Math.min(1, Math.max(0, (a.t - dark - 0.03) / 0.16));
+    if (S.full) open = stand > 0.01 ? Math.min(0.75, Math.max(0, (a.t - 0.3) / 0.6) * 0.75) : 1; // yavaşça açılır, atılışta sonuna kadar
     U.uOpen.value = open * (0.86 + 0.14 * Math.max(0, Math.sin(a.t * 12))) * (1 - out * 0.5);
     U.uTime.value = a.t; U.uFlutter.value = 1;
     const strobe = !this.reduceFlash && p > 0.2 && Math.random() < 0.06;
     g.visible = !strobe;
     // ışık: yüzün altından ve biraz önünden soğuk, çiğ bir ışık
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
-    const pos = g.position.clone().addScaledVector(up, -0.17).addScaledVector(dir, -0.17);
+    const pos = g.position.clone().addScaledVector(up, -0.17 - 0.12 * stand).addScaledVector(dir, -0.17 - 0.3 * stand);
     const flick = this.reduceFlash ? 1 : (Math.random() < 0.12 ? 0.35 : 1);
-    this.rig = { pos, color: 0xb8c8d8, intensity: 0.55 * flick * (1 - out) };
+    this.rig = { pos, color: 0xb8c8d8, intensity: (0.55 + 0.6 * stand) * flick * (1 - out) };
+    if (S.full) this.flashCap = 0.9 + 1.6 * stand;
   }
 
   /**

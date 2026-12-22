@@ -24,6 +24,12 @@ export const SCAN_HEADS = {
     eyeL: [-0.029, 0.084, 0.088], eyeR: [0.029, 0.084, 0.088], eyeRad: 0.0115,
     mouth: [0.0, 0.030, 0.106], mouthHalf: 0.021, chinY: 0.002,
   },
+  // tam boy model: yalnız yüzü kullanılır, çenenin altı (gövde dahil) karanlıkta kalır
+  selena: {
+    file: 'jumpscare/selena-jumpscare-2k.glb',
+    eyeL: [-0.1025, 1.6085, 0.018], eyeR: [-0.035, 1.61, 0.009], eyeRad: 0.012,
+    mouth: [-0.066, 1.545, 0.027], mouthHalf: 0.03, chinY: 1.497, yaw: -0.133, tone: 0.62, full: true,
+  },
 };
 
 // Bozma biçimleri: hangi kafa, göz türü, çenenin ne kadar sarkacağı, yana kayma, baş eğimi
@@ -32,6 +38,8 @@ export const SCAN_VARIANTS = [
   { head: 'kadin', eyes: 'black', drop: 0.095, widen: 0.70, skew: 0.35, tilt: -0.28 },
   { head: 'erkek', eyes: 'milky', drop: 0.085, widen: 0.35, skew: -0.55, tilt: 0.32 },
   { head: 'kadin', eyes: 'milky', drop: 0.115, widen: 0.45, skew: 0.0, tilt: 0.05 },
+  { head: 'selena', eyes: 'black', drop: 0.11, widen: 0.5, skew: 0.25, tilt: -0.18 },
+  { head: 'selena', eyes: 'milky', drop: 0.095, widen: 0.4, skew: -0.3, tilt: 0.2 },
 ];
 
 const NOISE = /* glsl */`
@@ -52,13 +60,15 @@ function sharedUniforms(cfg) {
     uEyeMode: { value: 1 },     // 1 kara göz, 2 sütbeyazı göz
     uTexEyes: { value: cfg.eyeMat ? 0 : 1 }, // gözler dokuda mı (ayrı göz küresi yoksa)
     uFlutter: { value: 0 },
+    uFull: { value: cfg.full ? 1 : 0 }, // tam boy görünen model (Selena)
+    uTone: { value: cfg.tone ?? 1 }, // dokusu açık modeller biraz koyulaşsın
   };
 }
 
 // Çene sarkması: dudak çizgisinin altı aşağı iner; geçiş dudak çizgisinde dar olduğu için oradaki üçgenler
 // gerilir ve parça shader'ı orayı ağız boşluğu olarak karartır.
 const VERT_HEAD = /* glsl */`
-uniform float uOpen, uTime, uDrop, uWiden, uSkew, uMouthHalf, uChinY, uFlutter, uEyeRad;
+uniform float uOpen, uTime, uDrop, uWiden, uSkew, uMouthHalf, uChinY, uFlutter, uEyeRad, uFull;
 uniform vec3 uMouth, uEyeL, uEyeR;
 varying vec3 vSfObj; varying float vSfLip; varying float vSfCore;
 ${NOISE}
@@ -71,7 +81,7 @@ vSfObj = position;
   float core = 1.0 - smoothstep(uMouthHalf * 1.25, uMouthHalf * 3.4, ax);
   core *= smoothstep(uMouth.z - 0.085, uMouth.z - 0.03, position.z);
   float lip = smoothstep(0.0035, -0.0035, yRel);            // dudak çizgisinin altı: 1
-  float neck = 1.0 - 0.8 * smoothstep(uChinY - 0.015, uChinY - 0.10, position.y); // boyun gerilsin, kopmasın
+  float neck = 1.0 - mix(0.8, 1.0, uFull) * smoothstep(uChinY - 0.015, uChinY - 0.10, position.y); // boyun gerilsin, kopmasın; tam boyda gövde yerinde kalır
   float jw = lip * core * neck;
   vSfLip = lip; vSfCore = core;
   float o = uOpen;
@@ -89,7 +99,7 @@ vSfObj = position;
 `;
 
 const FRAG_HEAD = /* glsl */`
-uniform float uOpen, uTime, uMouthHalf, uChinY, uEyeRad, uEyeMode, uTexEyes;
+uniform float uOpen, uTime, uMouthHalf, uChinY, uEyeRad, uEyeMode, uTexEyes, uTone, uFull;
 uniform vec3 uMouth, uEyeL, uEyeR;
 varying vec3 vSfObj; varying float vSfLip; varying float vSfCore;
 ${NOISE}
@@ -100,7 +110,7 @@ const FRAG_BODY = /* glsl */`
   vec3 c = diffuseColor.rgb;
   float lum = dot(c, vec3(0.299, 0.587, 0.114));
   // ölü deri: rengi çekilmiş, soğuk, hafif yeşilimsi gri
-  vec3 dead = mix(vec3(lum), c, 0.4) * vec3(0.74, 0.79, 0.74);
+  vec3 dead = mix(vec3(lum), c, 0.4) * vec3(0.74, 0.79, 0.74) * uTone;
   float blot = sfNoise(P * 55.0) * 0.6 + sfNoise(P * 170.0) * 0.4;
   dead *= mix(0.72, 1.06, blot);
   // morarmış lekeler (çene altı, burun kenarı)
@@ -119,7 +129,7 @@ const FRAG_BODY = /* glsl */`
   dead = mix(dead, dead * vec3(0.7, 0.55, 0.75), ring * 0.5);
   // gözler dokudaysa: kapkara ya da sütbeyazı
   if (uTexEyes > 0.5) {
-    float eye = smoothstep(uEyeRad * 1.08, uEyeRad * 0.78, de) * smoothstep(0.03, 0.06, P.z);
+    float eye = smoothstep(uEyeRad * 1.08, uEyeRad * 0.78, de) * smoothstep(uEyeL.z - 0.05, uEyeL.z - 0.02, P.z);
     vec3 eyeC = vec3(0.004, 0.003, 0.003);
     if (uEyeMode > 1.5) {
       float pupil = smoothstep(uEyeRad * 0.2, uEyeRad * 0.1, de);
@@ -134,8 +144,26 @@ const FRAG_BODY = /* glsl */`
     float wob = sin(P.y * 210.0 + float(i) * 2.0) * 0.0016 + sin(P.y * 77.0 + float(i)) * 0.0025;
     float tx = abs(P.x - e.x - wob - float(i * 2 - 1) * 0.002);
     float len = 0.05 + 0.03 * float(i);
-    float tear = smoothstep(0.0019, 0.0005, tx) * step(0.0, dy) * smoothstep(len, len * 0.3, dy) * smoothstep(0.03, 0.06, P.z);
+    float tear = smoothstep(0.0019, 0.0005, tx) * step(0.0, dy) * smoothstep(len, len * 0.3, dy) * smoothstep(uEyeL.z - 0.05, uEyeL.z - 0.02, P.z);
     dead = mix(dead, vec3(0.01, 0.004, 0.004), tear * 0.92);
+  }
+  // tam boy: gövdede de ölüm izleri — morluklar, tırnak yarıkları, ağızdan göğse süzülen kan
+  if (uFull > 0.5 && P.y < uChinY + 0.01) {
+    float bruise = smoothstep(0.42, 0.78, sfNoise(P * 13.0 + 11.0)) + smoothstep(0.55, 0.85, sfNoise(P * 31.0 + 5.0)) * 0.6;
+    dead = mix(dead, dead * vec3(0.42, 0.33, 0.46), clamp(bruise, 0.0, 1.0) * 0.75);
+    float bv = pow(1.0 - abs(sfNoise(P * 52.0 + 9.0) * 2.0 - 1.0), 16.0);
+    dead = mix(dead, dead * vec3(0.3, 0.28, 0.42), bv * 0.75); // gövdede koyu damar ağı
+    dead *= 0.82;
+    float slash = pow(1.0 - abs(sfNoise(P * vec3(9.0, 46.0, 9.0) + 4.0) * 2.0 - 1.0), 40.0);
+    slash *= smoothstep(0.55, 0.75, sfNoise(P * 6.0 + 2.0));
+    dead = mix(dead, vec3(0.06, 0.004, 0.004), clamp(slash * 1.3, 0.0, 0.9));
+    float bw = sin(P.y * 95.0) * 0.004 + sin(P.y * 31.0) * 0.006;
+    float bx = abs(P.x - uMouth.x - bw);
+    float blood = smoothstep(0.011, 0.004, bx) * smoothstep(1.22, 1.36, P.y) * smoothstep(0.0, 0.25, uOpen);
+    float bx2 = abs(P.x - uMouth.x - 0.018 - bw * 1.3);
+    blood = max(blood, smoothstep(0.006, 0.002, bx2) * smoothstep(1.3, 1.42, P.y) * smoothstep(0.0, 0.25, uOpen));
+    dead = mix(dead, vec3(0.07, 0.005, 0.004), blood * 0.92);
+    sfWet = max(sfWet, blood);
   }
   // ağız boşluğu: dudak çizgisinde gerilen üçgenlerin ortası karanlık, kenarı koyu kırmızı ve ıslak
   float mcore = 1.0 - smoothstep(uMouthHalf * 1.05, uMouthHalf * 1.7, abs(P.x - uMouth.x));
@@ -144,9 +172,11 @@ const FRAG_BODY = /* glsl */`
   dead = mix(dead, mix(vec3(0.09, 0.012, 0.01), vec3(0.006, 0.0, 0.0), smoothstep(0.6, 1.0, gape)), hole);
   // boyun ve omuzlar karanlığa karışsın
   diffuseColor.rgb = dead;
-  sfWet = hole;
+  sfWet = max(sfWet, hole);
   // ağzın içi ve boyun/omuzlar ışığı da yutsun (yansıma dahil): zifiri karanlık
   sfDark = max(hole * 0.97, 1.0 - smoothstep(uChinY - 0.075, uChinY - 0.012, P.y));
+  sfDark = max(sfDark, smoothstep(0.12, 0.2, abs(P.x - uMouth.x)) * 0.96); // yanlar (kol, el) da karanlıkta
+  if (uFull > 0.5) sfDark = max(hole * 0.97, 1.0 - smoothstep(0.86, 1.08, P.y)); // tam boy: yalnız bacaklar karanlığa karışır
 }
 `;
 
@@ -199,7 +229,8 @@ export function buildScanHead(gltf, key) {
   const cx = (cfg.eyeL[0] + cfg.eyeR[0]) / 2, cy = (cfg.eyeL[1] + cfg.mouth[1]) / 2, cz = cfg.mouth[2];
   root.position.set(-cx, -cy, -cz);
   const group = new THREE.Group();
-  group.add(root);
+  const turn = new THREE.Group(); turn.rotation.y = cfg.yaw || 0; // yüzü tam kameraya çevir
+  turn.add(root); group.add(turn);
   group.visible = false;
   return { group, root, U, cfg, key, mats };
 }

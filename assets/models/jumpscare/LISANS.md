@@ -38,4 +38,4 @@ Goji · 22.12.2026
 
 - `erkek-kafa-1-2k.glb` (3,54 MB) ve `kadin-kafa-1-2k.glb` (2,87 MB): aynı modeller, dokular 2048 px WebP'ye çevrildi (gltf-transform, kalite 80), geometri değişmedi. Atıf ve lisans yukarıdakiyle aynı (CC-BY-4.0).
 - Oyun bu kopyaları `src/engine/scanface.js` ile kodla bozar (sarkan çene, kara ya da sütbeyazı gözler, ölü deri). Bu bir değişikliktir; CC-BY-4.0 buna izin verir.
-- `selena-jumpscare.glb` oyunda kullanılmıyor.
+- `selena-jumpscare-2k.glb` (3,02 MB): Selena'nın 2K WebP kopyası; Yunus'un isteğiyle tam boy jumpscare olarak kullanılıyor, aynı şekilde kodla bozuluyor (ölü deri, morluk, yarık, ağızdan süzülen kan).
