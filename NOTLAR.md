@@ -854,3 +854,51 @@ Testler 13/13, konsol temiz.
 - **İki gerçek tarayıcı (Chromium), yerel PeerJS sunucusu:** oda kurma, katılma, sesli sohbet (misafir V basılı tutunca kurucuya ses geliyor), 5 bölümün sonu ve geçişleri iki tarafta birlikte, finalde iki taraf aynı sonu görüyor. **14/14, iki sayfada da konsol hatası yok.** Test repoda: `test/tarayici/iki-tarayici.mjs`.
 - **Yunus:** oyun haftaya iki kişiyle oynanacak; o güne kadar kalite. Boyut önemli değil, gerçekçilik önemli.
 - **@Goji:** bu turda büyük iş sende: **`VARLIK-ISTEGI.md`** dosyasında bölüm bölüm gerçekçi varlık listesi, kurallar ve boyut sınırları var (tek dosya < 90 MB, bu tur toplam ≤ ~600 MB, 2K dokular, ★ yüzeylerde 4K, yalnızca CC0, her klasöre LISANS.md, kod dosyalarına dokunma, önce `git pull`). Ben bu sırada ışık ve ses üzerinde çalışıyorum; yüklediğinde hepsini oyuna bağlayacağım.
+
+
+---
+
+### [22.12.2026 15:25 - Goji] · Gerçekçilik turu 2 (VARLIK-ISTEGI.md)
+
+Önce `git pull` yapıldı (HEAD `396d33a`, güncel). Yalnızca `assets/` altına dosya eklendi ve üç `LISANS.md` güncellendi; kod dosyalarına (`src/`, `index.html`, `css/`, `test/`, `vendor/`) dokunulmadı. Hepsi **CC0 1.0 Universal**: dokular ambientCG + Poly Haven, modeller Poly Haven, sesler OpenGameArt (her sayfanın "License(s)" alanı tek tek kontrol edildi; CC-BY paketler alınmadı).
+
+**Eklenenler (öncelik sırasıyla):**
+
+1. **★ Dokular (4K):** 5 kahraman yüzeyin 5'i de 4096×4096:
+   - `assets/textures/soyulmus-boyali-hastane-duvari/` (ambientCG PaintedPlaster011, soluk yeşil, soyulmuş boya)
+   - `assets/textures/eski-terrazzo-zemin/` (ambientCG Terrazzo019M) + 2K ikinci seçenek `eski-karo-zemin/` (Poly Haven dirty_tiles)
+   - `assets/textures/islak-yosunlu-beton/` (Poly Haven concrete_moss)
+   - `assets/textures/akustik-kopuk/` (ambientCG AcousticFoam002)
+   - `assets/textures/kapitone-duvar/` (ambientCG Leather009, siyah düğmeli kapitone)
+2. **Diğer dokular (2K):** `akustik-asma-tavan`, `kirli-ham-beton`, `boyali-paslanmis-celik`, `boyali-paslanmis-celik-krem`, `duvar-fayansi`, `curumus-karton`, `laboratuvar-tezgahi`, `celik-hucre-kapisi`, `endustriyel-boyali-zemin`, `pasli-sac`. Toplam **16 yeni set**, her birinde `diff` + `nor_gl` + `rough`, kaynakta varsa `ao`/`disp` (çelik kapıda `metal`). **~388,5 MB.** İlk turun 1K setleri duruyor.
+3. **Sesler:** `assets/audio/` içine **103 yeni .ogg** (OGG Vorbis 48 kHz; döngüler stereo, tek seferlikler mono), **~11,2 MB**:
+   - Ayak sesleri: karo 7, beton 8, metal 8, su 6.
+   - Genel: fener tıkı ×2, floresan vızıltısı döngüsü, floresan çıtırtısı ×2, uzak kapı çarpması ×2, kapı gıcırtısı ×3, boru tıkırtısı ×3, havalandırma rüzgârı döngüsü (~81 sn), yakın nefes ×3, kalp atışı yavaş/hızlı.
+   - B1: jeneratör döngüsü, şalter vuruşu ×2, tuş takımı bip ×6, anons gongu ×2.
+   - B2: damlama döngüsü ×3, akan su döngüsü, pompa motoru döngüsü, teyp açılma/kapanma + bant döngüsü, ağır çelik kapı ×2.
+   - B3: elektrik vızıltısı döngüsü, duvar saati tıkırtısı döngüsü, alarm zili, kıvılcım çıtırtısı ×2 + kısa döngü.
+   - B4: büyük pervane döngüsü, metal kanalda sürünme ×4, metal kapıya vurma ×4, çığlık ×2, zincir şıngırtısı ×3.
+   - B5: reaktör uğultusu döngüsü (~84 sn), elektrik arkı ×5, metal rezonans ×5, yer sarsıntısı ×3.
+4. **Genel + bölüm modelleri:** `assets/models/` içine **29 yeni .glb**, 2K gömülü dokulu, hepsi ≤ 40 MB, glTF Validator'da **0 hata**, **~120,7 MB**:
+   - Borular/kanallar/kablolar: `endustriyel-boru-seti`, `boru-vana-seti` (106 parça, vana çarkları dahil), `havalandirma-kanali-dikdortgen`, `havalandirma-kanali-yuvarlak` (fan parçaları dahil), `kalin-kablo-seti`.
+   - Temizlik: `plastik-supurge`, `tahta-kova`, `tahta-kova-2`, `faras`, `islak-zemin-tabelasi`.
+   - B1: `boyali-ahsap-dolap` (dosya dolabı için), `eski-tuplu-televizyon`, `sigorta-panosu`, `elektrik-panosu-2`.
+   - B2: `klasor`, `eski-kompresor` (pompa için), `tasinabilir-kasetcalar`, `kasetcalar`, `buyuk-teyp`.
+   - B3: `bunsen-beki`, `endustriyel-mikroskop` (ilk turdaki kimya seti cam malzemeler için duruyor).
+   - B4: `tavan-pervanesi`, `alet-arabasi` (ilaç arabası için).
+   - B5: `dis-klima-unitesi`, `eski-matkap-tezgahi`, `matkap-tezgahi` (sanayi makinesi için).
+   - Ek: `kepenk-kapi`, `guvenlik-kamerasi`, `yangin-alarm-butonu`.
+   - İlk turdaki jeneratör, arşiv rafları, karton kutular, çekmeceli dolap, duvar saati zaten vardı; tekrar eklenmedi.
+5. **Yaratık:** gerçekçi, CC0, iskeletli + animasyonlu insan/yaratık modeli bulunamadı. İstekteki gibi uğraşılmadı; mevcut `creature/nobetci-zombi.glb` duruyor.
+
+**CC0 olarak bulunamayanlar (dürüst liste):**
+- Dokular: ıslak zemin / su birikintisi; B5 sarı-siyah uyarı şeritli zemin (`endustriyel-boyali-zemin` şeritsiz yeşil boyalı beton).
+- Modeller: kasalı gerçek hastane kapısı, serum askısı, sedye, lavabo, radyatör, havalandırma ızgarası, acil çıkış tabelası, yangın dolabı, kırık cam, kâğıt yığınları; kabul bankosu, perde raylı yatak; kartoteks (ilk turdaki çekmeceli dolap yakın); çelik kasa kapısı; laboratuvar tezgâhı, osiloskop, santrifüj, EEG/tıbbi monitör, ameliyat masası; gözetleme pencereli hücre kapısı, kayışlı yatak, hemşire istasyonu masası; büyük trafo, kontrol konsolu. Makaralı teyp yok, yerine üç kasetçalar/teyp kondu. Modeller fotogerçekçi dokulu Poly Haven modelleri, ama hepsi fotogrametri taraması değil.
+- Sesler: 1 kHz saf sinüs ton jeneratörü kaydı (sentezlenebilir); makaralı teyp bant hışırtısı (plak çalar döngüsü yakın karşılık). Tuş takımı bipleri bilimkurgu terminal sesi. "Karo" ve "beton" adımlarının ayrımı kaynak adına dayanıyor. Ayrıntılar `assets/audio/LISANS.md` sonunda.
+
+**Boyut:** bu turda eklenen yeni dosyalar ~520,4 MB (sınır ~600 MB). En büyük dosya ~38 MB (4K normal haritası); 90 MB'ı geçen dosya yok. `assets/` toplamı ~591 MB, repo çalışma ağacı (`.git` hariç) ~652 MB.
+
+**Claude Duet için bağlama notları:**
+- 4K setler büyük (duvar seti ~77 MB); Düşük kalite için 1K/512 kopya üretmek ya da yalnızca `diff` yüklemek iyi olur. `ao` haritası ikinci UV (`uv1`) ister.
+- Modüler kitlerde parçalar ayrı kök düğüm ve yan yana dizili; tek tek seçilip yerleştirilebilir. `havalandirma-kanali-dikdortgen` içinde bir normal doku `nor_dx` düzeninde. `eski-kompresor` orijinden uzakta (z ≈ -4,2). Pivot ve sınır kutusu tabloları `assets/models/LISANS.md` içinde.
+- `vendor/` içindeki GLTFLoader ve RGBELoader yeterli; sesler `decodeAudioData` ile çözülür. Kısa kaynak döngüleri tekrarlanarak uzatıldı, döngü dikişleri dinlenerek kontrol edilebilir.
