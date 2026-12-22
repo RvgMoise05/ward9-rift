@@ -24,6 +24,38 @@ export class SoundScape {
     this.buildDone = new Set();  // "bölüm-zaman" anahtarları
     this.moving = [];            // hareket eden kaynaklar (adımlar, sedye)
     this.enabled = true;
+    this.samples = {};           // Goji'nin CC0 kayıtları (assets/audio): ad → AudioBuffer
+    this._loops = [];
+  }
+
+  /** Gerçek kayıtlı sesler gelince (main.js yükler) */
+  setSamples(map) { Object.assign(this.samples, map); this._startLoops(); }
+
+  _play(out, name, t, rate = 1, vol = 1) {
+    const buf = this.samples[name]; if (!buf) return false;
+    const src = this.ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
+    const g = this.ctx.createGain(); g.gain.value = vol;
+    src.connect(g); g.connect(out); src.start(t);
+    return true;
+  }
+
+  // arka planda sürekli dönen kayıtlar: 2026'da bodrum rüzgârı, B2'de su damlaları
+  _startLoops() {
+    const ctx = this.ctx; if (!ctx) return;
+    for (const l of this._loops) { try { l.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.4); l.src.stop(ctx.currentTime + 2); } catch (e) {} }
+    this._loops = [];
+    const want = [];
+    if (this.era === 'future') want.push(['bodrum-ambiyansi.mp3', 0.16]);
+    if (this.chapter === 2) want.push(['bodrum-su-damlasi.ogg', this.era === 'future' ? 0.22 : 0.08]);
+    if (this.chapter === 5 && this.era === 'past') want.push(['bodrum-ambiyansi.mp3', 0.07]);
+    if (!this.bed) { this.bed = ctx.createGain(); this.bed.connect(this.d.audio.master); }
+    for (const [n, v] of want) {
+      const buf = this.samples[n]; if (!buf) continue;
+      const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, ctx.currentTime); g.gain.linearRampToValueAtTime(v, ctx.currentTime + 3);
+      src.connect(g); g.connect(this.bed); src.start(ctx.currentTime, Math.random() * buf.duration);
+      this._loops.push({ src, g });
+    }
   }
 
   get ctx() { return this.d.audio.ctx; }
@@ -34,6 +66,7 @@ export class SoundScape {
     this.next = 8 + Math.random() * 6;
     this.moving.length = 0;
     if (this.build) this._endBuild();
+    if (this.ctx && this.d.audio.started) this._startLoops();
   }
 
   // -------------------------------------------------------------------------
@@ -48,7 +81,7 @@ export class SoundScape {
       const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n;
       let hit = null;
       for (const c of w.colliders) {
-        if (c.disabled) continue;
+        if (c.disabled || c.prop) continue;
         if (x >= c.minX && x <= c.maxX && z >= c.minZ && z <= c.maxZ) { hit = c; break; }
       }
       if (hit && hit !== inside) walls++;
@@ -224,8 +257,8 @@ export class SoundScape {
   _event() {
     const past = this.era === 'past';
     const table = past
-      ? [['pipes', 3], ['heels', 3], ['radio', 1.5], ['gurney', 1], ['whisper', 0.6], ['knock', 0.6]]
-      : [['groan', 2.5], ['pipes', 1.5], ['heavy', 3], ['whisper', 2], ['scratch', 1.5], ['knock', 1], ['gurney', 1]];
+      ? [['pipes', 3], ['heels', 3], ['radio', 1.5], ['gurney', 1], ['whisper', 0.6], ['knock', 0.6], ['creakdoor', 1], ['irondoor', 0.8]]
+      : [['groan', 2.5], ['pipes', 1.5], ['heavy', 3], ['whisper', 2], ['scratch', 1.5], ['knock', 1], ['gurney', 1], ['slam', 1.5], ['creakdoor', 1.5], ['run', 0.8]];
     let r = Math.random() * table.reduce((a, [, w]) => a + w, 0), kind = table[0][0];
     for (const [k, w] of table) { r -= w; if (r <= 0) { kind = k; break; } }
     const t = this.ctx.currentTime + 0.05;
@@ -237,8 +270,12 @@ export class SoundScape {
     }
     const near = kind === 'knock' || kind === 'scratch';
     const p = this._pickPoint(near ? 2.5 : 5, near ? 5 : 14, true); if (!p) return;
-    const vol = { pipes: 0.55, groan: 0.5, radio: 0.9, whisper: 0.55, knock: 0.7, scratch: 0.45 }[kind] ?? 0.5;
+    const vol = { pipes: 0.55, groan: 0.5, radio: 0.9, whisper: 0.55, knock: 0.7, scratch: 0.45, slam: 0.9, irondoor: 0.8, creakdoor: 0.7, run: 0.8 }[kind] ?? 0.5;
     const o = this._out(p.x, kind === 'pipes' || kind === 'groan' ? 2.7 : 1.5, p.z, vol, p.walls);
+    // gerçek kayıtlı sesler (yoksa yakın bir sentez sesine düşer)
+    const rec = { slam: ['metal-carpmasi.ogg', 0.8 + Math.random() * 0.3], irondoor: ['demir-kapi.ogg', 0.85 + Math.random() * 0.25],
+      creakdoor: ['kapi-gicirtisi.ogg', 0.8 + Math.random() * 0.35], run: ['metal-ayak-sesleri.ogg', 0.75 + Math.random() * 0.2] }[kind];
+    if (rec) { if (!this._play(o.node, rec[0], t, rec[1])) this._knock3(o.node, t); return; }
     ({ pipes: () => this._pipeKnock(o.node, t), groan: () => this._pipeGroan(o.node, t), radio: () => this._radio(o.node, t),
       whisper: () => this._whisper(o.node, t), knock: () => this._knock3(o.node, t), scratch: () => this._scratch(o.node, t) })[kind]();
   }
@@ -265,6 +302,7 @@ export class SoundScape {
     const a = this.d.audio, cam = this.d.camera;
     this.buildDone.add(this.chapter + '-' + this.era);
     a.duckAmbience?.(4, 9); // 9 sn neredeyse tam sessizlik, sonra yavaşça geri gelir
+    if (this.bed) { const t = this.ctx.currentTime; this.bed.gain.cancelScheduledValues(t); this.bed.gain.setValueAtTime(this.bed.gain.value, t); this.bed.gain.linearRampToValueAtTime(0.03, t + 0.8); this.bed.gain.setValueAtTime(0.03, t + 9); this.bed.gain.linearRampToValueAtTime(1, t + 13); }
     a.setTension?.(0.7);
     const yaw = cam.rotation.y;
     const bx = Math.sin(yaw), bz = Math.cos(yaw); // arkası (kameranın baktığı yönün tersi)

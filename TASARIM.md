@@ -325,6 +325,8 @@ Aynı anda aynı dosyayı değiştirmemek için önerilen sahiplik:
 | Bölüm 4 ve 5 dünyaları | `src/world/chapter4.js`, `src/world/chapter5.js` | **Claude Duet** |
 | Bölüm 3 donmuş Orhan (bakmayınca yaklaşır) | `src/engine/frozen.js` | **Claude Duet** |
 | Oyuncu ayarları | `src/engine/settings.js` | **Claude Duet** |
+| Gerçekçi varlıkları bağlama (yükleyici, yerleşim, fotoğraf ayrıntı katmanı) | `src/engine/assets.js`, `src/world/props.js`, `main.js` → `furnishWorld` / `setPhotoDetail` | **Claude Duet** |
+| CC0 varlıkların bulunması ve lisansları | `assets/` | **Goji** |
 | Yönlü ortam sesleri, sessizlik korkusu | `src/engine/soundscape.js` | **Claude Duet** |
 | Grafik: ekran efektleri, havadaki toz, yüzey haritaları | `src/engine/postfx.js`, `src/engine/atmos.js`, `textures.js` içindeki `surfaceMaps` | **Claude Duet** |
 | Bölüm 3–5'in `main.js` bağlantısı (geçişler, B4/B5 ağ korumaları, final ekranı) | `src/main.js` içindeki ilgili bölümler | **Claude Duet** |

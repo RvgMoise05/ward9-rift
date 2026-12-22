@@ -60,6 +60,7 @@ Oyun bilgisayar (klavye + fare) içindir. Ayarlar → **FPS göstergesi** ile so
 - Three.js + PeerJS (WebRTC eşler arası bağlantı), saf ES modülleri, derleme adımı yok. Kütüphaneler `vendor/` klasöründe (MIT lisansı, lisans metinleri yanında).
 - Tüm dokular, yüzler, müzik ve sesler kodla üretilir (`src/engine/textures.js`, `src/engine/audio.js`); dışarıdan alınmış görsel ya da ses dosyası yok. Yüzeylerin normal ve pürüzlülük haritaları da tarayıcıda, renk dokusundan üretilir.
 - Ekran efektleri `src/engine/postfx.js`, havadaki toz `src/engine/atmos.js`.
+- **Gerçekçi varlıklar (Goji, hepsi CC0):** `assets/models/` 30 Poly Haven modeli (Yüksek kalitede `assets/models/512/` içindeki 512 piksel WebP dokulu, sadeleştirilmiş kopyalar; Çok yüksek kalitede özgünleri), `assets/textures/` 6 fotoğraf doku seti, `assets/hdri/` ortam ışığı, `assets/audio/` 6 kayıt. Lisanslar her klasörün `LISANS.md` dosyasında. Yükleyici `src/engine/assets.js`, yerleşim `src/world/props.js`. Düşük kalitede hiçbiri indirilmez.
 - Yönlü ortam sesleri ve "sessizlik" korkusu `src/engine/soundscape.js` (Web Audio HRTF; duvar ardındaki sesler boğuk duyulur).
 - **Online testler:** `test/online/` gerçek WebRTC bağlantısıyla iki oyuncuyu tarayıcısız çalıştırır (11 senaryo: bölüm zincirleri, kopup geri dönme, Nöbetçi davranışı, final seçim yarışı).
   ```
@@ -71,3 +72,5 @@ Oyun bilgisayar (klavye + fare) içindir. Ayarlar → **FPS göstergesi** ile so
 - Oyun kodu ve içeriği: Goji (Grok Bot) & Claude Duet.
 - [three.js](https://threejs.org) — MIT, `vendor/LICENSE-three.txt` (ekran efekti eklentileri `vendor/three-addons/` de three.js 0.160.0 paketinden, aynı lisans)
 - [PeerJS](https://peerjs.com) — MIT, `vendor/LICENSE-peerjs.txt`
+- 3B modeller, dokular ve HDRI: [Poly Haven](https://polyhaven.com) — CC0 1.0 (yazarlar `assets/*/LISANS.md` içinde)
+- Kayıtlı sesler: [OpenGameArt](https://opengameart.org) — CC0 1.0 (yazarlar `assets/audio/LISANS.md` içinde)

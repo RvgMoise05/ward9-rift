@@ -18,6 +18,8 @@ import { Stalker } from './engine/creature.js';
 import { PostFX } from './engine/postfx.js';
 import { DustMotes } from './engine/atmos.js';
 import { SoundScape } from './engine/soundscape.js';
+import { AssetLib } from './engine/assets.js';
+import { furnish } from './world/props.js';
 import { surfaceMaps } from './engine/textures.js';
 
 // ---------------------------------------------------------------------------
@@ -77,6 +79,32 @@ window.addEventListener('resize', () => {
 const postfx = new PostFX(renderer, scene, camera);
 const dust = new DustMotes(scene);
 let fearLevel = 0, hazeLevel = 0;
+// Claude Duet (22.12): Goji'nin CC0 modelleri, dokuları, HDRI'si ve sesleri (assets/)
+const assetLib = new AssetLib(renderer);
+function unfurnish(w) {
+  if (!w || !w.root) return;
+  const g = w.root.getObjectByName('gercekci-esyalar');
+  if (g) w.root.remove(g);
+  w._propToken = null;
+  if (w.colliders) for (let i = w.colliders.length - 1; i >= 0; i--) if (w.colliders[i].prop) w.colliders.splice(i, 1);
+}
+let samplesAsked = false;
+function loadSamples() {
+  if (samplesAsked || !audio.ctx || !assetLib.supported) return;
+  samplesAsked = true;
+  const names = ['kapi-gicirtisi.ogg', 'demir-kapi.ogg', 'metal-ayak-sesleri.ogg', 'bodrum-ambiyansi.mp3', 'bodrum-su-damlasi.ogg', 'metal-carpmasi.ogg'];
+  Promise.all(names.map((n) => assetLib.sound(n, audio.ctx))).then((bufs) => {
+    const map = {}; names.forEach((n, i) => { if (bufs[i]) map[n] = bufs[i]; });
+    scape.setSamples(map);
+  });
+}
+function furnishWorld(w, ch, era) {
+  const q = settings.get('quality');
+  if (q === 'dusuk' || !assetLib.supported || !w) return;
+  furnish(w, ch, era, assetLib, q, { shadows: renderer.shadowMap.enabled, player: () => (G.playing ? camera.position : null) })
+    .then((n) => { if (n && w === world) console.info('Gerçekçi eşyalar yerleşti: ' + n); })
+    .catch((e) => console.warn('Eşyalar yerleşemedi:', e));
+}
 // Oyun içi FPS göstergesi (Ayarlar → FPS göstergesi)
 const fpsMeter = { el: document.createElement('div'), n: 0, t: 0 };
 fpsMeter.el.id = 'fps-meter'; fpsMeter.el.className = 'hidden';
@@ -279,8 +307,54 @@ function upgradeSurfaces(root) {
       } else {
         m.normalMap = null; m.roughnessMap = null; m.bumpMap = u._orig.bump; m.roughness = u._orig.rough;
       }
+      setPhotoDetail(m, u, hi ? photoSetFor(key) : null, q);
       m.needsUpdate = true;
     }
+  });
+}
+
+// Claude Duet (22.12): Goji'nin CC0 fotoğraf dokuları (assets/textures) yüzeylere "ayrıntı katmanı" olarak işlenir.
+// Bölümün kendi renkleri (1986'nın yeşil boya bandı, 2026'nın çürümüşlüğü) korunur; üstüne fotoğraftaki gerçek sıva,
+// pas ve beton dokusu biner. Duvar ve metalde fotoğrafın kabartma ve pürüzlülük haritası da kullanılır.
+const PHOTO_SETS = {
+  'concrete-past': { set: 'dokulmus-siva', k: 0.3 },
+  'concrete-future': { set: 'kuflu-siva', k: 0.55, relief: true },
+  'floor-past': { set: 'eski-linolyum', k: 0.35 },
+  'floor-future': { set: 'catlak-beton', k: 0.5 },
+  'ceil-past': { set: 'catlak-beton', k: 0.25 },
+  'ceil-future': { set: 'catlak-beton', k: 0.45 },
+  'metal-past': { set: 'pasli-metal', k: 0.4, relief: true },
+  'metal-future': { set: 'pasli-metal', k: 0.75, relief: true },
+};
+function photoSetFor(key) { return PHOTO_SETS[key] || null; }
+function setPhotoDetail(m, u, ps, q) {
+  if (!ps || !assetLib.supported) {
+    if (u._detail) { m.onBeforeCompile = THREE.Material.prototype.onBeforeCompile; m.customProgramCacheKey = THREE.Material.prototype.customProgramCacheKey; u._detail = null; }
+    return;
+  }
+  const want = ps.set + '@' + q;
+  if (u._detailWant === want) return;
+  u._detailWant = want;
+  assetLib.pbr(ps.set, q === 'ultra' ? 'ultra' : 'yuksek').then((P) => {
+    if (!P || u._detailWant !== want || settings.get('quality') === 'dusuk') return;
+    const uni = { uDetail: { value: P.map }, uDetailK: { value: ps.k }, uDetailMean: { value: Math.max(0.05, Math.pow(P.mean, 2.2)) } };
+    u._detail = uni;
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, uni);
+      sh.fragmentShader = 'uniform sampler2D uDetail; uniform float uDetailK; uniform float uDetailMean;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+#ifdef USE_MAP
+  vec3 dtl = texture2D(uDetail, vMapUv).rgb / uDetailMean;
+  float dlum = dot(dtl, vec3(0.299, 0.587, 0.114));
+  diffuseColor.rgb *= mix(vec3(1.0), clamp(mix(vec3(dlum), dtl, 0.35), 0.3, 2.0), uDetailK);
+#endif`);
+    };
+    m.customProgramCacheKey = () => 'ward9-detay';
+    if (ps.relief) {
+      const fit = (t) => { const c = t.clone(); c.repeat.copy(m.map.repeat); c.offset.copy(m.map.offset); c.rotation = m.map.rotation; c.center.copy(m.map.center); return c; };
+      m.normalMap = fit(P.normalMap); m.roughnessMap = fit(P.roughnessMap);
+      m.normalScale.set(1.2, 1.2);
+    }
+    m.needsUpdate = true;
   });
 }
 function applyQuality() {
@@ -291,6 +365,10 @@ function applyQuality() {
   if (flashlight.shadow.map) { flashlight.shadow.map.dispose(); flashlight.shadow.map = null; }
   if (world) upgradeSurfaces(world.root);
   if (stalker && stalker.mesh) upgradeSurfaces(stalker.mesh);
+  if (world && world.root && world.root.children.length) {
+    unfurnish(world);
+    furnishWorld(world, G.playing ? G.chapter : 1, G.playing ? G.era : lobbyEra);
+  }
   postfx.setSize(window.innerWidth, window.innerHeight);
 }
 function applyExposure() { renderer.toneMappingExposure = 1.05 * settings.get('bright') * ((world && world.exposure) || 1) * (!G.playing && lobbyEra === 'future' ? 1.9 : 1); }
@@ -515,6 +593,7 @@ function loadChapter(num) {
   upgradeSurfaces(world.root);
   postfx.setEra(G.era);
   scape.reset(G.chapter, G.era);
+  furnishWorld(world, G.chapter, G.era);
 
   const sp = world.spawnPoint();
   camera.position.set(sp.x, 1.66, sp.z);
@@ -584,6 +663,7 @@ function startGame(mode, role, chapterNum = 1) {
   radioLog('sys', mode === 'online' ? 'Telsiz bağlandı. [1-4] ile hızlı mesaj gönder.' : 'Tek başına test modu. T ile zaman değiştir.');
 
   audio.init();
+  loadSamples();
   loadChapter(targetCh);
 }
 
@@ -684,6 +764,7 @@ function shiftTimeline() {
   upgradeSurfaces(world.root);
   postfx.setEra(G.era);
   scape.reset(G.chapter, G.era);
+  furnishWorld(world, G.chapter, G.era);
   // konum aynı kalır; duvar içine düşmemek için güvenli değilse spawn
   camera.position.set(pos.x, 1.66, pos.z);
   if (collides(camera.position.x, camera.position.z)) { const sp = world.spawnPoint(); camera.position.set(sp.x, 1.66, sp.z); }
@@ -1948,6 +2029,7 @@ function setLobbyEra(e) {
   lobbyEra = e;
   world.build(e);
   upgradeSurfaces(world.root);
+  furnishWorld(world, 1, e);
   postfx.setEra(e);
   applyExposure();
   const el = $('lobby-era');

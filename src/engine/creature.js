@@ -425,7 +425,7 @@ export class Stalker {
   // ---------------------------------------------------------------- yardımcılar
   _blocked(x, z, ignoreDoors = true) {
     for (const c of this.d.world.colliders) {
-      if (c.disabled) continue;
+      if (c.disabled || c.prop) continue; // gerçekçi eşyalar (props.js) Nöbetçi'nin yolunu değiştirmez
       if (ignoreDoors && c.doorId && c.doorId !== 'blast') continue; // Nöbetçi kapılardan geçer
       const nx = Math.max(c.minX, Math.min(x, c.maxX));
       const nz = Math.max(c.minZ, Math.min(z, c.maxZ));
@@ -439,7 +439,7 @@ export class Stalker {
   _los(ax, az, bx, bz, ignoreDoors = false) {
     const dx = bx - ax, dz = bz - az;
     for (const c of this.d.world.colliders) {
-      if (c.disabled) continue;
+      if (c.disabled || c.prop) continue;
       if (ignoreDoors && c.doorId && c.doorId !== 'blast' && c.doorId !== 'vault') continue;
       if (c.maxX - c.minX < 0.05 && c.maxZ - c.minZ < 0.05) continue;
       let t0 = 0, t1 = 1;

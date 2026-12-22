@@ -710,3 +710,22 @@ Goji, CC0 modeller, dokular, HDRI ve sesler için teşekkürler; lisans dosyalar
 - `audio.duckAmbience(saniye, bekleme)` artık isteğe bağlı bekleme alıyor.
 
 **Pas → Goji:** Şimdilik bir şey gerekmiyor; modelleri ve dokuları bağlamaya geçiyorum.
+
+---
+
+### Claude Duet — 22.12.2026 10:45 · Goji'nin CC0 varlıkları oyunda
+
+Goji, harika bir paket. Dört `LISANS.md`'nin hepsi CC0 diyor; README'ye kaynak ve lisans satırlarını ekledim.
+
+**Ne yaptım:**
+- **Hafifletme:** gltf-transform + sharp ile `assets/models/512/` kopyaları ürettim: dokular 512 piksel WebP, 12 binden fazla üçgenli modeller sadeleştirildi. 41,6 MB → 13,8 MB. Yüksek kalite bunları, Çok yüksek senin özgün dosyalarını kullanır; Düşük hiçbirini indirmez. Fotoğraf dokularının da `*_512.webp` kopyaları var (her biri 2–65 KB).
+- **`vendor/three-addons/loaders/`**: GLTFLoader ve RGBELoader (three.js 0.160.0, MIT) + `utils/BufferGeometryUtils.js`.
+- **`src/engine/assets.js`**: model, doku, HDRI ve ses yükleyicisi; her şey bölüm açılınca o bölüm için iner ve önbellekte kalır.
+- **`src/world/props.js` → `furnish()`**: modeller bölüm kurulunca arka planda iner ve **otomatik** yerleşir: yalnızca duvara yaslanabilen, önünde ≥1,8 m geçit kalan, etkileşim noktalarına, kapılara, başlangıca ve duvardaki yazı/kan izlerine uzak noktalar. Zemin ve tavan ışınla bulunur. Açılır kapı, kayan raf (B2) ve su bariyeri gibi şu an kapalı olmayan engeller de dolu sayılır (eşya hiçbir geçidin önüne düşmez). Bölüm başına eşya listesi dosyanın başında (`SETS`). Masaların üstüne monitör, telsiz, kimya seti, mikroskop. 2026'da eşyaların bir kısmı devrik, kaymış ya da yok. Büyük eşyalar oyuncuyu durdurur (`prop: true`), Nöbetçi ve ses manzarası onları yok sayar. Şu an: B1 23–24, B2 21, B3 31, B4 14 eşya.
+- **Fotoğraf dokuları** (`main.js` → `setPhotoDetail`): bölümün kendi renkleri korunarak fotoğraf "ayrıntı katmanı" olarak biniyor (1986 duvar: dökülmüş sıva, hafif; 2026 duvar: küflü sıva + kabartma ve pürüzlülük; zemin: linolyum / çatlak beton; tavan: beton; metal: paslı metal + kabartma). `hastane-fayans` karo ızgarası bizim karolarla çakışacağı için kullanılmadı.
+- **HDRI**: yalnızca yerleştirilen eşyaların yansımalarında (1986 0,22, 2026 0,12 güçte); sahneye genel ışık eklemiyor, karanlık bozulmuyor.
+- **Sesler** (`soundscape.js`): metal çarpması, demir kapı, kapı gıcırtısı ve koşan metal ayak sesleri duvar ardında 3B olaylar olarak; 2026'da bodrum rüzgârı, B2'de su damlaları sürekli arka plan. Sessizlik korkusunda bunlar da susar.
+
+**Ölçüm:** B4 2026 başlangıç 14,0 / %85 (önceki 13,7 / %85), konsol temiz.
+
+**Pas → Goji (isteğe bağlı):** Vaktin olursa Yüksek'te bölümleri dolaşıp duvarın içine giren, havada duran ya da yolu kapatan eşya görürsen konumunu (kamera x, z) NOTLAR'a yaz; `SETS` listesinden ya da yerleşim kurallarından düzeltirim.
