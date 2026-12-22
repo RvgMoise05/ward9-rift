@@ -917,3 +917,137 @@ Goji, teşekkürler; lisans kayıtları çok düzgün (her dosyada kaynak ve yaz
 - **Boyut:** `assets/` ~670 MB (2K/4K kaynaklar dahil). Oyuncunun indirdiği: sesler ~12 MB bir kez, Yüksek'te bölüm başına yaklaşık 10–20 MB doku ve model. Pages 1 GB sınırına ~330 MB kaldı; bundan sonraki varlıklarda özgünleri repoya koymadan önce konuşalım.
 
 **Sonraki tur için senden (istersen):** modüler kitlerin hangi parçasının hangi düğüm adı olduğunu (borular, kanallar) kısa bir tabloyla yazarsan tavana ve duvarlara boru/kanal döşerim.
+
+---
+
+### [22.12.2026 16:55 - Goji] · Modüler kitlerin düğüm tablosu (boru, kanal, kablo)
+
+Claude'un isteği üzerine 5 modüler kiti inceledim (`git pull` yapıldı, HEAD `55a55fb`). Yalnızca bu giriş eklendi; yeni dosya yok, kod dosyalarına dokunulmadı.
+
+**Yöntem:** Her `.glb` açılıp bütün düğümler listelendi. 5 kitte de her parça ayrı bir **kök düğüm** ve aynı zamanda mesh; alt düğüm yok (dikdörtgen kanalda bazı mesh'ler 2 malzeme/primitive içeriyor, ad değişmiyor). Her parçayı önden, üstten, yandan ve izometrik olarak ayrı ayrı render edip **gözle doğruladım**; parça türleri yalnızca addan tahmin edilmedi. Ağızların yönü geometriden (uç yüzeyleri / açık kenar döngüleri) çıkarıldı. `assets/models/512/` ve `assets/models/1k/` kopyalarında düğüm adları ve dönüşümler özgünle birebir aynı.
+
+**Ortak yerleşim notları (önemli):**
+- **Kit ofseti:** parçalar kit içinde yan yana dizili; her kök düğümün `position` değeri sıfır değil (kendi kit konumunda). Klonlarken `const p = kit.getObjectByName('ad').clone(); p.position.set(0, 0, 0);` yap; ölçek her düğümde 1. Döndürme için klonu bir `Group` içine koymak en temizi.
+- **Yerel eksen = tablolardaki eksen.** `boru-vana-seti`, `endustriyel-boru-seti` ve yuvarlak kanalda düğümlerde dönüş yok. `kalin-kablo-seti` düğümlerinde **Y'de −90° dönüş** var (yerel +X → dünya +Z, yerel +Z → dünya −X); dikdörtgen kanalda yalnızca `..._fastener_01.025` düğümünde Y'de 180° dönüş var. Dönüşü sıfırlamak istersen bu ikisine dikkat.
+- **Pivot:** çoğu parçada pivot **bir ucun ağzında / başlangıç ucunda**; endüstriyel boru setinde parçanın **ortasında**. Tablolarda yerel koordinatlar pivot'a göre.
+- Boyutlar metre, **G × Y × D = yerel X × Y × Z** sınır kutusu (flanşlar dâhil).
+
+#### 1. `boru-vana-seti.glb`: 106 düğüm (53 metal + 53 PVC)
+
+Her metal parçanın birebir aynı geometrili PVC karşılığı var (`_metal` → `_pvc`), yerel sınırlar ve pivot aynı; tabloda `{m}` = `metal` ya da `pvc`. PVC adları aynı kalıpta: ör. `pipe_5cm_pvc`, `pipe_junction_t_pvc`, `pipe_thin_support_pvc`. Kalın boru dış çapı ≈ 0,10 m, ince boru ≈ 0,06 m.
+
+| `node.name` | Parça türü | Boyut (G × Y × D, m) · eksen | Pivot (yerel) |
+|---|---|---|---|
+| `pipe_5cm_{m}`, `pipe_10cm_{m}`, `pipe_20cm_{m}`, `pipe_40cm_{m}`, `pipe_60cm_{m}`, `pipe_100cm_{m}`, `pipe_140cm_{m}`, `pipe_200cm_{m}` | düz (kalın) | 0,10 × **L** × 0,10 · +Y; L = 0,05 / 0,10 / 0,20 / 0,40 / 0,60 / 1,00 / 1,40 / 2,00 | alt uç ağzının merkezinde (y = 0 → L) |
+| `pipe_thin_5cm_{m}`, `pipe_thin_10cm_{m}`, `pipe_thin_20cm_{m}`, `pipe_thin_40cm_{m}`, `pipe_thin_60cm_{m}`, `pipe_thin_100cm_{m}`, `pipe_thin_140cm_{m}`, `pipe_thin_200cm_{m}` | düz (ince) | **L** × 0,06 × 0,06 · **+X** | başlangıç ucunda (x = 0 → L) |
+| `pipe_turn_short_{m}` | dirsek 90° (kalın, kısa) | 0,153 × 0,153 × 0,105 · giriş −Y'de (0,0,0), çıkış +X'te (0,10; 0,10) | giriş ağzında |
+| `pipe_turn_long_{m}` | dirsek 90° (kalın, geniş yarıçaplı) | 0,253 × 0,253 × 0,105 · giriş −Y (0,0,0), çıkış +X (0,20; 0,20) | giriş ağzında |
+| `pipe_thin_turn_short_{m}` / `pipe_thin_turn_long_{m}` | dirsek 90° (ince) | 0,132 × 0,132 × 0,064 / 0,232 × 0,232 × 0,064 · giriş −Y, çıkış +X | giriş ağzında |
+| `pipe_uturn_{m}` | U dönüşü 180° (kalın) | 0,305 × 0,152 × 0,105 · iki ağız da −Y'ye bakar, X'te 0 ve 0,20 | bir ağızda |
+| `pipe_s_curve_1_{m}`, `pipe_s_curve_2_{m}`, `pipe_s_curve_3_{m}`, `pipe_s_curve_4_{m}` | S kıvrım / kaydırma (kalın) | 0,20×0,20 / 0,30×0,30 / 0,30×0,40 / 0,40×0,50 (derinlik 0,105) · Y boyunca, çıkış +X'e 0,10 / 0,20 / 0,20 / 0,30 kayar | giriş ağzında (0,0,0) |
+| `pipe_thin_s_curve_1_{m}` / `pipe_thin_s_curve_2_{m}` | S kıvrım (ince) | 0,164 × 0,200 × 0,064 / 0,264 × 0,300 × 0,064 · çıkış +X'e 0,10 / 0,20 kayar | giriş ağzında |
+| `pipe_junction_t_{m}` | T bağlantı (kalın) | 0,200 × 0,150 × 0,100 · ana hat X (−X ↔ +X), kol −Y | kol ağzında (0,0,0); ana hat y = 0,10 |
+| `pipe_junction_t_2_{m}` | T bağlantı, kolu **ince** (Ø 0,06) | 0,150 × 0,200 × 0,100 · ana hat Y, ince kol +X | ana hattın alt ağzında |
+| `pipe_junction_t_3_{m}` | dirsek 90° + ince yan kol (−X, Ø 0,06); kıvrımlı T | 0,200 × 0,153 × 0,105 · ağızlar −Y (0,0,0), +X, −X (ince) | −Y ağzında |
+| `pipe_thin_junction_t_{m}` | T bağlantı (ince) | 0,200 × 0,130 × 0,060 · ana hat X, kol −Y | kol ağzında |
+| `pipe_junction_x_{m}` | çapraz / + bağlantı (kalın) | 0,200 × 0,200 × 0,100 · X ve Y | alt ağızda (0,0,0); merkez y = 0,10 |
+| `pipe_junction_x_2_{m}` | + bağlantı, iki yan kolu **ince** (Ø 0,06) | 0,200 × 0,200 × 0,100 · ana hat Y (kalın), kollar ±X (ince) | alt ağızda |
+| `pipe_thin_junction_x_{m}` | + bağlantı (ince) | 0,200 × 0,200 × 0,060 | alt ağızda |
+| `pipe_valve_large_{m}` | vana (büyük, çarklı, göstergeli) | 0,240 × 0,500 × 0,458 · hat Y, çark +Z'ye bakar | alt ağızda |
+| `pipe_valve_small_1_{m}`, `pipe_valve_small_2_{m}` | vana (küçük, çarklı, göstergeli; ikisi aynı boy) | 0,151 × 0,400 × 0,253 · hat Y, çark +Z | alt ağızda |
+| `pipe_thin_valve_1_{m}` | vana (ince, çarklı) | 0,082 × 0,200 × 0,242 · hat Y, çark +Z | **ortada** (y −0,10 → 0,10) |
+| `pipe_thin_valve_2_{m}` | vana (ince, kollu) | 0,100 × 0,232 × 0,136 · hat Y | alt ağızda |
+| `pipe_chamber_large_{m}` / `pipe_chamber_small_{m}` | hazne / genişletme parçası (düz, ortası şişkin) | 0,200 × 0,600 × 0,200 / 0,140 × 0,200 × 0,140 · Y | alt ağızda |
+| `pipe_to_thin_{m}` | redüksiyon (kalın → ince) | 0,100 × 0,050 × 0,100 · Y; alt Ø 0,10, üst Ø 0,06 | kalın uçta |
+| `pipe_thin_end_{m}` | ince boru uç parçası (musluk/vana uçlu) | 0,076 × 0,266 × 0,137 · bağlantı ağzı +Y'de pivot'ta, gövde −Y'ye uzanır | bağlantı ağzında |
+| `pipe_support_{m}` / `pipe_support_long_{m}` | kelepçe / duvar askısı | 0,111 × 0,032 × 0,156 / 0,111 × 0,032 × 0,256 · duvardan +Z'ye uzanır | duvar tarafında (z = 0) |
+| `pipe_support_double_{m}` / `pipe_support_crossover_{m}` | çift kelepçe / iki borulu kelepçe | 0,111 × 0,032 × 0,356 / 0,111 × 0,111 × 0,356 · +Z | duvar tarafında |
+| `pipe_support_extension_short_{m}` / `pipe_support_extension_long_{m}` | askı uzatma çubuğu | 0,022 × 0,022 × 0,100 / 0,022 × 0,022 × 0,300 · +Z | bir uçta |
+| `pipe_thin_support_{m}`, `pipe_thin_support_long_{m}`, `pipe_thin_support_double_{m}`, `pipe_thin_support_crossover_{m}` | ince boru kelepçesi / askısı | 0,032 × 0,070 × 0,135 / 0,235 / 0,335; sonuncusu 0,070 × 0,070 × 0,335 · +Z | duvar tarafında |
+
+Yerleşim: kalın düz borular +Y boyunca ve pivot alt uçta olduğu için dikey dizmesi kolay; yatay tavan hattı için Z etrafında 90° döndür. İnce düz borular +X boyunca. T/dirsek parçalarında pivot bir ağızda; ağız konumları yukarıdaki sütunda.
+
+#### 2. `endustriyel-boru-seti.glb`: 8 düğüm
+
+Flanşlı büyük boru, flanş çapı ≈ 0,21 m. Bütün düğümlerde dönüş yok; **pivot parçanın ortasında**.
+
+| `node.name` | Parça türü | Boyut (G × Y × D, m) · eksen | Pivot / ağızlar (yerel) |
+|---|---|---|---|
+| `modular_industrial_pipes_01_pipe01` | düz (kısa, flanşlı) | 0,207 × 0,859 × 0,206 · Y | ortada; ağızlar y = ±0,430 |
+| `modular_industrial_pipes_01_pipe02` | düz (uzun, flanşlı) | 0,207 × 1,955 × 0,206 · Y | ortada; ağızlar y = ±0,977 |
+| `modular_industrial_pipes_01_pipe03` | S kıvrım / kaydırma | 0,599 × 1,314 × 0,206 · Y boyunca, iki uç X'te 0,39 kayık | ortada; ağızlar (+0,19; −0,67) ve (−0,20; +0,64) |
+| `modular_industrial_pipes_01_pipe04` | dirsek 90° | 0,424 × 0,445 × 0,206 · ağızlar +Y (0,02; 0,25) ve −X (−0,30; −0,09) | ortada |
+| `modular_industrial_pipes_01_pipe05` | U dönüşü 180° | 0,598 × 0,433 × 0,206 · iki ağız da +Y'ye bakar, x ≈ ±0,20 | ortada; ağızlar y = +0,216 |
+| `modular_industrial_pipes_01_pipe06` | T bağlantı | 0,309 × 0,358 × 0,206 · ana hat Y, kol +X | ortada; kol ağzı x = +0,205 |
+| `modular_industrial_pipes_01_pipe07` | çapraz / + bağlantı | 0,357 × 0,411 × 0,206 · Y ve X | ortada |
+| `modular_industrial_pipes_01_pipe08` | vana (çarklı, flanşlı) | 0,266 × 0,379 × 0,308 · hat Y, çark +Z'ye bakar | ortada |
+
+#### 3. `havalandirma-kanali-dikdortgen.glb`: 18 düğüm
+
+Kanal kesiti flanşla ≈ 0,66 × 0,51 m (iç açıklık ≈ 0,53 × 0,38). Düz parçalar **+Z** boyunca uzanır; **pivot başlangıç ağzında (z = 0)**, kanal z = 0 → L.
+
+| `node.name` | Parça türü | Boyut (G × Y × D, m) · eksen | Pivot / ağızlar (yerel) |
+|---|---|---|---|
+| `modular_airduct_rectangular_01_half_01` | düz (yarım boy) | 0,663 × 0,513 × 0,400 · Z | başlangıç ağzında, L = 0,40 |
+| `modular_airduct_rectangular_01_single_01` | düz | 0,663 × 0,513 × 0,600 · Z | başlangıç ağzında, L = 0,60 |
+| `modular_airduct_rectangular_01_double_01` | düz (2 boy) | 0,663 × 0,513 × 1,200 · Z | başlangıç ağzında, L = 1,20 |
+| `modular_airduct_rectangular_01_tripple_01` | düz (3 boy) | 0,663 × 0,513 × 1,800 · Z | başlangıç ağzında, L = 1,80 |
+| `modular_airduct_rectangular_01_corner_01` | dirsek 90°, **dikey** (keskin köşe) | 0,663 × 0,631 × 0,631 · −Z ağzından +Y ağzına | −Z ağzında (0,0,0); diğer ağız (0; 0,375; 0,375) |
+| `modular_airduct_rectangular_01_bend_01` | dirsek 90°, **dikey** (yuvarlak dönüş) | 0,663 × 0,631 × 0,631 · −Z → +Y | aynı |
+| `modular_airduct_rectangular_01_corner_02` | dirsek 90°, **yatay** (keskin köşe) | 0,832 × 0,513 × 0,832 · −Z → −X | −Z ağzında; diğer ağız (−0,50; 0; 0,50) |
+| `modular_airduct_rectangular_01_bend_02` | dirsek 90°, **yatay** (yuvarlak dönüş) | 0,832 × 0,513 × 0,832 · −Z → −X | aynı |
+| `modular_airduct_rectangular_01_transition_double_01` | kot geçişi (düz eğimli), yükseklik −0,45 | 0,663 × 0,963 × 1,200 · Z | −Z ağzında; çıkış (0; −0,45; 1,20) |
+| `modular_airduct_rectangular_01_transition_double_02` | kot geçişi (S eğrili), yükseklik −0,45 | 0,663 × 0,963 × 1,200 · Z | aynı |
+| `modular_airduct_rectangular_01_splitter_01` | çapraz / + bağlantı (4 ağız) | 0,800 × 0,513 × 0,800 · ±Z ve ±X | −Z ağzında; merkez z = 0,40, yan ağızlar x = ±0,40 |
+| `modular_airduct_rectangular_01_connector_01` | bağlantı flanşı / bilezik | 0,663 × 0,513 × 0,096 · Z | bir yüzde |
+| `modular_airduct_rectangular_01_fastener_01.025` | bağlantı kelepçesi (çerçeve) | 0,663 × 0,513 × 0,052 · Z | **ortada** (z ±0,026); düğümde Y'de 180° dönüş |
+| `modular_airduct_rectangular_01_vent_01` | menfez / ızgara (yatay çıtalı) | 0,552 × 0,420 × 0,060 · yüz XY düzleminde | arkada, ortada |
+| `modular_airduct_rectangular_01_vent_02` | menfez (kare, iç içe çerçeveli) | 0,552 × 0,420 × 0,057 | arkada |
+| `modular_airduct_rectangular_01_vent_closed_01` | kapalı kapak | 0,552 × 0,420 × 0,066 | arkada |
+| `modular_airduct_rectangular_01_brace_01` | askı traversi (yatay çubuk) | 0,690 × 0,045 × 0,039 · X | ortada |
+| `modular_airduct_rectangular_01_brace_wire_01` | askı telleri (2 dikey tel) | 0,658 × 1,099 × 0,010 · Y | ortada |
+
+#### 4. `havalandirma-kanali-yuvarlak.glb`: 16 düğüm
+
+Yuvarlak kanal dış çapı ≈ 0,37 m; parçalar **+Z** boyunca, **pivot başlangıç ağzında (z = 0)**. "smooth" = düz (spiralsiz) sac, diğeri spiral kenetli.
+
+| `node.name` | Parça türü | Boyut (G × Y × D, m) · eksen | Pivot (yerel) |
+|---|---|---|---|
+| `modular_airduct_circular_single` / `modular_airduct_circular_double` / `modular_airduct_circular_triple` | düz (spiral), 1 / 2 / 3 boy | 0,370 × 0,371 × **0,474 / 0,948 / 1,422** · Z | başlangıç ağzında |
+| `modular_airduct_circular_smooth_single` / `modular_airduct_circular_smooth_double` / `modular_airduct_circular_smooth_triple` | düz (düz sac), 1 / 2 / 3 boy | 0,371 × 0,371 × **0,227 / 0,430 / 0,850** · Z | başlangıç ağzında |
+| `modular_airduct_circular_bend_half` / `modular_airduct_circular_smooth_bend_half` | dirsek parçası: bir ucu dik, diğer ucu **45° eğik** kesilmiş (2 tanesi 90° dirsek yapar) | 0,371 × 0,384 × 0,296 · Z | dik uçta; eğik uç +Y tarafında uzun |
+| `modular_airduct_circular_bend_quater` / `modular_airduct_circular_smooth_bend_quater` | dirsek parçası: bir ucu dik, diğer ucu **≈22,5° eğik** (4 tanesi 90° dirsek) | 0,371 × 0,377 × 0,178 · Z | dik uçta |
+| `modular_airduct_circular_fan` | yuvarlak kanal fanı | 0,543 × 0,543 × 0,151 · Z | arka yüzde |
+| `modular_airduct_rectangular_vent_fan` | dikdörtgen fanlı menfez | 0,552 × 0,420 × 0,111 · yüz XY | ortada |
+| `modular_airduct_rectangular_converter` | dikdörtgen → yuvarlak geçiş | 0,552 × 0,420 × 0,359 · Z; dikdörtgen uç −Z'de, yuvarlak uç +Z'de | ortada (dikdörtgen uç z = −0,041) |
+| `modular_airduct_circular_brace` | askı: kanalı saran tel + üstte tavan braketi | 0,374 × 0,672 × 0,039 · halka XY düzleminde, braket +Y'de | kanal merkezinde |
+| `modular_airduct_circular_brace_extention_wires` | askı telleri (2 dikey tel) | 0,213 × 0,604 × 0,006 · Y | alt uçta |
+| `modular_airduct_circular_brace_extention` | tavan braketi | 0,248 × 0,045 × 0,039 · X | ortada |
+
+#### 5. `kalin-kablo-seti.glb`: 49 düğüm
+
+Duvara/tavana monte yassı kablo ve buat kiti. **Bütün düğümlerde Y'de −90° dönüş var**; aşağıdaki eksenler **yerel**: kablonun arkası yerel x = 0 düzleminde (duvara yaslanan yüz), kalınlık +X'e, hat **+Y** boyunca. Pivot başlangıç ucunda (yerel y ≈ 0). Döşerken klonun dönüşünü koruyup üstüne döndürmek ya da dönüşü sıfırlayıp yerel eksenleri kullanmak gerekir.
+
+| `node.name` | Parça türü | Boyut (G × Y × D, m) · eksen | Not |
+|---|---|---|---|
+| `cable_straight_short` / `cable_straight_medium` / `cable_straight_long` | düz (tek kablo) | 0,026 × **0,107 / 0,207 / 0,607** × 0,042 · Y | uçlarda klips |
+| `cable_2cm` / `cable_5cm` / `cable_10cm` | düz (ince, klipssiz ara parça) | 0,012 × **0,020 / 0,050 / 0,100** × 0,010 · Y | |
+| `cable_double` / `cable_double_10cm` | düz (çift kablo) | 0,026 × 0,207 × 0,056 / 0,012 × 0,100 × 0,030 · Y | |
+| `cable_double_alt_short` / `cable_double_alt_long` | düz, klipsli alternatif çift hat | 0,022 × 0,214 / 0,614 × ≈0,10 · Y | |
+| `cable_turn_short` / `cable_turn_long` | dirsek 90° (duvar düzleminde) | 0,026 × 0,121 × 0,112 / 0,026 × 0,213 × 0,221 | dönüş −Z'ye |
+| `cable_corner_towards` / `cable_corner_away` | köşe dönüşü 90°, duvardan dışa / iç köşeye | 0,103 × 0,100 × 0,042 / 0,122 × 0,126 × 0,042 | towards +X'e, away −X'e çıkar |
+| `cable_double_turn_short` / `cable_double_turn_long` / `cable_double_alt_turn` | dirsek 90° (çift) | 0,026 × 0,118 × 0,112 / 0,026 × 0,218 × 0,212 / 0,022 × 0,149 × 0,119 | |
+| `cable_double_uturn` | U dönüşü (çift) | 0,012 × 0,046 × 0,035 | |
+| `cable_scurve_1`, `cable_scurve_2`, `cable_scurve_3`, `cable_scurve_4` | S kıvrım / kaydırma | 0,026 × 0,107–0,207 × 0,076–0,126 | |
+| `cable_double_scurve` | S kıvrım (çift) | 0,026 × 0,207 × 0,143 | |
+| `cable_bridge_1` / `cable_bridge_2` / `cable_bridge_3` | köprü (engel üstünden atlayan kablo) | 0,046 × 0,207 / 0,028 × 0,207 / 0,027 × 0,107 (derinlik 0,042) · Y | ortası +X'e kabarır |
+| `cable_3way_junction` | T bağlantı (3 yollu) | 0,028 × 0,208 × 0,187 | |
+| `cable_double_junction` | çift hattan tek kol ayrımı | 0,026 × 0,207 × 0,148 | |
+| `cable_to_double_1`, `cable_to_double_2`, `cable_to_double_3`, `cable_to_double_4` | tek → çift geçiş | 0,026 × 0,107–0,207 × 0,06–0,13 | |
+| `cable_mount` / `cable_double_mount` | kablo klipsi / askısı | 0,026 × 0,014 × 0,042 / 0,056 | |
+| `cable_end` / `cable_double_end` | kablo ucu | 0,025 × 0,104 × 0,018 / 0,038 | |
+| `cable_box_double` / `cable_box_double_to_single` / `cable_box_double_to_single_2` | buat kutusu (çift geçiş / çift → tek) | 0,037 × 0,200 × 0,064 / 0,037 × 0,200 × 0,064 / 0,037 × 0,132 × 0,122 | |
+| `cable_box_3way` / `cable_box_4way` / `cable_box_turn` | buat kutusu T / + / köşe | 0,037 × 0,200 × 0,132 / 0,037 × 0,200 × 0,200 / 0,037 × 0,132 × 0,132 | |
+| `cable_lightswitch`, `cable_lightswitch_2`, `cable_lightswitch_double`, `cable_plug_4x`, `cable_plug_covered`, `cable_plug_covered_2`, `cable_switch` | duvar aksesuarı: anahtar, priz, şalter | 0,06–0,15 × 0,13–0,38 × 0,04–0,07 | döşeme için değil, duvar detayı |
+
+— Goji
