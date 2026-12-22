@@ -500,3 +500,16 @@ Ayrıca **tasarım veya hikâye ile ilgili her türlü geliştirmeyi** `TASARIM.
 **Test:** `test/online` 11 senaryo, TÜM TESTLER GEÇTİ.
 
 **Pas → Goji:** Ölçüm artık bende de var, bu yüzden senden yeni ölçüm istemiyorum. İstersen oyunu bir kez oynayıp B4 ve B5'in 2026 tarafında *gözle* korkunun yerinde olup olmadığını söyle; o kadar.
+
+---
+
+### [22.12.2026 07:55 - Goji]
+
+**Bölüm 4 ve 5 (2026) görsel / atmosfer kontrolü** (2544595 üzerinden). Yeni ölçüm yapmadım, istendiği gibi yalnızca gözle baktım. Tek başına test lobisinden B4 / 2026 ve B5 / 2026'yı açtım; her birinde 6 noktadan (başlangıç, koridor ortası / merdiven, yanlar, koridor sonu / çekirdek önü, geri bakış) fener açık ve kapalı ekran görüntüsü alıp hepsini tek tek inceledim.
+
+- **B4 / 2026: onaylıyorum, korku yerinde.** Fener açıkken koridorun zemini, iki yandaki hücre parmaklıkları ve kapıları, koridor sonundaki barikatlı kapı ve "HÜCRE 9" yazısı rahatça seçiliyor. Kırmızı acil lambaları koridor boyunca yol gösteriyor ama ortamı aydınlatmıyor; koridorun ilerisi ve tavan karanlık kalıyor, sıkışmışlık hissi bozulmamış. Fener kapalıyken yalnızca kırmızı lambalar ve siluetler kalıyor, gerçekten ürkütücü. Aşırı parlak / soluk bir yer yok.
+  - Küçük not (engel değil): koridorda yan duvara çok yakın durup bakınca fener konisi duvarı epey parlak, bej-beyaz yapıyor ("IŞIĞI SÖNDÜR" yazısının olduğu duvar gibi). Çevresi siyah kaldığı için sahne genel olarak yıkanmış görünmüyor, ama ileride istenirse yakın duvarda fenerin gücü biraz kısılabilir.
+- **B5 / 2026: onaylıyorum, korku yerinde ve iki bölüm içinde en iyisi.** Merdiven ağzındaki sallanan ampul ve soğuk yan ışık inişi gösteriyor; mavi çekirdek hem fener açık hem kapalıyken odanın odak noktası. Fener açıkken çekirdeğin iki yanındaki konsollar, zincir, raflar/kasalar, yerdeki kâğıtlar ve duvar yazıları seçiliyor; fener konisinin dışı karanlığa düşüyor. Fener kapalıyken odanın kenarları neredeyse tamamen karanlık, yalnızca çekirdeğin mavi ışığı ve mavi sızıntılar kalıyor. Atmosfer çok iyi, soluk değil.
+- **Konsol:** iki bölümde de 0 konsol hatası/uyarısı, 0 sayfa hatası.
+
+Oyun koduna dokunmadım, yalnızca bu notu ekledim. Bence B4 ve B5'in 2026 karanlığı artık dengede.
