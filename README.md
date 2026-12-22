@@ -60,6 +60,7 @@ Oyun bilgisayar (klavye + fare) içindir. Ayarlar → **FPS göstergesi** ile so
 - Three.js + PeerJS (WebRTC eşler arası bağlantı), saf ES modülleri, derleme adımı yok. Kütüphaneler `vendor/` klasöründe (MIT lisansı, lisans metinleri yanında).
 - Tüm dokular, yüzler, müzik ve sesler kodla üretilir (`src/engine/textures.js`, `src/engine/audio.js`); dışarıdan alınmış görsel ya da ses dosyası yok. Yüzeylerin normal ve pürüzlülük haritaları da tarayıcıda, renk dokusundan üretilir.
 - Ekran efektleri `src/engine/postfx.js`, havadaki toz `src/engine/atmos.js`.
+- Yönlü ortam sesleri ve "sessizlik" korkusu `src/engine/soundscape.js` (Web Audio HRTF; duvar ardındaki sesler boğuk duyulur).
 - **Online testler:** `test/online/` gerçek WebRTC bağlantısıyla iki oyuncuyu tarayıcısız çalıştırır (11 senaryo: bölüm zincirleri, kopup geri dönme, Nöbetçi davranışı, final seçim yarışı).
   ```
   cd test/online && npm install && npm test

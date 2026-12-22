@@ -218,3 +218,35 @@ body.az-flas #timeshift-fx { animation-duration: 1.6s; opacity: 0.5; }
   color: #b8d8b0; background: rgba(0,0,0,0.55); padding: 5px 8px; border-left: 2px solid #5a8a50; pointer-events: none; }
 #fps-meter.slow { color: #f0b090; border-left-color: #b35a3a; }
 #fps-meter.hidden { display: none; }
+
+/* Claude Duet (22.12): lobide arkadaki koridor görünsün; zaman kırılması efekti */
+#lobby { background:
+  radial-gradient(ellipse at 50% 42%, rgba(3,2,2,0.5) 0%, rgba(3,2,2,0.72) 50%, rgba(3,2,2,0.94) 100%),
+  radial-gradient(ellipse at 50% 30%, rgba(90,10,12,0.25), rgba(0,0,0,0) 60%); }
+#lobby .btn { backdrop-filter: blur(3px); }
+#lobby-era { position: fixed; left: 24px; bottom: 20px; z-index: 21; font: 12px/1.5 'Courier New', monospace; letter-spacing: 0.25em;
+  color: rgba(220,210,190,0.55); pointer-events: none; white-space: pre; transition: opacity 0.4s; }
+#lobby-era.past { color: rgba(150,200,170,0.65); } #lobby-era.future { color: rgba(230,110,100,0.65); }
+body.playing #lobby-era { display: none; }
+body.kirilma .title { animation: titleGlitch 0.6s steps(2) 1; }
+body.kirilma #lobby-era { opacity: 0; }
+@keyframes titleGlitch {
+  0% { text-shadow: -6px 0 rgba(255,40,40,0.8), 6px 0 rgba(40,200,255,0.8); transform: translateX(2px) skewX(-6deg); }
+  30% { text-shadow: 8px 0 rgba(255,40,40,0.8), -8px 0 rgba(40,200,255,0.8); transform: translateX(-4px); clip-path: inset(20% 0 35% 0); }
+  60% { text-shadow: -3px 0 rgba(255,40,40,0.7), 3px 0 rgba(40,200,255,0.7); transform: translateX(3px) skewX(4deg); clip-path: inset(55% 0 5% 0); }
+  100% { text-shadow: 0 0 18px rgba(180, 20, 25, 0.55), 2px 2px 0 #2a0304; transform: none; clip-path: none; } }
+#kirilma-flash { position: fixed; inset: 0; z-index: 19; pointer-events: none; opacity: 0; background: #fff; mix-blend-mode: overlay; }
+body.kirilma #kirilma-flash { animation: kirFlash 0.6s ease-out 1; }
+body.az-flas.kirilma #kirilma-flash { animation: none; }
+@keyframes kirFlash { 0% { opacity: 0.55; } 100% { opacity: 0; } }
+
+/* Bölüm açılış kartı: siyah ekranda yıl ve saat, sonra oyun belirir */
+#era-card { position: fixed; inset: 0; z-index: 35; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; pointer-events: none; opacity: 1; transition: opacity 1.4s ease; }
+#era-card.fade { opacity: 0; }
+#era-card.hidden { display: none; }
+#era-card b { font-family: Georgia, serif; font-weight: normal; font-size: clamp(54px, 9vw, 96px); letter-spacing: 0.25em; color: #eee4d4; }
+#era-card.past b { color: #cfe6d6; text-shadow: 0 0 24px rgba(120,200,160,0.35); }
+#era-card.future b { color: #f1c9c2; text-shadow: 0 0 24px rgba(220,40,40,0.45); }
+#era-card span { font: 14px/1.4 'Courier New', monospace; letter-spacing: 0.35em; color: #b8b0a2; min-height: 1.4em; }
+#era-card small { font: 12px/1.4 'Courier New', monospace; letter-spacing: 0.2em; color: #7a7266; font-style: italic; }

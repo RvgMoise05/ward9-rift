@@ -1039,7 +1039,7 @@ export class HorrorAudio {
     }
   }
 
-  duckAmbience(seconds = 2) {
+  duckAmbience(seconds = 2, hold = 0) {
     if (!this.ambientGain) return;
     const t = this.t;
     // Claude Duet: bölüm katmanı da susar, böylece jumpscare'den önce gerçek bir sessizlik olur
@@ -1047,7 +1047,8 @@ export class HorrorAudio {
       if (!g) continue;
       g.gain.cancelScheduledValues(t);
       g.gain.setValueAtTime(0.05, t);
-      g.gain.linearRampToValueAtTime(1, t + seconds);
+      if (hold > 0) g.gain.setValueAtTime(0.05, t + hold);
+      g.gain.linearRampToValueAtTime(1, t + hold + seconds);
     }
   }
   /** Ayarlar: ana ses düzeyi 0..1 */

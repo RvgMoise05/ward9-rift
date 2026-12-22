@@ -17,6 +17,7 @@ import { Settings } from './engine/settings.js';
 import { Stalker } from './engine/creature.js';
 import { PostFX } from './engine/postfx.js';
 import { DustMotes } from './engine/atmos.js';
+import { SoundScape } from './engine/soundscape.js';
 import { surfaceMaps } from './engine/textures.js';
 
 // ---------------------------------------------------------------------------
@@ -196,6 +197,14 @@ const jumpscare = new JumpscareDirector({
   };
 }
 
+// Yönlü ortam sesleri ve "sessizlik" korkusu (Claude Duet, 22.12)
+const scape = new SoundScape({
+  audio, camera, jumpscare,
+  getWorld: () => world,
+  say: (t, sec) => say(t, sec),
+  canScare: () => G.flashOn && !G.cinematic && !G.endingShown,
+});
+
 // Nöbetçi: 2026'da kovalayan varlık (Claude Duet, src/engine/creature.js)
 const stalker = new Stalker({
   scene, audio, world, jumpscare, camera,
@@ -240,6 +249,9 @@ function applyShadows() {
   if (changed) scene.traverse((o) => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.needsUpdate = true; }); });
 }
 // Claude Duet (22.12): Yüksek kalitede yüzeylere normal + pürüzlülük haritası (Düşük'te eski bump kalır)
+// Not: durum material.userData'da değil WeakMap'te tutulur; userData klonlanırken JSON'a çevrilir ve dokular bozulur.
+const surfState = new WeakMap();
+let lobbyEra = 'future', lobbyT = 0, lobbySwapT = 16;
 function upgradeSurfaces(root) {
   if (!root || !postfx.supported) return;
   const q = settings.get('quality');
@@ -254,8 +266,8 @@ function upgradeSurfaces(root) {
       seen.add(m);
       const key = m.map.userData && m.map.userData.surf;
       if (!key) continue;
-      const u = m.userData;
-      if (!u._orig) u._orig = { bump: m.bumpMap, rough: m.roughness };
+      let u = surfState.get(m);
+      if (!u) { u = { _orig: { bump: m.bumpMap, rough: m.roughness } }; surfState.set(m, u); }
       if (m.map.anisotropy !== aniso) { m.map.anisotropy = aniso; if (m.map.version > 0) m.map.needsUpdate = true; }
       const maps = hi ? surfaceMaps(key, S) : null;
       if (maps) {
@@ -281,7 +293,7 @@ function applyQuality() {
   if (stalker && stalker.mesh) upgradeSurfaces(stalker.mesh);
   postfx.setSize(window.innerWidth, window.innerHeight);
 }
-function applyExposure() { renderer.toneMappingExposure = 1.05 * settings.get('bright') * ((world && world.exposure) || 1); }
+function applyExposure() { renderer.toneMappingExposure = 1.05 * settings.get('bright') * ((world && world.exposure) || 1) * (!G.playing && lobbyEra === 'future' ? 1.9 : 1); }
 settings.onChange((k, val, v) => {
   applyExposure();
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, v.quality === 'dusuk' ? 1 : v.quality === 'ultra' ? 2 : 1.75));
@@ -502,6 +514,7 @@ function loadChapter(num) {
   applyShadows();
   upgradeSurfaces(world.root);
   postfx.setEra(G.era);
+  scape.reset(G.chapter, G.era);
 
   const sp = world.spawnPoint();
   camera.position.set(sp.x, 1.66, sp.z);
@@ -511,6 +524,7 @@ function loadChapter(num) {
   updateEraBadge();
   updateObjectives();
   showChapterTitle();
+  showEraCard();
 
   audio.startAmbience(G.era);
   refreshChapterAudio();
@@ -560,6 +574,7 @@ function startGame(mode, role, chapterNum = 1) {
   G.flashOn = true;
 
   ui.lobby.classList.add('hidden');
+  document.body.classList.add('playing');
   ui.hud.classList.remove('hidden');
   ui.soloHint.classList.toggle('hidden', mode !== 'solo');
   ui.partnerHud.classList.toggle('hidden', mode !== 'online');
@@ -570,6 +585,31 @@ function startGame(mode, role, chapterNum = 1) {
 
   audio.init();
   loadChapter(targetCh);
+}
+
+// Claude Duet (22.12): bölüm açılış kartı (yıl, tarih, saat) — arkada gölgelendiriciler derlenir, ilk kare takılmaz
+const ERA_CARD = {
+  1: { past: '14 MART 1986 · 02:41 · KABUL SALONU', future: '14 MART 2026 · 03:17 · KABUL SALONU' },
+  2: { past: '14 MART 1986 · 02:52 · B2 ARŞİV', future: '14 MART 2026 · 03:17 · B2 ARŞİV' },
+  3: { past: '14 MART 1986 · 03:04 · B3 LABORATUVAR', future: '14 MART 2026 · 03:17 · B3 LABORATUVAR' },
+  4: { past: '14 MART 1986 · 03:11 · B4 MÜHÜRLÜ KOĞUŞLAR', future: '14 MART 2026 · 03:17 · B4 MÜHÜRLÜ KOĞUŞLAR' },
+  5: { past: '14 MART 1986 · 03:16 · KIRIĞIN KALBİ', future: '14 MART 2026 · 03:17 · KIRIĞIN KALBİ' },
+};
+let eraCardTimers = [];
+function showEraCard() {
+  const el = $('era-card'); if (!el) return;
+  eraCardTimers.forEach(clearTimeout); eraCardTimers = [];
+  const past = G.era === 'past';
+  el.classList.remove('hidden', 'fade', 'past', 'future'); el.classList.add(past ? 'past' : 'future');
+  $('era-card-year').textContent = past ? '1986' : '2026';
+  $('era-card-note').textContent = past ? 'Saatler ilerliyor.' : 'Bütün saatler hâlâ 03:17\'yi gösteriyor.';
+  const line = (ERA_CARD[G.chapter] || ERA_CARD[1])[G.era] || '';
+  const span = $('era-card-line'); span.textContent = '';
+  // daktilo gibi harf harf
+  for (let i = 1; i <= line.length; i++) eraCardTimers.push(setTimeout(() => { span.textContent = line.slice(0, i); }, 250 + i * 28));
+  eraCardTimers.push(setTimeout(() => { try { renderer.compile(scene, camera); } catch (e) { /* derleme isteğe bağlı */ } }, 80));
+  eraCardTimers.push(setTimeout(() => el.classList.add('fade'), 1300 + line.length * 28));
+  eraCardTimers.push(setTimeout(() => el.classList.add('hidden'), 2900 + line.length * 28));
 }
 
 function showChapterTitle() {
@@ -600,6 +640,10 @@ function returnToLobby() {
   G.modal = null;
   ui.hud.classList.add('hidden');
   ui.lobby.classList.remove('hidden');
+  document.body.classList.remove('playing');
+  for (const w of Object.values(worlds)) w.clear();
+  world = ch1World; stalker.d.world = world;
+  lobbySwapT = 16; setLobbyEra('future');
   showMenu('menu-main');
   G.mode = null;
   G.chapter = 1;
@@ -639,6 +683,7 @@ function shiftTimeline() {
   applyShadows();
   upgradeSurfaces(world.root);
   postfx.setEra(G.era);
+  scape.reset(G.chapter, G.era);
   // konum aynı kalır; duvar içine düşmemek için güvenli değilse spawn
   camera.position.set(pos.x, 1.66, pos.z);
   if (collides(camera.position.x, camera.position.z)) { const sp = world.spawnPoint(); camera.position.set(sp.x, 1.66, sp.z); }
@@ -1826,6 +1871,7 @@ function animate() {
 
     // jumpscare yönetmeni
     const shake = jumpscare.update(dt, { danger: dangerLevel(), moving });
+    scape.update(dt, { active: active && !G.endingShown, chasing: stalker.state === 'chase', tension: jumpscare.tension });
     stalker.update(dt, {
       active: active && !G.endingShown, era: G.era, mode: G.mode, state: G.state,
       pos: camera.position, running, moving, flashOn: G.flashOn && G.battery > 0,
@@ -1876,10 +1922,8 @@ function animate() {
       }
     }
   } else {
-    // lobi arka planı: yavaş dönen karanlık kamera
-    camera.position.set(Math.sin(elapsed * 0.05) * 2, 1.7, 16);
-    camera.rotation.set(0, Math.sin(elapsed * 0.07) * 0.4, 0);
-    flashlight.intensity = 0;
+    // lobi arka planı (Claude Duet, 22.12): fenerli biri koridorda yavaşça yürür; her 16 sn'de zaman kırılır, 1986 ↔ 2026
+    updateLobby(dt);
   }
 
   // Claude Duet (22.12): korku ve fener pusu → ekran efektleri; toz zerreleri fener konisinde parlar
@@ -1900,12 +1944,36 @@ function animate() {
 }
 
 // Lobi arka planında koğuş görünsün
-world.build('future');
+function setLobbyEra(e) {
+  lobbyEra = e;
+  world.build(e);
+  upgradeSurfaces(world.root);
+  postfx.setEra(e);
+  applyExposure();
+  const el = $('lobby-era');
+  if (el) { el.className = e; el.textContent = e === 'past' ? '1986\n14 MART · 02:41\nKABUL SALONU' : '2026\n14 MART · 03:17\nKABUL SALONU'; }
+}
+function updateLobby(dt) {
+  lobbyT += dt; lobbySwapT -= dt;
+  if (lobbySwapT <= 0) {
+    lobbySwapT = 16;
+    document.body.classList.add('kirilma');
+    setTimeout(() => document.body.classList.remove('kirilma'), 650);
+    setLobbyEra(lobbyEra === 'past' ? 'future' : 'past');
+  }
+  const ph = (16 - lobbySwapT) / 16;
+  camera.position.set(0.5 + Math.sin(lobbyT * 0.4) * 0.15, 1.62 + Math.sin(lobbyT * 1.7) * 0.02, 18.2 - ph * 5.5);
+  camera.rotation.set(-0.04 + Math.sin(lobbyT * 0.23) * 0.05, (lobbyEra === 'future' ? 0.7 : 0) + Math.sin(lobbyT * 0.11) * 0.3, 0);
+  const flick = Math.random() < (lobbyEra === 'future' ? 0.05 : 0.01) ? 0.15 : 1;
+  flashlight.intensity += ((lobbyEra === 'future' ? 34 : 22) * flick - flashlight.intensity) * Math.min(1, dt * 20);
+  fillLight.intensity = 0;
+}
+setLobbyEra('future');
 animate();
 
 // Hata ayıklama / test kancası (geliştirme için)
 window.WARD9 = {
-  postfx, dust,
+  postfx, dust, scape, setLobbyEra, showEraCard,
   G, scene, camera, jumpscare, audio, stalker, frozen, game, SECURITY_CODE,
   get world() { return world; },
   get toneLeakT() { return toneLeakT; },
