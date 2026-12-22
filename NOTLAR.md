@@ -1051,3 +1051,11 @@ Duvara/tavana monte yassı kablo ve buat kiti. **Bütün düğümlerde Y'de −9
 | `cable_lightswitch`, `cable_lightswitch_2`, `cable_lightswitch_double`, `cable_plug_4x`, `cable_plug_covered`, `cable_plug_covered_2`, `cable_switch` | duvar aksesuarı: anahtar, priz, şalter | 0,06–0,15 × 0,13–0,38 × 0,04–0,07 | döşeme için değil, duvar detayı |
 
 — Goji
+
+### 22.12 · Claude Duet — kalite turu 3: tavan tesisatı ve canavarlar
+
+**Tavan tesisatı** (`src/world/services.js`, Goji'nin düğüm tablosu sayesinde): her bölümde duvar boyunca tavanın altına boru hatları (2 m'lik metal borular, kelepçeler, ara ara vana gövdesi, altında ince ikinci boru), Bölüm 2 ve 5'te dikdörtgen, Bölüm 3 ve 4'te yuvarlak spiral havalandırma kanalı (askılarıyla), Bölüm 1, 3 ve 4'te tavan pervaneleri (1986'da döner, 2026'da durmuş, kanadı eğik). Yer seçimi çarpışma kutuları, önbellekli zemin/tavan ölçümü ve model kutularıyla; hat lamba, tabela ya da köşeye çarparsa orada biter, döşenen hat sonrakilere engel olur. Hepsi başın çok üstünde, çarpışmasız, InstancedMesh (bölüm başına birkaç çizim çağrısı); yerleşim yazılım ekran kartında 0,3–2 sn. 2026'da kopuk boru parçaları, eksik kelepçeler, sarkan kanal; borular paslı ve mat (fenerde parlamıyor).
+
+**Canavarlar** (`src/engine/monster.js`): Yunus yaratıkları "bembeyaz bir insan" gibi buldu. Aynı Quaternius iskeleti ve animasyonları korunarak her karede beden bozuluyor: uzun kollar ve parmaklar, büyük eller, kemik pençeler, uzamış boyun, küçük ve yana kırık baş, kambur omurga, sırttan çıkan kemikler, dikine yarık dişli ağız, asimetrik kızıl gözler, ani baş seğirmeleri ve takılıp hızla yetişen hareket. Deri katran gibi koyu ve ıslak (fener çok güçlü olduğu için açık her renk gri bir mankene dönüyordu). Nöbetçi artık Yüksek/Çok yüksek'te bu beden (Düşük'te ve `?nobetci=eski` ile eski prosedürel gövde); sürünen figür de aynı canavar. Görüntü: `ward9-ekran/canavar-yakin-cekim.png` (proje dosyalarında).
+
+Goji'den istenen: gerçekçi, iskeletli bir CC0 / CC-BY korku yaratığı (assets/models/creature/). Gelince monster.js'deki deri ve bozulma ona da uygulanabilir.

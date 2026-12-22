@@ -18,6 +18,8 @@ import { NODES_CH3 } from '../world/chapter3.js';
 import { NODES_CH4 } from '../world/chapter4.js';
 import { NODES_CH5, anchorsStable } from '../world/chapter5.js';
 import { creatureSkinTexture, patientGownTexture } from './textures.js';
+import { monsterSkin, monsterize } from './monster.js';
+import { clone as skClone } from '../../vendor/three-addons/utils/SkeletonUtils.js';
 
 // Bölüm 1 yol ağı (x, z). Kapı boşluklarından geçen düğümler.
 const NODES_CH1 = {
@@ -367,38 +369,19 @@ export class Stalker {
     const g = this.mesh;
     this._procParts = g.children.slice();
     const root = new THREE.Group();
-    const model = gltf.scene;
+    const model = skClone(gltf.scene); // kopya: sürünen figür aynı modelden kendi bedenini kurar
     model.scale.setScalar(0.3);
     root.add(model);
     const mats = [];
+    // Claude Duet (22.12, Yunus: "bembeyaz bir insan gibi"): koyu, ıslak, çatlakları kızıl yanan deri
+    const skin = monsterSkin();
     model.traverse((o) => {
       if (!o.isMesh) return;
       o.frustumCulled = false;
       o.castShadow = true;
-      const src = Array.isArray(o.material) ? o.material[0] : o.material;
-      const m = new THREE.MeshStandardMaterial({
-        map: src && src.map || null, color: 0x5a564c, roughness: 0.56, metalness: 0.02,
-      });
-      // soluk, hastalıklı ve ıslak: renkleri soldur, koyulaştır, hafif yeşil-gri ton
-      // derinin üstüne eski Nöbetçi'nin lekeli, damarlı deri dokusu üç yönden (triplanar) biner: manken gibi düz görünmez
-      const skinMap = creatureSkinTexture().map;
-      m.onBeforeCompile = (sh) => {
-        sh.uniforms.uSkin = { value: skinMap };
-        sh.vertexShader = 'varying vec3 vObjP; varying vec3 vObjN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vObjP = position; vObjN = normal;');
-        sh.fragmentShader = 'uniform sampler2D uSkin; varying vec3 vObjP; varying vec3 vObjN;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-  {
-    float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-    diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, 0.3) * vec3(0.9, 0.93, 0.82);
-    vec3 bw = abs(normalize(vObjN)); bw = pow(bw, vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
-    vec3 P = vObjP * 0.55;
-    vec3 sk = texture2D(uSkin, P.yz).rgb * bw.x + texture2D(uSkin, P.xz).rgb * bw.y + texture2D(uSkin, P.xy).rgb * bw.z;
-    diffuseColor.rgb *= sk * 1.9;
-  }`);
-      };
-      m.customProgramCacheKey = () => 'ward9-nobetci';
-      o.material = m;
-      mats.push(m);
+      o.material = skin;
     });
+    mats.push(skin);
     // gözler: baş kemiğine iki kızıl nokta
     let head = null;
     model.traverse((o) => { if (o.isBone && /head/i.test(o.name) && !head) head = o; });
@@ -411,22 +394,13 @@ export class Stalker {
     for (const clip of gltf.animations || []) this.rig.actions[clip.name.replace(/^Zombie/, '').toLowerCase()] = this.rig.mixer.clipAction(clip);
     const a = this.rig.actions.attack; if (a) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
     this._playClip('idle', 0);
-    // gözler: bekleme pozunda başın dünya konumuna göre yerleştirilir, sonra baş kemiğine bağlanır
-    if (head) {
+    // canavar bedeni: bekleme pozunda, dünya merkezinde kurulur (uzun kollar, pençeler, sırt kemikleri, yarık ağız, gözler)
+    {
       const keepPos = g.position.clone(), keepRot = g.rotation.y;
       g.position.set(0, 0, 0); g.rotation.y = 0;
       this.rig.mixer.update(0); g.updateMatrixWorld(true);
-      const hp = head.getWorldPosition(new THREE.Vector3());
-      // başın tepesine kadar olan noktaları bul: göz yüksekliği baş kemiğinin biraz üstü, yüzün önü (+Z)
-      let maxZ = -1e9;
-      model.traverse((o) => { if (o.isBone && o !== head && head.children.includes(o)) { const p = o.getWorldPosition(new THREE.Vector3()); maxZ = Math.max(maxZ, p.z); } });
-      const front = Math.max(0.09, isFinite(maxZ) ? maxZ - hp.z : 0.1);
-      for (const sx of [-1, 1]) {
-        const e = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), this.eyeMat);
-        const wp = new THREE.Vector3(hp.x + sx * 0.034, hp.y + 0.1, hp.z + front);
-        head.add(e); e.position.copy(head.worldToLocal(wp)); e.scale.setScalar(1 / head.getWorldScale(new THREE.Vector3()).x);
-        eyes.push(e);
-      }
+      this.rig.monster = monsterize(model, { eyeMat: this.eyeMat, seed: 1986 });
+      this.mats.push(...this.rig.monster.mats);
       g.position.copy(keepPos); g.rotation.y = keepRot; g.updateMatrixWorld(true);
     }
     if (this.ghostMode) this._setGhost(true, mats.length ? this.mats[0].opacity : 1);
@@ -469,7 +443,8 @@ export class Stalker {
       else if (speed > 0.15) this._playClip('walk', 0.35, Math.max(0.6, Math.min(1.6, speed / 0.9)));
       else this._playClip('idle', 0.5, 1);
     }
-    R.mixer.update(dt);
+    R.mixer.update(R.monster ? R.monster.timeWarp(dt) : dt);
+    if (R.monster) R.monster.post(dt);
   }
 
   _setGhost(on, opacity = 1) {

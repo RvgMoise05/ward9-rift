@@ -7,6 +7,7 @@
 // Oyunu etkilemez (çarpışma, yakalama yok); yalnızca korku anı.
 // ============================================================================
 import * as THREE from 'three';
+import { monsterSkin, monsterize } from './monster.js';
 import { clone as skClone } from '../../vendor/three-addons/utils/SkeletonUtils.js';
 
 const R = 0.45; // geçiş yolu için boşluk yarıçapı
@@ -28,12 +29,15 @@ export class CrawlApparition {
     if (!gltf || this.root) return;
     const model = skClone(gltf.scene);
     model.scale.setScalar(0.3);
+    // Claude Duet (22.12, Yunus: "bembeyaz bir insan gibi, böyle canavar olmaz"): Nöbetçi'yle aynı
+    // canavar bedeni (koyu ıslak deri, uzun kollar ve pençeler, sırt kemikleri, yarık ağız, kızıl gözler)
+    const skin = monsterSkin({ transparent: true, glow: 0.8 });
     model.traverse((o) => {
       if (!o.isMesh) return;
       o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false;
-      const m = new THREE.MeshStandardMaterial({ color: 0x8c867a, roughness: 0.62, metalness: 0, transparent: true, opacity: 1 }); // soluk, hastalıklı deri: fenerin ucunda seçilsin
-      o.material = m; this.mats.push(m);
+      o.material = skin;
     });
+    this.mats.push(skin);
     this.root = new THREE.Group();
     this.root.add(model);
     this.root.visible = false;
@@ -41,6 +45,9 @@ export class CrawlApparition {
     this.mixer = new THREE.AnimationMixer(model);
     const clip = (gltf.animations || []).find((c) => /crawl/i.test(c.name));
     if (clip) { this.action = this.mixer.clipAction(clip); this.action.play(); }
+    this.mixer.update(0); this.root.updateMatrixWorld(true);
+    this.monster = monsterize(model, { transparent: true, seed: 2026, lean: 0.1, tilt: 0.9, stutter: 0.6 });
+    this.mats.push(...this.monster.mats);
   }
 
   reset(chapter, era) {
@@ -182,7 +189,8 @@ export class CrawlApparition {
       return;
     }
     this.t += dt;
-    this.mixer.update(dt * (this.action ? this.action.timeScale : 1));
+    this.mixer.update((this.monster ? this.monster.timeWarp(dt) : dt) * (this.action ? this.action.timeScale : 1));
+    if (this.monster) this.monster.post(dt);
     const cam = this.d.camera, p = cam.position;
     const to = new THREE.Vector3(this.pos.x - p.x, 0.5 - p.y, this.pos.z - p.z);
     const dist = to.length();

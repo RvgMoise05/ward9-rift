@@ -411,9 +411,10 @@ function applyQuality() {
   if (flashlight.shadow.map) { flashlight.shadow.map.dispose(); flashlight.shadow.map = null; }
   if (world) upgradeSurfaces(world.root);
   if (stalker && stalker.mesh) upgradeSurfaces(stalker.mesh);
-  // Nöbetçi: Goji'nin iskeletli modeli (assets/models/creature) denendi; yakından manken gibi duruyor, hastane önlüklü
-  // prosedürel Nöbetçi daha korkutucu. Model Nöbetçi olarak kullanılmıyor (?nobetci=model ile denenebilir); uzakta sürünen figür olarak kullanılıyor (apparition.js).
-  if (q !== 'dusuk' && assetLib.supported && /[?&]nobetci=model/.test(location.search)) {
+  // Nöbetçi (22.12, Yunus: "bembeyaz bir insan gibi, böyle canavar olmaz"): Goji'nin iskeletli modeli monster.js ile
+  // canavara çevrildi (katran gibi ıslak koyu deri, uzun kollar ve pençeler, sırt kemikleri, dişli ağız, kızıl gözler,
+  // seğirme). Yüksek ve Çok yüksek kalitede Nöbetçi budur; Düşük'te ve ?nobetci=eski ile eski prosedürel gövde kalır.
+  if (q !== 'dusuk' && assetLib.supported && !/[?&]nobetci=eski/.test(location.search)) {
     assetLib.rigged('creature/nobetci-zombi.glb').then((gl) => { if (gl && settings.get('quality') !== 'dusuk') { stalker.attachRigged(gl); applyShadows(); } });
   } else stalker.detachRigged?.();
   // uzakta sürünen figür: yalnızca Yüksek ve Çok yüksek (model ve animasyon yükü)

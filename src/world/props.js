@@ -14,6 +14,7 @@
 // Düşük kalitede hiç yüklenmez; bölüm eskisi gibi kalır.
 // ============================================================================
 import * as THREE from 'three';
+import { dressServices } from './services.js';
 
 // [model, adet, { top: [...], wall: yükseklik, fall: devrilebilir }]
 const SETS = {
@@ -284,6 +285,14 @@ export async function furnish(world, chapter, era, lib, quality, opts = {}) {
     }
   }
   count -= keepReachable(world, entries, group);
+  // tavan tesisatı (borular, kanallar, pervane): çarpışmasız, başın çok üstünde (kalite turu 3)
+  if (opts.services !== false) {
+    try {
+      count += await dressServices({ world, chapter, era, lib, quality, group, solid, inSolid, floorAt, ceilAt, meshes, env, opts,
+        rand: rng(chapter * 31337 + 5), stale: () => world._propToken !== token || world.colliders !== cols || world.root !== root });
+    } catch (e) { console.warn('Tesisat döşenemedi:', e); }
+    if (world._propToken !== token || world.colliders !== cols || world.root !== root) return 0;
+  }
   root.add(group);
   return count;
 }
