@@ -15,6 +15,9 @@ import { Chapter5, createChapter5State, anchorsStable, resolveChoice, ENDINGS } 
 import { FrozenWatcher } from './engine/frozen.js';
 import { Settings } from './engine/settings.js';
 import { Stalker } from './engine/creature.js';
+import { PostFX } from './engine/postfx.js';
+import { DustMotes } from './engine/atmos.js';
+import { surfaceMaps } from './engine/textures.js';
 
 // ---------------------------------------------------------------------------
 // DOM
@@ -66,7 +69,27 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  postfx.setSize(window.innerWidth, window.innerHeight);
 });
+
+// Claude Duet (22.12): ekran efektleri (bloom, renk tonu, gren, köşe gölgeleri) ve havadaki toz
+const postfx = new PostFX(renderer, scene, camera);
+const dust = new DustMotes(scene);
+let fearLevel = 0, hazeLevel = 0;
+// Oyun içi FPS göstergesi (Ayarlar → FPS göstergesi)
+const fpsMeter = { el: document.createElement('div'), n: 0, t: 0 };
+fpsMeter.el.id = 'fps-meter'; fpsMeter.el.className = 'hidden';
+document.body.appendChild(fpsMeter.el);
+function updateFps(dtReal) {
+  fpsMeter.n++; fpsMeter.t += dtReal;
+  if (fpsMeter.t >= 0.5) {
+    const fps = fpsMeter.n / fpsMeter.t;
+    const q = { ultra: 'Çok yüksek', yuksek: 'Yüksek', dusuk: 'Düşük' }[settings.get('quality')] || '';
+    fpsMeter.el.textContent = Math.round(fps) + ' FPS · ' + q;
+    fpsMeter.el.classList.toggle('slow', fps < 50);
+    fpsMeter.n = 0; fpsMeter.t = 0;
+  }
+}
 
 // El feneri (kameraya bağlı spot)
 const flashlight = new THREE.SpotLight(0xfff1d6, 0, 22, 0.48, 0.55, 1.3);
@@ -160,6 +183,19 @@ const jumpscare = new JumpscareDirector({
   onTrigger: (evt) => { if (G.mode === 'online' && G.net) G.net.send({ t: 'scare', ...evt }); },
 });
 
+// Korku anında ekran bükülmesi ve renk kayması (Claude Duet, 22.12)
+{
+  const _trig = jumpscare.trigger.bind(jumpscare);
+  jumpscare.trigger = (opts = {}) => {
+    const was = jumpscare.active;
+    _trig(opts);
+    if (!was && jumpscare.active) {
+      const k = jumpscare.active.kind;
+      postfx.kick(k === 'face' ? 1 : k === 'shadow' ? 0.6 : k === 'apparition' ? 0.45 : 0.3);
+    }
+  };
+}
+
 // Nöbetçi: 2026'da kovalayan varlık (Claude Duet, src/engine/creature.js)
 const stalker = new Stalker({
   scene, audio, world, jumpscare, camera,
@@ -203,11 +239,56 @@ function applyShadows() {
   if (on && stalker && stalker.mesh) stalker.mesh.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
   if (changed) scene.traverse((o) => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.needsUpdate = true; }); });
 }
+// Claude Duet (22.12): Yüksek kalitede yüzeylere normal + pürüzlülük haritası (Düşük'te eski bump kalır)
+function upgradeSurfaces(root) {
+  if (!root || !postfx.supported) return;
+  const q = settings.get('quality');
+  const hi = q !== 'dusuk';
+  const S = q === 'ultra' ? 1024 : 512;
+  const aniso = hi ? Math.min(16, renderer.capabilities.getMaxAnisotropy()) : 4;
+  const seen = new Set();
+  root.traverse((o) => {
+    if (!o.isMesh || !o.material) return;
+    for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {
+      if (seen.has(m) || !m.isMeshStandardMaterial || !m.map) continue;
+      seen.add(m);
+      const key = m.map.userData && m.map.userData.surf;
+      if (!key) continue;
+      const u = m.userData;
+      if (!u._orig) u._orig = { bump: m.bumpMap, rough: m.roughness };
+      if (m.map.anisotropy !== aniso) { m.map.anisotropy = aniso; if (m.map.version > 0) m.map.needsUpdate = true; }
+      const maps = hi ? surfaceMaps(key, S) : null;
+      if (maps) {
+        const fit = (t) => { const c = t.clone(); c.repeat.copy(m.map.repeat); c.offset.copy(m.map.offset); c.rotation = m.map.rotation; c.center.copy(m.map.center); c.anisotropy = aniso; return c; };
+        if (!u._nm || u._nmKey !== key + S) { u._nm = fit(maps.normalMap); u._rm = fit(maps.roughnessMap); u._nmKey = key + S; }
+        m.normalMap = u._nm; m.roughnessMap = u._rm; m.bumpMap = null;
+        m.normalScale.set(1, 1);
+        m.roughness = Math.min(1, u._orig.rough / 0.92);
+      } else {
+        m.normalMap = null; m.roughnessMap = null; m.bumpMap = u._orig.bump; m.roughness = u._orig.rough;
+      }
+      m.needsUpdate = true;
+    }
+  });
+}
+function applyQuality() {
+  const q = settings.get('quality');
+  postfx.setMode(q);
+  dust.enabled = postfx.supported && q !== 'dusuk';
+  flashlight.shadow.mapSize.set(q === 'ultra' ? 2048 : 1024, q === 'ultra' ? 2048 : 1024);
+  if (flashlight.shadow.map) { flashlight.shadow.map.dispose(); flashlight.shadow.map = null; }
+  if (world) upgradeSurfaces(world.root);
+  if (stalker && stalker.mesh) upgradeSurfaces(stalker.mesh);
+  postfx.setSize(window.innerWidth, window.innerHeight);
+}
 function applyExposure() { renderer.toneMappingExposure = 1.05 * settings.get('bright') * ((world && world.exposure) || 1); }
 settings.onChange((k, val, v) => {
   applyExposure();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, v.quality === 'dusuk' ? 1 : 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, v.quality === 'dusuk' ? 1 : v.quality === 'ultra' ? 2 : 1.75));
   if (k === 'quality') renderer.setSize(window.innerWidth, window.innerHeight);
+  if (k === 'quality' || k === null) applyQuality();
+  postfx.reduceFlash = !!v.reduceFlash;
+  fpsMeter.el.classList.toggle('hidden', !v.showFps);
   audio.setVolume?.(v.volume);
   if (k === 'quality' || k === null) applyShadows();
   jumpscare.reduceFlash = !!v.reduceFlash;
@@ -419,6 +500,8 @@ function loadChapter(num) {
   world.createEcho();
   applyExposure();
   applyShadows();
+  upgradeSurfaces(world.root);
+  postfx.setEra(G.era);
 
   const sp = world.spawnPoint();
   camera.position.set(sp.x, 1.66, sp.z);
@@ -554,6 +637,8 @@ function shiftTimeline() {
   world.createEcho();
   applyExposure();
   applyShadows();
+  upgradeSurfaces(world.root);
+  postfx.setEra(G.era);
   // konum aynı kalır; duvar içine düşmemek için güvenli değilse spawn
   camera.position.set(pos.x, 1.66, pos.z);
   if (collides(camera.position.x, camera.position.z)) { const sp = world.spawnPoint(); camera.position.set(sp.x, 1.66, sp.z); }
@@ -1372,6 +1457,21 @@ function nearWallFactor() {
   return 1;
 }
 
+// Bakış yönünde ilk duvara kadar olan mesafe (en çok maxD) — fener pusu için
+function openAhead(maxD) {
+  camera.getWorldDirection(_fwdTmp);
+  const h = Math.hypot(_fwdTmp.x, _fwdTmp.z);
+  if (h < 0.2) return maxD * 0.4;
+  const fx = _fwdTmp.x / h, fz = _fwdTmp.z / h, p = camera.position;
+  for (let d = 0.3; d <= maxD; d += 0.3) {
+    const x = p.x + fx * d, z = p.z + fz * d;
+    for (const c of world.colliders) {
+      if (!c.disabled && x >= c.minX && x <= c.maxX && z >= c.minZ && z <= c.maxZ) return d;
+    }
+  }
+  return maxD;
+}
+
 function moveWithCollision(dx, dz) {
   const p = camera.position;
   if (dx !== 0) {
@@ -1684,7 +1784,9 @@ function updateCh3Clock(dt) {
 
 function animate() {
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const dtReal = clock.getDelta();
+  const dt = Math.min(dtReal, 0.05);
+  updateFps(dtReal);
   elapsed += dt;
 
   if (G.playing) {
@@ -1780,7 +1882,21 @@ function animate() {
     flashlight.intensity = 0;
   }
 
-  renderer.render(scene, camera);
+  // Claude Duet (22.12): korku ve fener pusu → ekran efektleri; toz zerreleri fener konisinde parlar
+  if (postfx.active) {
+    let f = 0;
+    if (G.playing && stalker.mesh && stalker.mesh.visible) {
+      const d = stalker.mesh.position.distanceTo(camera.position);
+      f = Math.max(0, 1 - d / 12) * (stalker.state === 'chase' ? 1 : 0.6);
+    }
+    fearLevel += (f - fearLevel) * Math.min(1, dt * 3);
+    const fogD = scene.fog && scene.fog.density ? Math.min(1.4, scene.fog.density / 0.06) : 0.5;
+    const hz = G.playing ? (flashlight.intensity / 38) * fogD * Math.min(1, openAhead(4.5) / 4.5) * 0.05 : 0;
+    hazeLevel += (hz - hazeLevel) * Math.min(1, dt * 6);
+    postfx.setAtmosphere(fearLevel, hazeLevel);
+    dust.update(elapsed, camera, flashlight, renderer.getPixelRatio(), fogD);
+  }
+  postfx.render(dt, elapsed);
 }
 
 // Lobi arka planında koğuş görünsün
@@ -1789,6 +1905,7 @@ animate();
 
 // Hata ayıklama / test kancası (geliştirme için)
 window.WARD9 = {
+  postfx, dust,
   G, scene, camera, jumpscare, audio, stalker, frozen, game, SECURITY_CODE,
   get world() { return world; },
   get toneLeakT() { return toneLeakT; },

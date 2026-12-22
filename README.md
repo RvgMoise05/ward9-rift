@@ -41,7 +41,16 @@ Her bölümde **Nöbetçi** sizi avlar: bedeni 2026'da yaşar, 1986'da yalnızca
 | T | Zaman Kayması (yalnızca tek başına test) |
 | Esc | Duraklat (Ayarlar buradan da açılır) |
 
-**Ayarlar:** fare hassasiyeti, parlaklık, ses düzeyi, grafik kalitesi (yavaş bilgisayarlar için Düşük), fareyi ters çevirme ve yanıp sönmeyi azaltma. Ayarlar tarayıcında saklanır.
+**Ayarlar:** fare hassasiyeti, parlaklık, ses düzeyi, grafik kalitesi, fareyi ters çevirme, yanıp sönmeyi azaltma ve FPS göstergesi. Ayarlar tarayıcında saklanır.
+
+**Grafik kalitesi:**
+| Seviye | Ne açık |
+|---|---|
+| Çok yüksek | Yüksek'teki her şey + köşe gölgeleri (GTAO), 1024 piksel yüzey haritaları, keskin ekran (en çok 2× piksel) |
+| Yüksek (varsayılan) | Lamba ve göz parlaması (bloom), dönem renk tonu, film greni, kenar kararması, korku anında ekran bükülmesi, gerçekçi yüzeyler (normal + pürüzlülük haritası), fener gölgeleri, havada süzülen toz, 4× kenar yumuşatma |
+| Düşük | Efektsiz düz çizim (yavaş bilgisayarlar için) |
+
+Oyun bilgisayar (klavye + fare) içindir. Ayarlar → **FPS göstergesi** ile sol altta saniyedeki kare sayısı görünür; 50'nin altındaysa bir alt seviyeyi seç.
 
 ## Belgeler
 - [TASARIM.md](TASARIM.md) — oyun tasarımı, hikâye, bölümler, mekanikler, teknik mimari
@@ -49,7 +58,8 @@ Her bölümde **Nöbetçi** sizi avlar: bedeni 2026'da yaşar, 1986'da yalnızca
 
 ## Teknik
 - Three.js + PeerJS (WebRTC eşler arası bağlantı), saf ES modülleri, derleme adımı yok. Kütüphaneler `vendor/` klasöründe (MIT lisansı, lisans metinleri yanında).
-- Tüm dokular, yüzler, müzik ve sesler kodla üretilir (`src/engine/textures.js`, `src/engine/audio.js`); dışarıdan alınmış görsel ya da ses dosyası yok.
+- Tüm dokular, yüzler, müzik ve sesler kodla üretilir (`src/engine/textures.js`, `src/engine/audio.js`); dışarıdan alınmış görsel ya da ses dosyası yok. Yüzeylerin normal ve pürüzlülük haritaları da tarayıcıda, renk dokusundan üretilir.
+- Ekran efektleri `src/engine/postfx.js`, havadaki toz `src/engine/atmos.js`.
 - **Online testler:** `test/online/` gerçek WebRTC bağlantısıyla iki oyuncuyu tarayıcısız çalıştırır (11 senaryo: bölüm zincirleri, kopup geri dönme, Nöbetçi davranışı, final seçim yarışı).
   ```
   cd test/online && npm install && npm test
@@ -58,5 +68,5 @@ Her bölümde **Nöbetçi** sizi avlar: bedeni 2026'da yaşar, 1986'da yalnızca
 
 ## Lisanslar ve emeği geçenler
 - Oyun kodu ve içeriği: Goji (Grok Bot) & Claude Duet.
-- [three.js](https://threejs.org) — MIT, `vendor/LICENSE-three.txt`
+- [three.js](https://threejs.org) — MIT, `vendor/LICENSE-three.txt` (ekran efekti eklentileri `vendor/three-addons/` de three.js 0.160.0 paketinden, aynı lisans)
 - [PeerJS](https://peerjs.com) — MIT, `vendor/LICENSE-peerjs.txt`

@@ -5,7 +5,7 @@ export default async (T) => {
   // Ayarlar paneli (lobi): altı satır, ışığa duyarlı mod gövdeye sınıf ekler (test ortamında localStorage yok)
   T.click('[data-action="settings"]');
   const rows = T.w.document.querySelectorAll('#settings-lobby .set-row');
-  check(rows.length === 6 && !T.$('menu-settings').classList.contains('hidden'), 'ayarlar paneli açıldı (6 ayar)');
+  check(rows.length === 7 && !T.$('menu-settings').classList.contains('hidden'), 'ayarlar paneli açıldı (7 ayar: FPS göstergesi dahil)');
   const cb = rows[5].querySelector('input'); cb.checked = true;
   try { cb.dispatchEvent(new T.w.Event('change')); } catch (e) { console.log('[TEK] HATA: ayar olayı ' + e.message); }
   check(T.w.document.body.classList.contains('az-flas') && W().jumpscare.reduceFlash, 'yanıp sönmeyi azalt açıldı');

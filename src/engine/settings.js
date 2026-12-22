@@ -6,7 +6,7 @@
 // ============================================================================
 
 const KEY = 'ward9-ayarlar';
-const DEFAULTS = { sens: 1, bright: 1, volume: 0.9, quality: 'yuksek', invertY: false, reduceFlash: false };
+const DEFAULTS = { sens: 1, bright: 1, volume: 0.9, quality: 'yuksek', invertY: false, reduceFlash: false, showFps: false };
 
 export class Settings {
   constructor() {
@@ -57,13 +57,14 @@ export class Settings {
     row('Parlaklık', slider('bright', 0.6, 1.8, 0.05, pct), 'Çok karanlıksa artır; korku en iyi düşük ayarda.');
     row('Ses düzeyi', slider('volume', 0, 1, 0.05, pct));
     const q = doc.createElement('select');
-    for (const [val, txt] of [['yuksek', 'Yüksek'], ['dusuk', 'Düşük (yavaş bilgisayarlar)']]) {
+    for (const [val, txt] of [['ultra', 'Çok yüksek (güçlü ekran kartı)'], ['yuksek', 'Yüksek'], ['dusuk', 'Düşük (yavaş bilgisayarlar)']]) {
       const o = doc.createElement('option'); o.value = val; o.textContent = txt; if (this.v.quality === val) o.selected = true; q.appendChild(o);
     }
     q.addEventListener('change', () => this.set('quality', q.value));
-    row('Grafik kalitesi', q);
+    row('Grafik kalitesi', q, 'Yüksek: ışık parlaması, gerçekçi yüzeyler, gölgeler, toz. Çok yüksek: buna köşe gölgeleri ve daha keskin dokular eklenir.');
     row('Fareyi ters çevir (Y)', check('invertY'));
     row('Yanıp sönmeyi azalt', check('reduceFlash'), 'Ani ışık flaşlarını ve titreşen ekranı yumuşatır (ışığa duyarlıysan aç).');
+    row('FPS göstergesi', check('showFps'), 'Sol altta saniyedeki kare sayısını gösterir (50 ve üstü akıcıdır).');
     container.appendChild(box);
   }
 }

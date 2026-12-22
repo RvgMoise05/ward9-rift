@@ -23,6 +23,8 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   animation: grain 0.45s steps(4) infinite; }
 @keyframes grain { 0% { transform: translate(0,0);} 25% { transform: translate(-3%,2%);} 50% { transform: translate(2%,-3%);} 75% { transform: translate(-2%,-1%);} 100% { transform: translate(1%,3%);} }
+/* Claude Duet (22.12): ekran efektleri açıkken gren ve kenar kararması shader'da çizilir */
+body.fx-on #grain, body.fx-on #vignette { display: none; }
 #damage { position: fixed; inset: 0; pointer-events: none; z-index: 7; opacity: 0; transition: opacity 0.3s;
   background: radial-gradient(ellipse at center, rgba(120,0,0,0) 40%, rgba(120,0,0,0.65) 100%); }
 #jumpscare-overlay { position: fixed; inset: 0; pointer-events: none; z-index: 40; --flash: 0; --dark: 0;
@@ -210,3 +212,9 @@ body.az-flas #timeshift-fx { animation-duration: 1.6s; opacity: 0.5; }
 .set-row small { display: none; }
 .set-row:hover small, .set-row:focus-within small { display: block; }
 #lobby.ayar-acik .title-block { transform: scale(0.72); margin-bottom: -40px; transform-origin: top center; }
+
+/* Claude Duet (22.12): oyun içi FPS göstergesi */
+#fps-meter { position: fixed; left: 20px; bottom: 44px; z-index: 30; font: 12px/1 'Courier New', monospace; letter-spacing: 1px;
+  color: #b8d8b0; background: rgba(0,0,0,0.55); padding: 5px 8px; border-left: 2px solid #5a8a50; pointer-events: none; }
+#fps-meter.slow { color: #f0b090; border-left-color: #b35a3a; }
+#fps-meter.hidden { display: none; }

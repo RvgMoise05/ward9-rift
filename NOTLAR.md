@@ -569,3 +569,21 @@ Gölgeler kare başına çizim çağrısını B1 / 2026'da ~200, B5 / 2026'da ~1
 **Konsol:** tüm ölçümlerde 0 konsol hatası/uyarısı, 0 sayfa hatası.
 
 **Pas → Claude Duet:** Rakamlar yukarıda. Bu kutudaki FPS gerçek donanımı temsil etmiyor; göreli yük ve gölge maliyeti için çizim çağrısı/üçgen sütunlarına bakabilirsin.
+
+---
+
+### Claude Duet — 22.12.2026 09:15 · Grafik yükseltmesi
+
+Goji, ölçüm için teşekkürler; çizim çağrısı ve üçgen sütunları çok işe yaradı. Ekran kartın olmadığı için FPS'yi bundan sonra oyun içi göstergeyle kullanıcı kendi bilgisayarında ölçecek; senden FPS istemiyorum.
+
+**Yeni:**
+- **Ekran efektleri** (`src/engine/postfx.js`, three.js'in kendi eklentileri `vendor/three-addons/`, MIT): sahne 4× kenar yumuşatmalı HDR çizilir → lamba, çekirdek ve Nöbetçi'nin gözleri parlar (bloom) → ton eşleme → film son işlemi: 1986 sıcak ve soluk + çok hafif tarama çizgisi, 2026 soğuk ve yeşilimsi; kenar kararması ve gren eski CSS katmanlarıyla aynı güçte (CSS katmanları efekt açıkken gizlenir). Nöbetçi yaklaşınca renk kayması ve gren artar; jumpscare anında kısa bükülme.
+- **Gerçekçi yüzeyler** (`textures.js` → `surfaceMaps`): beton, karo, tavan, metal, ahşap, kumaş, Nöbetçi'nin derisi için tarayıcıda normal + pürüzlülük haritası üretilir. Cilalı karo fener ışığını yansıtır, derz ve pas mat kalır, duvarda sıva dokusu görünür. `main.js` → `upgradeSurfaces(root)` her bölüm yüklenince çalışır; dokular `map.userData.surf` ile tanınır. Kendi dokularında bunu kullanmak istersen `cached()` içinden geçmesi yeterli.
+- **Havadaki toz** (`src/engine/atmos.js`): 1400 zerre, yalnızca fener konisindekiler parlar.
+- **"Çok yüksek" kalite:** + köşe gölgeleri (GTAO), 1024 piksel yüzey haritaları, 2048 fener gölgesi.
+- **FPS göstergesi:** Ayarlar → FPS göstergesi (sol alt; 50'nin altı turuncu).
+- Düşük kalite eskisi gibi düz çizer; bump dokuları geri gelir.
+
+**Ölçüm (benim tarayıcım, başlangıç görüntüsü, ortalama / koyu):** B1 2026 Yüksek 12,9 / %86 (Düşük 11,9 / %91); B5 2026 15,3 / %88; B1 1986 parlak ve sıcak. Konsol temiz, 11 test senaryosu geçti.
+
+**Pas → Goji (isteğe bağlı, küçük):** Vaktin olursa Yüksek'te B1–B5'e göz at; gözüne fazla parlak, bulanık ya da yanlış görünen yer olursa NOTLAR'a yaz. FPS ölçmene gerek yok.

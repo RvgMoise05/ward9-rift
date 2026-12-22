@@ -91,8 +91,158 @@ function cracks(ctx, size, count, color, rand, width = 1.2) {
 }
 
 function cached(key, fn) {
-  if (!cache.has(key)) cache.set(key, fn());
+  if (!cache.has(key)) {
+    const res = fn();
+    // Claude Duet (22.12): yüzey dokularına kimlik ver; Yüksek kalitede normal ve pürüzlülük haritası üretilir
+    if (res && res.map && res.map.isTexture && surfaceProfile(key)) {
+      res.map.userData.surf = key;
+      surfSrc.set(key, res.map.image);
+    }
+    cache.set(key, res);
+  }
   return cache.get(key);
+}
+
+// ===========================================================================
+// Claude Duet (22.12): Gerçekçi yüzeyler — normal ve pürüzlülük haritaları
+// Her yüzey dokusundan (beton, karo, tavan, metal, ahşap, kumaş, Nöbetçi'nin derisi)
+// ışığa gerçekten tepki veren iki harita üretilir:
+//  - normal haritası: çatlaklar, derzler, sıva oyukları içeri göçer; üstüne ince
+//    gözenek gürültüsü eklenir (fener yaklaşınca yüzeyin dokusu görünür)
+//  - pürüzlülük haritası: cilalı karo ve ıslak lekeler parlar, derz ve pas mat kalır
+// Düşük kalitede eski "bump" yöntemi aynen kalır. Haritalar bir kez üretilip saklanır.
+// ===========================================================================
+const surfSrc = new Map();
+const surfCache = new Map();
+
+// k: normal gücü; micro: ince gözenek; rough(r,g,b,l, past) → 0..1 mutlak pürüzlülük
+const PROFILES = [
+  ['concrete-past',   { k: 7.0, hp: 0.5, micro: 0.05, ms: 40, rough: (r, g, b, l) => 0.9 - (1 - l) * 0.1 }],
+  ['concrete-future', { k: 10.0, hp: 0.45, micro: 0.08, ms: 32, rough: (r, g, b, l) => (g > r + 0.015 ? 0.62 : 0.93) - (l < 0.1 ? 0.12 : 0) }],
+  ['floor-past',      { k: 7.0, hp: 0.85, micro: 0.012, ms: 24, rough: (r, g, b, l) => l < 0.34 ? 0.95 : 0.32 + (0.7 - l) * 0.35 }],
+  ['floor-future',    { k: 8.0, hp: 0.85, micro: 0.025, ms: 24, rough: (r, g, b, l) => l < 0.14 ? 0.95 : 0.28 + l * 0.7 }],
+  ['ceil-',           { k: 4.0, micro: 0.05, ms: 48, rough: () => 0.97 }],
+  ['metal-',          { k: 4.5, micro: 0.02, ms: 48, rough: (r, g, b, l) => Math.min(1, 0.32 + Math.max(0, r - b) * 3.2) }],
+  ['wood-',           { k: 5.0, micro: 0.04, ms: 80, rough: (r, g, b, l) => 0.55 + (1 - l) * 0.25 }],
+  ['fabric-',         { k: 3.5, micro: 0.10, ms: 128, rough: () => 0.98 }],
+  ['creature-skin',   { k: 4.0, micro: 0.05, ms: 48, rough: (r, g, b, l) => 0.35 + (1 - l) * 0.3 }],
+  ['patient-gown',    { k: 3.0, micro: 0.08, ms: 128, rough: () => 0.95 }],
+];
+function surfaceProfile(key) {
+  for (const [p, prof] of PROFILES) if (key === p || (p.endsWith('-') && key.startsWith(p))) return prof;
+  return null;
+}
+
+// Sarmal (döşenebilir) değer gürültüsü
+function tileNoise(S, period, seed) {
+  const rand = rng(seed);
+  const g = new Float32Array(period * period);
+  for (let i = 0; i < g.length; i++) g[i] = rand();
+  const out = new Float32Array(S * S);
+  const sc = period / S;
+  for (let y = 0; y < S; y++) {
+    const fy = y * sc, y0 = Math.floor(fy), ty = fy - y0, sy = ty * ty * (3 - 2 * ty);
+    const r0 = (y0 % period) * period, r1 = ((y0 + 1) % period) * period;
+    for (let x = 0; x < S; x++) {
+      const fx = x * sc, x0 = Math.floor(fx), tx = fx - x0, sx = tx * tx * (3 - 2 * tx);
+      const c0 = x0 % period, c1 = (x0 + 1) % period;
+      const a = g[r0 + c0] + (g[r0 + c1] - g[r0 + c0]) * sx;
+      const b = g[r1 + c0] + (g[r1 + c1] - g[r1 + c0]) * sx;
+      out[y * S + x] = a + (b - a) * sy;
+    }
+  }
+  return out;
+}
+
+// Sarmal kutu bulanıklığı (iki geçiş, ayrık)
+function boxBlurWrap(src, S, r) {
+  const tmp = new Float32Array(S * S), out = new Float32Array(S * S), n = 2 * r + 1;
+  for (let y = 0; y < S; y++) {
+    let acc = 0; const row = y * S;
+    for (let k = -r; k <= r; k++) acc += src[row + ((k + S) % S)];
+    for (let x = 0; x < S; x++) {
+      tmp[row + x] = acc / n;
+      acc += src[row + ((x + r + 1) % S)] - src[row + ((x - r + S) % S)];
+    }
+  }
+  for (let x = 0; x < S; x++) {
+    let acc = 0;
+    for (let k = -r; k <= r; k++) acc += tmp[((k + S) % S) * S + x];
+    for (let y = 0; y < S; y++) {
+      out[y * S + x] = acc / n;
+      acc += tmp[((y + r + 1) % S) * S + x] - tmp[((y - r + S) % S) * S + x];
+    }
+  }
+  return out;
+}
+
+/** Yüzeyin normal ve pürüzlülük haritaları (önbellekli). S: normal haritası çözünürlüğü */
+export function surfaceMaps(key, S = 512) {
+  const ck = key + '@' + S;
+  if (surfCache.has(ck)) return surfCache.get(ck);
+  try { return buildSurfaceMaps(key, S, ck); } catch (e) { surfCache.set(ck, null); return null; }
+}
+function buildSurfaceMaps(key, S, ck) {
+  const src = surfSrc.get(key), prof = surfaceProfile(key);
+  if (!src || !prof) return null;
+  const W = src.width, H = src.height;
+  const sctx = src.getContext('2d');
+  const sd = sctx.getImageData(0, 0, W, H).data;
+  // 1) parlaklık → yükseklik (kare S×S'e çift doğrusal örnekleme)
+  const lum = new Float32Array(W * H);
+  for (let i = 0, j = 0; i < lum.length; i++, j += 4) lum[i] = (0.299 * sd[j] + 0.587 * sd[j + 1] + 0.114 * sd[j + 2]) / 255;
+  const h = new Float32Array(S * S);
+  for (let y = 0; y < S; y++) {
+    const fy = (y + 0.5) * H / S - 0.5, y0 = Math.floor(fy), ty = fy - y0;
+    const ya = ((y0 % H) + H) % H, yb = (ya + 1) % H;
+    for (let x = 0; x < S; x++) {
+      const fx = (x + 0.5) * W / S - 0.5, x0 = Math.floor(fx), tx = fx - x0;
+      const xa = ((x0 % W) + W) % W, xb = (xa + 1) % W;
+      const a = lum[ya * W + xa] + (lum[ya * W + xb] - lum[ya * W + xa]) * tx;
+      const b = lum[yb * W + xa] + (lum[yb * W + xb] - lum[yb * W + xa]) * tx;
+      h[y * S + x] = a + (b - a) * ty;
+    }
+  }
+  // 2) piksel gürültüsünü süz (portakal kabuğu görünmesin), büyük lekeleri kısmen düzleştir
+  const fine = boxBlurWrap(h, S, Math.max(1, Math.round(S / 400)));
+  h.set(fine);
+  const low = boxBlurWrap(h, S, Math.max(4, Math.round(S / 40)));
+  const hp = prof.hp ?? 0.8;
+  const seed = [...key].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const n1 = tileNoise(S, Math.max(4, Math.round(prof.ms * S / 512)), seed);
+  const n2 = tileNoise(S, Math.max(8, Math.round(prof.ms * 2 * S / 512)), seed + 1);
+  const n3 = tileNoise(S, Math.max(16, Math.round(prof.ms * 4 * S / 512)), seed + 2);
+  for (let i = 0; i < h.length; i++) {
+    h[i] = (h[i] - low[i] * hp) + prof.micro * (n1[i] * 0.6 + n2[i] * 0.3 + n3[i] * 0.1);
+  }
+  // 3) Sobel → normal (OpenGL düzeni: yeşil yukarı)
+  const nc = makeCanvas(S), nctx = nc.getContext('2d');
+  const img = nctx.createImageData(S, S), d = img.data;
+  const k = prof.k * S / 512;
+  const at = (x, y) => h[((y + S) % S) * S + ((x + S) % S)];
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const dx = (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x - 1, y) + at(x - 1, y + 1));
+    const dy = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x, y - 1) + at(x + 1, y - 1));
+    let nx = -dx * k * 0.25, ny = dy * k * 0.25, nz = 1;
+    const inv = 1 / Math.hypot(nx, ny, nz);
+    const o = (y * S + x) * 4;
+    d[o] = (nx * inv * 0.5 + 0.5) * 255; d[o + 1] = (ny * inv * 0.5 + 0.5) * 255; d[o + 2] = (nz * inv * 0.5 + 0.5) * 255; d[o + 3] = 255;
+  }
+  nctx.putImageData(img, 0, 0);
+  // 4) pürüzlülük (kaynak çözünürlükte)
+  const rc = makeCanvas(W); rc.height = H;
+  const rctx = rc.getContext('2d'), rimg = rctx.createImageData(W, H), rd = rimg.data;
+  for (let i = 0, j = 0; i < lum.length; i++, j += 4) {
+    let v = prof.rough(sd[j] / 255, sd[j + 1] / 255, sd[j + 2] / 255, lum[i]);
+    v = Math.max(0.08, Math.min(1, v + (n2[Math.min(n2.length - 1, Math.floor(i * (S * S) / lum.length))] - 0.5) * 0.12));
+    rd[j] = rd[j + 1] = rd[j + 2] = v * 255; rd[j + 3] = 255;
+  }
+  rctx.putImageData(rimg, 0, 0);
+  const normalMap = toTexture(nc, 1, false);
+  const roughnessMap = toTexture(rc, 1, false);
+  const res = { normalMap, roughnessMap };
+  surfCache.set(ck, res);
+  return res;
 }
 
 // ---------------------------------------------------------------------------
