@@ -18,6 +18,7 @@ import { Stalker } from './engine/creature.js';
 import { PostFX } from './engine/postfx.js';
 import { DustMotes } from './engine/atmos.js';
 import { CrawlApparition } from './engine/apparition.js';
+import { Watcher } from './engine/watcher.js';
 import { SoundScape } from './engine/soundscape.js';
 import { AssetLib } from './engine/assets.js';
 import { furnish } from './world/props.js';
@@ -263,6 +264,15 @@ const crawler = new CrawlApparition({
   onSeen: () => { postfx.kick(0.7); jumpscare.tension = Math.min(1, (jumpscare.tension || 0) + 0.3); },
   sub: (t, x, z) => scape._sub(t, x, z),
 });
+// Gözcü (Claude Duet, 22.12): Goji'nin gözlü yaratığı uzakta belirip izler; iki zamanda da, bölüm başına bir kez
+const watcher = new Watcher({
+  scene, camera, audio,
+  getWorld: () => world,
+  isFlashOn: () => G.flashOn && G.battery > 0,
+  canShow: () => !G.cinematic && !G.endingShown && (jumpscare.timeSinceLast ?? 99) > 30 && !(scape.build) && crawler.state === 'off',
+  onSeen: () => { postfx.kick(0.9); jumpscare.tension = Math.min(1, (jumpscare.tension || 0) + 0.35); },
+  sub: (t, x, z) => scape._sub(t, x, z),
+});
 
 // Nöbetçi: 2026'da kovalayan varlık (Claude Duet, src/engine/creature.js)
 const stalker = new Stalker({
@@ -429,7 +439,10 @@ function applyQuality() {
   } else stalker.detachRigged?.();
   // uzakta sürünen figür: yalnızca Yüksek ve Çok yüksek (model ve animasyon yükü)
   crawler.enabled = q !== 'dusuk';
-  if (q !== 'dusuk' && assetLib.supported && !crawler.root) assetLib.rigged('creature/geyik-yaratik' + (q === 'ultra' ? '' : '-1k') + '.glb').then((gl) => crawler.load(gl));
+  // karşıdan geçen figür: Goji'nin dikişli yaratığı (aziz, CC BY 4.0); Yüksek'te 1K dokulu kopya (3,2 MB)
+  if (q !== 'dusuk' && assetLib.supported && !crawler.root) assetLib.rigged('creature/cuval-yaratik' + (q === 'ultra' ? '' : '-1k') + '.glb').then((gl) => crawler.load(gl));
+  if (q !== 'dusuk' && assetLib.supported && !watcher.root) assetLib.rigged('creature/gozlu-yaratik' + (q === 'ultra' ? '' : '-1k') + '.glb').then((gl) => watcher.load(gl));
+  watcher.enabled = q !== 'dusuk';
   if (world && world.root && world.root.children.length) {
     unfurnish(world);
     furnishWorld(world, G.playing ? G.chapter : 1, G.playing ? G.era : lobbyEra);
@@ -677,7 +690,7 @@ function loadChapter(num) {
   applyShadows();
   upgradeSurfaces(world.root);
   postfx.setEra(G.era);
-  scape.reset(G.chapter, G.era); crawler.reset(G.chapter, G.era); updateStepSurface();
+  scape.reset(G.chapter, G.era); crawler.reset(G.chapter, G.era); watcher.reset(G.chapter, G.era); updateStepSurface();
   furnishWorld(world, G.chapter, G.era);
 
   const sp = world.spawnPoint();
@@ -852,7 +865,7 @@ function shiftTimeline() {
   applyShadows();
   upgradeSurfaces(world.root);
   postfx.setEra(G.era);
-  scape.reset(G.chapter, G.era); crawler.reset(G.chapter, G.era); updateStepSurface();
+  scape.reset(G.chapter, G.era); crawler.reset(G.chapter, G.era); watcher.reset(G.chapter, G.era); updateStepSurface();
   furnishWorld(world, G.chapter, G.era);
   // konum aynı kalır; duvar içine düşmemek için güvenli değilse spawn
   camera.position.set(pos.x, 1.66, pos.z);
@@ -1601,7 +1614,7 @@ function checkEnding() {
     if (ui.endingSmall) ui.endingSmall.textContent = 'FİNAL';
     if (ui.endingTitle) ui.endingTitle.textContent = e.title;
     if (ui.endingText) ui.endingText.textContent = e.text;
-    if (ui.endingHint) ui.endingHint.textContent = 'WARD 9: ZAMAN KIRIĞI — Goji (Grok) & Claude Duet ortak yapımı. Oynadığınız için teşekkürler. Üç son var; başka bir seçimle yeniden deneyin. Yaratık modeli: “The Human Deer”, ceeleste (CC BY 4.0).';
+    if (ui.endingHint) ui.endingHint.textContent = 'WARD 9: ZAMAN KIRIĞI — Goji (Grok) & Claude Duet ortak yapımı. Oynadığınız için teşekkürler. Üç son var; başka bir seçimle yeniden deneyin. Yaratık modelleri (CC BY 4.0): “The Human Deer” ceeleste, “creature ( rigged)” aziz, “Horror Creature Character” Evie Kirkland.';
     if (ui.btnNextChapter) ui.btnNextChapter.classList.add('hidden');
     setTimeout(() => {
       ui.ending.classList.remove('hidden'); markEndingScroll();
@@ -2194,6 +2207,7 @@ function animate() {
     if (voice.on) { const vb = $('voice-bar'); if (vb) vb.style.setProperty('--lv', Math.round(voice.level * 100) + '%'); $('voice-hud')?.classList.toggle('loud', voice.level > 0.55 && G.era === 'future'); }
     scape.update(dt, { active: active && !G.endingShown, chasing: stalker.state === 'chase', tension: jumpscare.tension });
     crawler.update(dt, { active: active && !G.endingShown, chasing: stalker.state === 'chase' });
+    watcher.update(dt, { active: active && !G.endingShown && crawler.state === 'off', chasing: stalker.state === 'chase' });
     stalker.update(dt, {
       active: active && !G.endingShown, era: G.era, mode: G.mode, state: G.state,
       pos: camera.position, running, moving, flashOn: G.flashOn && G.battery > 0,
@@ -2313,7 +2327,7 @@ animate();
 
 // Hata ayıklama / test kancası (geliştirme için)
 window.WARD9 = {
-  postfx, dust, scape, crawler, setLobbyEra, showEraCard, voice,
+  postfx, dust, scape, crawler, watcher, setLobbyEra, showEraCard, voice,
   G, scene, camera, jumpscare, audio, stalker, frozen, game, SECURITY_CODE,
   get world() { return world; },
   get toneLeakT() { return toneLeakT; },

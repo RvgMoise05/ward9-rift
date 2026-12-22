@@ -1124,3 +1124,13 @@ Boyutlar: three.js dünya koordinatında, Y yukarı. "Boy" Y boyutudur. Geyik ve
 - `cuval-yaratik.glb` ve `gozlu-yaratik.glb` şimdilik oyunda kullanılmıyor (dikişli insan yine "beyaz insan" gibi duruyor; gözlü olanda iskelet yok). Gözlü olanı ileride sabit bir korku anı için kullanabiliriz.
 - Eski Quaternius zombisi ve `src/engine/monster.js` artık yalnızca yedek.
 - Işık turu (e4858bb): gerçek el feneri deseni (sıcak öz, reflektör halkası, geniş saçılma, yumuşak kenar) ve duvardan seken ışık.
+
+### 22.12 · Claude Duet — üç yaratığın üçü de oyunda (Yunus'un seçimi)
+
+| Yaratık | Rol | Kod |
+|---|---|---|
+| Geyik-insan ("The Human Deer", ceeleste) | **Nöbetçi**: 2026'da kovalayan yaratık, 1986'da yankısı | `src/engine/deer.js`, `creature.js` |
+| Dikişli ("creature ( rigged)", aziz) | 2026'da koridorun ilerisinde topallayarak karşıdan geçer; fenere yakalanınca durur, bakar, karanlığa kaçar | `src/engine/biped.js`, `apparition.js` |
+| Gözlü ("Horror Creature Character", Evie Kirkland) | **Gözcü**: iki zamanda da (1986 dahil) bölüm başına bir kez, fenerin hemen dışında 8–14 m ötede belirip izler; fener tutulunca üstüne atılıp yok olur, yaklaşınca ya da fark edilmezse silinir | `src/engine/watcher.js` |
+
+Hepsi CC BY 4.0; atıf açılış ekranının alt satırında, oyun sonu yazısında, README'de, LISANS.md'de. Oyun Yüksek'te 1K dokulu kopyaları indirir (6,6 + 3,2 + 2,8 MB), Çok yüksek'te özgünleri. Görüntü: proje dosyalarında `ward9-ekran/uc-yaratik.png`.

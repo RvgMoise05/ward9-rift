@@ -76,7 +76,8 @@ Oyun bilgisayar (klavye + fare) içindir. Ayarlar → **FPS göstergesi** ile so
 - [three.js](https://threejs.org) — MIT, `vendor/LICENSE-three.txt` (ekran efekti eklentileri `vendor/three-addons/` de three.js 0.160.0 paketinden, aynı lisans)
 - [PeerJS](https://peerjs.com) — MIT, `vendor/LICENSE-peerjs.txt`
 - 3B modeller, dokular ve HDRI: [Poly Haven](https://polyhaven.com) ve [ambientCG](https://ambientcg.com) — CC0 1.0 (yazarlar `assets/*/LISANS.md` içinde)
-- Nöbetçi ve sürünen figürün bedeni: ["The Human Deer"](https://sketchfab.com/3d-models/the-human-deer-7644694337404bb18eb68e6b637740a1), ceeleste — [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Oyunda 1K dokulu kopyası kullanılır (`geyik-yaratik-1k.glb`); yürüme, koşma ve saldırı `src/engine/deer.js` içinde kemiklerle yapılır.
-- Repoda duran öteki iki yaratık: ["Horror Creature Character"](https://sketchfab.com/3d-models/horror-creature-character-4913e08df51a417aa8466e00857c594d), Evie Kirkland ve ["creature ( rigged)"](https://sketchfab.com/3d-models/creature-rigged-7e2e11ee98e340349c9f726dd34f7ffe), aziz — CC BY 4.0
+- Nöbetçi'nin bedeni: ["The Human Deer"](https://sketchfab.com/3d-models/the-human-deer-7644694337404bb18eb68e6b637740a1), ceeleste — [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Oyunda 1K dokulu kopyası kullanılır (`geyik-yaratik-1k.glb`); yürüme, koşma ve saldırı `src/engine/deer.js` içinde kemiklerle yapılır.
+- 2026'da koridorda topallayarak karşıdan geçen dikişli yaratık: ["creature ( rigged)"](https://sketchfab.com/3d-models/creature-rigged-7e2e11ee98e340349c9f726dd34f7ffe), aziz — CC BY 4.0 (yürüyüş `src/engine/biped.js`)
+- İki zamanda da uzakta belirip izleyen Gözcü: ["Horror Creature Character"](https://sketchfab.com/3d-models/horror-creature-character-4913e08df51a417aa8466e00857c594d), Evie Kirkland — CC BY 4.0 (davranış `src/engine/watcher.js`)
 - Eski Nöbetçi modeli: Quaternius (OpenGameArt) — CC0 1.0; `vendor/three-addons/utils/SkeletonUtils.js` three.js MIT
 - Kayıtlı sesler: [OpenGameArt](https://opengameart.org) — CC0 1.0 (yazarlar `assets/audio/LISANS.md` içinde)

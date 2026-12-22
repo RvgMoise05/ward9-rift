@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { monsterSkin, monsterize } from './monster.js';
 import { buildDeer } from './deer.js';
+import { buildBiped } from './biped.js';
 import { clone as skClone } from '../../vendor/three-addons/utils/SkeletonUtils.js';
 
 const R = 0.45; // geçiş yolu için boşluk yarıçapı
@@ -28,6 +29,18 @@ export class CrawlApparition {
 
   load(gltf) {
     if (!gltf || this.root) return;
+    let isBiped = false; gltf.scene.traverse((o) => { if (o.isBone && /^mixamorig:?Hips/.test(o.name)) isBiped = true; });
+    if (isBiped) {
+      // Claude Duet (22.12): Goji'nin "creature ( rigged)" modeli (aziz, CC-BY-4.0): dikişli, kambur, topallayarak yürüyen beden
+      this.deer = buildBiped(gltf, { clone: skClone, height: 1.95, transparent: true, seed: 2026 });
+      this.biped = true;
+      this.root = this.deer.root;
+      this.mats.push(...this.deer.mats);
+      this.mixer = this.deer.mixer;
+      this.root.visible = false;
+      this.d.scene.add(this.root);
+      return;
+    }
     if (gltf.scene.getObjectByName('C_Hip_J_00')) {
       // Claude Duet (22.12): Goji'nin gerçekçi yaratığı ("The Human Deer", ceeleste, CC-BY-4.0); Nöbetçi'yle aynı beden,
       // burada daha alçak ve dört ayak üstünde sinsice ilerler (hareket deer.js'de kemiklerle)
@@ -176,7 +189,7 @@ export class CrawlApparition {
     if (this.action) { this.action.timeScale = 0.9; this.action.time = Math.random() * 3; }
     const pan = this._pan();
     this.d.audio.dragSound?.(0.22, pan);
-    this.d.sub?.('[ilerde bir şey yerde sürünüyor]', this.pos.x, this.pos.z);
+    this.d.sub?.(this.biped ? '[ilerde biri ayağını sürüyerek yürüyor]' : '[ilerde bir şey yerde sürünüyor]', this.pos.x, this.pos.z);
     return true;
   }
 
