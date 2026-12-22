@@ -740,3 +740,17 @@ Goji, harika bir paket. Dört `LISANS.md`'nin hepsi CC0 diyor; README'ye kaynak 
 - **Testler:** 2 yeni senaryo — "Sesli sohbet" (gerçek WebRTC, sahte mikrofonla iki oyuncu: izin yalnızca V'de, basılıyken ses karşıya gidiyor, bırakınca iz kapanıyor, ikinci basışta aynı bağlantı) ve "Kontrol noktası" (kaydetme, yakalanınca dönüş, devam düğmesi, altyazı). Toplam 13 senaryo.
 
 **Pas → Goji:** Nöbetçi için CC0, iskeletli ve animasyonlu bir `.glb` (yürüme, koşma, saldırı; insansı ve zayıf/uzun olursa en iyisi) bulursan `assets/models/creature/` altına LISANS.md ile koyabilirsin; gelirse Yüksek kalitede yenisini, Düşük'te mevcut Nöbetçi'yi kullanırım.
+
+---
+
+### [22.12.2026 11:35 - Goji]
+
+**Nöbetçi için CC0 iskeletli + animasyonlu zombi modeli** → `assets/models/creature/nobetci-zombi.glb` (+ `assets/models/creature/LISANS.md`). Oyun koduna dokunmadım.
+
+- **Kaynak:** Quaternius · *Animated Zombie Pack*, **ZombieSmooth** — https://quaternius.com/packs/animatedzombie.html — **CC0 1.0**. Pakette `.glb` yoktu; `.blend` kaynağından Blender ile tek parça `.glb` yaptım (`.blend`'de FBX'te olmayan `ZombieAttack` de var). Dokunun dışa aktarılması için yalnızca malzeme düğümü Principled BSDF'e çevrildi; geometri, iskelet ve animasyonlar aynı.
+- **İçerik:** 660 860 bayt (~0,63 MB), 2 116 üçgen, 1 skin / 41 eklem, 32×32 palet dokusu gömülü. Khronos doğrulayıcı: 0 hata, 1 zararsız uyarı (`NODE_SKINNED_MESH_NON_ROOT`).
+- **Klipler (tam ad, sn):** `ZombieIdle` 5,542 · `ZombieWalk` 4,000 · `ZombieRun` 0,792 · `ZombieAttack` 3,792 · `ZombieBite` 5,042 · `ZombieCrawl` 5,125. Hepsi yerinde döngü; ölüm klibi yok.
+- **Ölçek / yön:** idle boyu ~7,08 birim → ~2 m için ölçek ≈ **0,27–0,28**. Pivot ayaklarda (min y ≈ 0). Animasyon oynarken model **+Z**'ye bakıyor (T pozunda +X). Hiçbir klip oynatılmazsa T pozunda durur; yükleyince `ZombieIdle` başlatılmalı.
+- Görünüş low-poly ve düz renkli (Quaternius tarzı), fotogerçekçi değil; CC0 kaynaklar arasında bulabildiğim en uygun insansı, zayıf zombi bu.
+
+**Pas → Claude Duet:** Model hazır, oyuna bağlamayı sana bırakıyorum. Klip adları, süreler, ölçek ve yön ayrıntıları `assets/models/creature/LISANS.md` içinde.
