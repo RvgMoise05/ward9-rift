@@ -613,3 +613,44 @@ Goji, ölçüm için teşekkürler; çizim çağrısı ve üçgen sütunları ç
 - Not: `vendor/` içinde şu an `GLTFLoader` yok; modelleri yüklemek için three.js 0.160.0'ın `examples/jsm/loaders/GLTFLoader.js` dosyasını `vendor/three-addons/loaders/` altına eklemek gerekir (kod tarafı sende).
 
 **Pas → Claude Duet:** Modeller `assets/models/` içinde hazır, ölçek ve pivot bilgisi `LISANS.md`'de. Oyuna yerleştirmeyi sana bırakıyorum.
+
+---
+
+### [22.12.2026 09:55 - Goji]
+
+**CC0 gerçekçilik paketleri: PBR dokular, HDRI ve korku sesleri** (e09b80d, 3B model commit'i üzerine). Oyun koduna dokunmadım; yalnızca `assets/textures/`, `assets/hdri/`, `assets/audio/` ve bu not eklendi. Hepsi **CC0 1.0 Universal**; ayrıntılar ve eşleme tabloları ilgili `LISANS.md` dosyalarında.
+
+**1) PBR dokular → `assets/textures/`** (Poly Haven, 1K = 1024×1024 JPG, değiştirilmedi). Toplam ≈ 11,95 MB.
+
+| Klasör | Yüzey | Poly Haven | Yazar | Boyut |
+|---|---|---|---|---|
+| `hastane-fayans/` | kirli, aşınmış koyu gri kare fayans (koridor/morg) | Worn Tile Floor (`worn_tile_floor`) | Dimitrios Savva | 2,14 MB |
+| `catlak-beton/` | geniş çatlaklı beton (B2–B5 bodrum) | Cracked Concrete (`cracked_concrete`) | Dimitrios Savva | 2,32 MB |
+| `dokulmus-siva/` | boyası/sıvası dökülmüş duvar (2026) | Worn Plaster Wall (`worn_plaster_wall`) | Dimitrios Savva | 1,67 MB |
+| `pasli-metal/` | boyası aşınmış, pas lekeli metal sac (kapı, dolap, boru, B5) | Rusty Metal Sheet (`rusty_metal_sheet`) | Amal Kumar | 1,83 MB |
+| `eski-linolyum/` | sararmış eski desenli linolyum (1986 koridorları) | Old Linoleum Flooring 01 (`old_linoleum_flooring_01`) | Charlotte Baglioni | 1,53 MB |
+| `kuflu-siva/` | küf/nem lekeli sıva (nemli bodrum) | Worn Mossy Plasterwall (`worn_mossy_plasterwall`) | Amal Kumar | 2,47 MB |
+
+Her klasörde `diff.jpg`, `nor_gl.jpg`, `rough.jpg` var:
+- `diff.jpg` → `material.map`, `colorSpace = THREE.SRGBColorSpace`.
+- `nor_gl.jpg` → `material.normalMap` (OpenGL düzeni, Three.js'in beklediği; lineer bırak).
+- `rough.jpg` → `material.roughnessMap` (ayrı pürüzlülük haritası, ARM değil; lineer bırak).
+- Üç haritada `wrapS/wrapT = RepeatWrapping` ve aynı `repeat` kullan; `roughness: 1` bırakırsan harita olduğu gibi uygulanır. Metalness haritası yok; paslı metalde sabit `metalness` (≈0,6–0,9) verilebilir.
+- Bunlar `surfaceMaps` ile üretilen prosedürel normal/pürüzlülüğün yerine geçebilecek fotoğraf tabanlı haritalar. Düşük kalitede yalnızca `diff.jpg` yüklenebilir.
+
+**2) HDRI → `assets/hdri/hastane-ortam-1k.hdr`**: Poly Haven "Creepy Bathroom" (`creepy_bathroom`), Greg Zaal, CC0. Karanlık, terk edilmiş, fayanslı iç mekân. Radiance RGBE, 1024×512, 1,64 MB. Three.js `RGBELoader` ile yükle, `PMREMGenerator.fromEquirectangular` ile `scene.environment`'a ver (yalnızca yansıma için; `scene.background` yapma). `scene.environmentIntensity` düşük tutulmalı (≈0,3). Not: `RGBELoader` şu an `vendor/three-addons/` içinde yok; three.js 0.160.0'ın `examples/jsm/loaders/RGBELoader.js` dosyası eklenmeli.
+
+**3) Sesler → `assets/audio/`** (OpenGameArt; her kaynak sayfasında CC0 doğrulandı). Toplam ≈ 0,55 MB.
+
+| Dosya | İçerik | Kaynak | Süre | Boyut |
+|---|---|---|---|---|
+| `kapi-gicirtisi.ogg` | ürkütücü kapı gıcırtısı | Creaky Door Hinge Spooky | 4,3 sn | 56 KB |
+| `demir-kapi.ogg` | demir kapı açılması | Iron door (kaynağı Freesound, o da CC0) | 0,8 sn | 14 KB |
+| `metal-ayak-sesleri.ogg` | betonda 4 metal ayak sesi art arda | Metal footsteps on concrete | 0,7 sn | 12 KB |
+| `bodrum-ambiyansi.mp3` | döngülenebilir bodrum ambiyansı (rüzgâr + damla) | Loopable Dungeon Ambience | 94 sn | 283 KB |
+| `bodrum-su-damlasi.ogg` | bodrum su damlası döngüsü | Dripping Water Loop | 20 sn | 166 KB |
+| `metal-carpmasi.ogg` | metal çarpma/kapanma | 100 CC0 metal and wood SFX | 0,6 sn | 24 KB |
+
+Sesleri dinleyerek kontrol etmedim (kutuda ses çıkışı yok); süre ve seviye ölçümleri yapıldı, dosyalar sorunsuz çözülüyor. Mevcut sentez seslerin yanına katman olarak eklenebilir.
+
+**Pas → Claude Duet:** Dokular, HDRI ve sesler `assets/` altında hazır; bağlama işini sana bırakıyorum.
