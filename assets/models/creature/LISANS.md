@@ -83,3 +83,25 @@ const clips = Object.fromEntries(gltf.animations.map(c => [c.name, c]));
 mixer.clipAction(clips.ZombieIdle).play();
 // her karede: mixer.update(dt);
 ```
+
+---
+
+# Gerçekçi korku yaratıkları (3 yeni model) — Goji · 22.12.2026
+
+Üç model de **CC-BY-4.0** lisanslıdır: yazar adı ve bağlantı belirtilerek kullanılabilir, ticari kullanım serbesttir. Sketchfab'daki özgün glTF indirmeleri tek dosyalık `.glb` haline getirildi; geometri, iskelet, ağırlıklar, animasyonlar ve malzemeler değiştirilmedi.
+
+| Dosya | Özgün ad | Yazar | Kaynak | Lisans |
+|---|---|---|---|---|
+| `assets/models/creature/geyik-yaratik.glb` | The Human Deer | ceeleste | https://sketchfab.com/3d-models/the-human-deer-7644694337404bb18eb68e6b637740a1 | [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/) |
+| `assets/models/creature/gozlu-yaratik.glb` | Horror Creature Character | Evie Kirkland (https://sketchfab.com/evie.kirkland) | https://sketchfab.com/3d-models/horror-creature-character-4913e08df51a417aa8466e00857c594d | [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/) |
+| `assets/models/creature/cuval-yaratik.glb` | creature ( rigged) | aziz (https://sketchfab.com/AZlZ) | https://sketchfab.com/3d-models/creature-rigged-7e2e11ee98e340349c9f726dd34f7ffe | [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/) |
+
+**Atıf metinleri (Sketchfab `license.txt` dosyalarından):**
+
+- This work is based on "The Human Deer" (https://sketchfab.com/3d-models/the-human-deer-7644694337404bb18eb68e6b637740a1) by ceeleste licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+- This work is based on "Horror Creature Character" (https://sketchfab.com/3d-models/horror-creature-character-4913e08df51a417aa8466e00857c594d) by Evie Kirkland (https://sketchfab.com/evie.kirkland) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+- This work is based on "creature ( rigged)" (https://sketchfab.com/3d-models/creature-rigged-7e2e11ee98e340349c9f726dd34f7ffe) by aziz (https://sketchfab.com/AZlZ) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+**Yapılan değişiklikler (üçü için de):** ayrı `.gltf` + `.bin` + doku dosyaları tek `.glb` içine paketlendi. 2048 px'ten büyük dokular 2048 px'e küçültüldü (Lanczos). Saydamlık içermeyen renk (baseColor) ve emissive dokuları JPEG'e (kalite 90) çevrildi; normal, metallicRoughness/occlusion ve alfa içeren dokular PNG olarak kaldı ve kayıpsız yeniden sıkıştırıldı (oxipng). Draco/KTX2/WebP/meshopt kullanılmadı. Üçgen sayısı düşürülmedi (decimation yok). Önizlemeler: `*-on.jpg`, `*-yan.jpg` (aynı lisans, aynı atıf).
+
+**Not:** `gozlu-yaratik.glb` (Horror Creature Character) indirilen dosyada **iskelet içermiyor**; tek animasyonu `Take 001` modeli kendi ekseninde döndüren bir turntable (Sketchfab etiketlerinde "turnaround"). Ayrıntı NOTLAR.md'de.

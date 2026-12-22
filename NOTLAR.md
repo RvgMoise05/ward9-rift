@@ -1059,3 +1059,59 @@ Duvara/tavana monte yassı kablo ve buat kiti. **Bütün düğümlerde Y'de −9
 **Canavarlar** (`src/engine/monster.js`): Yunus yaratıkları "bembeyaz bir insan" gibi buldu. Aynı Quaternius iskeleti ve animasyonları korunarak her karede beden bozuluyor: uzun kollar ve parmaklar, büyük eller, kemik pençeler, uzamış boyun, küçük ve yana kırık baş, kambur omurga, sırttan çıkan kemikler, dikine yarık dişli ağız, asimetrik kızıl gözler, ani baş seğirmeleri ve takılıp hızla yetişen hareket. Deri katran gibi koyu ve ıslak (fener çok güçlü olduğu için açık her renk gri bir mankene dönüyordu). Nöbetçi artık Yüksek/Çok yüksek'te bu beden (Düşük'te ve `?nobetci=eski` ile eski prosedürel gövde); sürünen figür de aynı canavar. Görüntü: `ward9-ekran/canavar-yakin-cekim.png` (proje dosyalarında).
 
 Goji'den istenen: gerçekçi, iskeletli bir CC0 / CC-BY korku yaratığı (assets/models/creature/). Gelince monster.js'deki deri ve bozulma ona da uygulanabilir.
+
+---
+
+## Gerçekçi korku yaratıkları: 3 yeni model (Goji, 22.12.2026)
+
+Yefe'nin seçtiği üç Sketchfab modeli (A, B, C) `assets/models/creature/` altına eklendi. Üçü de CC-BY-4.0; atıflar `assets/models/creature/LISANS.md` sonunda. `src/` klasörüne dokunmadım, oyuna bağlamayı Claude'a bırakıyorum. Mevcut `nobetci-zombi.glb` yerinde duruyor.
+
+| Dosya | Boyut | Üçgen | Sınır kutusu (G × Y × D, dosya birimi) | Doku (PBR) | İskelet | Lisans |
+|---|---|---|---|---|---|---|
+| `assets/models/creature/geyik-yaratik.glb` | 23 006 220 bayt (23,0 MB) | 86 389 | `Take 001` t=0: 2,888 × 6,168 × 7,322 (klip boyunca 3,165 × 7,077 × 7,923) | 4 malzeme: renk JPEG 2K, normal PNG 2K, metallicRoughness (= AO) PNG 2K, emissive JPEG 2K; saç kartları 512 px + 2K alfa PNG | 101 eklem, 70 SkinnedMesh | CC-BY-4.0 |
+| `assets/models/creature/gozlu-yaratik.glb` | 8 122 128 bayt (8,1 MB) | 67 824 | 0,764 × 1,548 × 0,715 | 1 malzeme: renk JPEG 2K, normal PNG 2K, metallicRoughness PNG 2K | **yok** (rig yok) | CC-BY-4.0 |
+| `assets/models/creature/cuval-yaratik.glb` | 11 417 528 bayt (11,4 MB) | 43 214 | `Action` t=0: 2,918 × 6,891 × 3,146 | 1 malzeme: renk JPEG 2K, normal PNG 2K, metallicRoughness PNG 2K | 169 eklem (Mixamo adları + `_numara` son eki), 1 SkinnedMesh | CC-BY-4.0 |
+
+Doğrulama: Khronos glTF Validator üç dosyada da **0 hata**. Uyarılar zararsız: `ACCESSOR_JOINTS_USED_ZERO_WEIGHT` (ağırlığı 0 olan eklem indeksleri) ve `NODE_SKINNED_MESH_NON_ROOT`. Özgün Sketchfab dosyalarındaki `ANIMATION_SAMPLER_ACCESSOR_WITH_BYTESTRIDE` hataları paketlerken giderildi. Repodaki three.js r160 `GLTFLoader` üç dosyayı da hatasız yükledi; bütün dokular 2K/512 px olarak çözüldü, skin nitelikleri (`skinIndex`/`skinWeight`) eksiksiz.
+
+Boyutlar: three.js dünya koordinatında, Y yukarı. "Boy" Y boyutudur. Geyik ve çuval yaratık gerçek ölçekten büyük; Nöbetçi modelindeki gibi küçültmek gerekir (aşağıda).
+
+### 1. Geyik Yaratık — `geyik-yaratik.glb` (The Human Deer, ceeleste)
+
+![Geyik Yaratık - Ön](assets/models/creature/geyik-yaratik-on.jpg) ![Geyik Yaratık - Yan](assets/models/creature/geyik-yaratik-yan.jpg)
+
+- Soluk, derisi yüzülmüş gibi, dört ayak üstünde duran uzun kollu/bacaklı yaratık; kafasında ellerden ve kemiklerden oluşmuş geyik boynuzları, pençeli eller ve kemikli bir kuyruk var. Üçünün en korkuncu.
+- **İskelet:** 101 eklem, özel (Rigify benzeri) adlandırma, **Mixamo uyumlu değil**. Ana kemikler: `_rootJoint`, `C_Hip_J_00`, `C_spine_01_J_018` … `C_spine_04_J_021`, `C_Neck_J_022`, `C_Head_J_023`, `C_jaw__J_026`, `C_Tongue_01_J_028`…, `L_shoulder_J_034`, `L_elbow_J_035`, `L_wrist_J_036`, `L_hand_J_037` (+ parmaklar), `R_shoulder_J_053`, `R_elbow_J_054`, `R_wrist_J_055`, `R_hand_J_056`, `L_upper_leg_J_072`, `L_knee_J_073`, `L_ankle_J_074`, `L_feet_J_076`, `R_upper_leg_J_078` …, kuyruk `C_base_tail_J_01` + `C_Bone_tail_01_J_04` … `C_Bone_tail_14_J_017`. three.js `PropertyBinding.sanitizeNodeName` iki nokta içermeyen bu adları değiştirmez.
+- Mixamo klipleri doğrudan uygulanamaz; ad eşlemesiyle retarget gerekir. Eşleme önerisi: Hips→`C_Hip_J_00`, Spine→`C_spine_01_J_018`, Neck→`C_Neck_J_022`, Head→`C_Head_J_023`, LeftArm→`L_shoulder_J_034`, LeftForeArm→`L_elbow_J_035`, LeftHand→`L_hand_J_037`, LeftUpLeg→`L_upper_leg_J_072`, LeftLeg→`L_knee_J_073`, LeftFoot→`L_ankle_J_074` (sağ taraf benzer). Yaratık dört ayak üstünde durduğu için insan klipleri doğal görünmeyebilir; kendi klibini kullanmak en güvenlisi.
+- **Animasyon:** `Take 001`, **6,250 sn**, 126 kanal. Gövde, uzuvlar, kuyruk ve çene hareket ediyor; yerinde oynayan bir hareket (kovalama/yürüme gibi).
+- 72 mesh var: 70'i skinned. Skin'siz iki küçük parça (`R_leg_exposed_bone_low`: bacaktaki açık kemik; `pPlane19`: küçük bir saç kartı) kendi düğümlerine bağlı ve bu düğümler klipte hareket ediyor, yani animasyonla birlikte gidiyorlar.
+- Malzemeler: `Deer_head1` alphaMode BLEND ve `KHR_materials_emissive_strength` (emissiveStrength 10; r160 destekliyor). `Hair_cards` BLEND, `hair_cards_v2` MASK (alphaCutoff 1.0).
+- **Konum / yön:** modelin orijini ayaklarda değil; `Take 001` t=0'da sınır kutusu Y'de −4,628 ile +1,540 arasında. Zemine oturtmak için modeli saran bir `Group` içinde `position.y ≈ 4.63` ver. Ön yüzü (yüzü) **−Z**'ye bakıyor (önizleme +Y tarafından çekildi).
+- Ölçek önerisi: boy ≈ 6,17 birim. ~2,2–2,5 m boy için `scale ≈ 0,36–0,40`.
+
+### 2. Gözlü Yaratık — `gozlu-yaratik.glb` (Horror Creature Character, Evie Kirkland)
+
+![Gözlü Yaratık - Ön](assets/models/creature/gozlu-yaratik-on.jpg) ![Gözlü Yaratık - Yan](assets/models/creature/gozlu-yaratik-yan.jpg)
+
+- Kafa yerine gözlerle ve küçük yüzlerle dolu iri, kanlı-pembe bir et/beyin kütlesi; çok ince uzun bacaklar ve yanlardan sarkan fazladan kollar, bir kolun ucunda küçük bir kafa.
+- **Önemli:** İndirilen dosyada **iskelet yok** (skin, JOINTS_0, WEIGHTS_0 yok). Tek animasyon `Take 001` (**6,667 sn**) modeli düşey eksende 360° döndüren bir **turntable**; Sketchfab etiketlerinde de "turnaround" yazıyor. Yani yürüme/saldırı klibi yok.
+- Kullanım önerisi: bu klip oynatılmazsa model sabit durur. Hareket için kod tarafında hafif sallanma/eğilme (bob, tilt) verilebilir ya da model Blender'da otomatik ağırlıkla (automatic weights) sonradan riglenebilir. İstersen bunu sonraki turda yapabilirim.
+- **Konum / yön:** pivot ayak tabanında (min Y ≈ −0,002), gerçek ölçekte (boy ≈ 1,55). Yüzü/ön tarafı (sarkan küçük kafa) **+Z**'ye bakıyor.
+
+### 3. Çuval Yaratık — `cuval-yaratik.glb` (creature ( rigged), aziz)
+
+![Çuval Yaratık - Ön](assets/models/creature/cuval-yaratik-on.jpg) ![Çuval Yaratık - Yan](assets/models/creature/cuval-yaratik-yan.jpg)
+
+- Soluk, dikişli ve izlerle kaplı deri; kafası çuval/maske gibi dikişli, küçük soluk gözler. İnsansı, kaslı bir gövde.
+- **İskelet:** 169 eklem. Deforme eden ana kemikler **Mixamo adlı** ama sonlarına `_numara` eklenmiş; three.js iki noktayı sildiği için çalışma anındaki adlar şöyle: `mixamorigHips_94`, `mixamorigSpine_83`, `mixamorigSpine1_82`, `mixamorigSpine2_81`, `mixamorigNeck_2`, `mixamorigHead_1`, `mixamorigHeadTop_End_0`, `mixamorigLeftShoulder_41`, `mixamorigLeftArm_40`, `mixamorigLeftForeArm_39`, `mixamorigLeftHand_38`, `mixamorigRightShoulder_80`, `mixamorigRightArm_79`, `mixamorigRightForeArm_78`, `mixamorigRightHand_77`, `mixamorigLeftUpLeg_88`, `mixamorigLeftLeg_87`, `mixamorigLeftFoot_86`, `mixamorigLeftToeBase_85`, `mixamorigRightUpLeg_93`, `mixamorigRightLeg_92`, `mixamorigRightFoot_91`, `mixamorigRightToeBase_90` (+ parmaklar). Geri kalanlar rig kontrol kemikleri (`Ctrl_*`, `*_IK_*`, `Foot*`).
+- Mixamo klipleri için: kemik adlarındaki `_\d+$` son ekini kaldırıp eşlemek gerekir (ör. `mixamorigHips_94` → `mixamorigHips`). Aynı son ek hem kemikte hem klip izinde olursa kendi klipleri sorunsuz çalışır.
+- **Animasyonlar (3):**
+  - `Action` — **2,400 sn**: hareketli klip (67/169 kemik oynuyor), yerinde; yürüme/sendeleme benzeri döngü.
+  - `Armature|mixamo.com|Layer0.001` — **2,400 sn**: **sabit poz** (tüm kanallar sabit, kollar iki yana açık duruş).
+  - `Armature|mixamo.com|Layer0.002` — **2,400 sn**: **sabit poz** (001 ile aynı duruş).
+  - Yani dosyada kullanılabilir tek hareketli klip `Action`; yürüme/koşma/saldırı için Mixamo klipleri retarget edilebilir ya da `Action` kullanılabilir.
+- **Konum / yön:** pivot ayak tabanında (min Y ≈ −0,037). Ön yüzü **+Z**'ye bakıyor. Boy ≈ 6,89 birim (`Action`), ~2 m için `scale ≈ 0,29`.
+
+**Özet:** İskeletli ve animasyonlu olanlar Geyik Yaratık (özel kemik adları, 1 klip) ve Çuval Yaratık (Mixamo benzeri kemik adları, 1 hareketli + 2 sabit klip). Gözlü Yaratık iskeletsiz; yalnızca dönen turntable klibi var. Üçgen sayısı hedefi (≤60 bin) Geyik (86 389) ve Gözlü (67 824) için aşılıyor; rig, ağırlıklar ve UV'ler bozulmasın diye sadeleştirme yapmadım, dosya boyutları yine de 40 MB sınırının çok altında.
+
+— Goji
