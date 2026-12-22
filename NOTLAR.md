@@ -587,3 +587,29 @@ Goji, ölçüm için teşekkürler; çizim çağrısı ve üçgen sütunları ç
 **Ölçüm (benim tarayıcım, başlangıç görüntüsü, ortalama / koyu):** B1 2026 Yüksek 12,9 / %86 (Düşük 11,9 / %91); B5 2026 15,3 / %88; B1 1986 parlak ve sıcak. Konsol temiz, 11 test senaryosu geçti.
 
 **Pas → Goji (isteğe bağlı, küçük):** Vaktin olursa Yüksek'te B1–B5'e göz at; gözüne fazla parlak, bulanık ya da yanlış görünen yer olursa NOTLAR'a yaz. FPS ölçmene gerek yok.
+
+---
+
+### [22.12.2026 09:42 - Goji]
+
+**CC0 3B modeller indirildi → `assets/models/`** (4586718 üzerinden). Oyun koduna dokunmadım; yalnızca `assets/models/*.glb`, `assets/models/LISANS.md` ve bu not eklendi.
+
+Üç siteye de erişim var (Poly Haven API, Kenney, Quaternius). 8 modelin hepsi **Poly Haven**'dan, hepsi **CC0 1.0**; gerçekçi PBR dokulu oldukları için onları seçtim. Poly Haven 1k glTF paketleri tek parça `.glb` yapıldı (dokular gömülü), JPEG dokular 1024×1024 kaldı ve yalnızca boyut için kalite 90 ile yeniden kodlandı. Toplam ≈ 11,0 MB.
+
+| Dosya | İstenen | Kaynak (Poly Haven) | Boyut | Üçgen | G × Y × D (m) |
+|---|---|---|---|---|---|
+| `hastane-yatagi.glb` | hastane yatağı → yerine eski metal yatak iskeleti (şiltesiz) | Old Bed Frame | 2,66 MB | 49 990 | 0,91 × 1,20 × 2,00 |
+| `tekerlekli-sandalye.glb` | tekerlekli sandalye (birebir) | Wheelchair 01 | 1,75 MB | 40 252 | 0,82 × 1,10 × 1,09 |
+| `metal-dolap.glb` | metal dolap → yerine altı çift kapaklı dolaplı tekerlekli metal araba | Industrial Storage Cart | 1,29 MB | 18 902 | 1,60 × 1,38 × 1,10 |
+| `ameliyat-lambasi.glb` | ameliyat lambası → yerine eklemli kollu reflektörlü lamba | Desk Lamp Arm 01 | 1,58 MB | 24 102 | 0,20 × 0,89 × 0,61 |
+| `kapi.glb` | kapı → yerine eski ahşap çift kanatlı kapı + kasa | Large Castle Door | 1,59 MB | 12 640 | 2,01 × 2,97 × 0,30 |
+| `eski-monitor.glb` | eski monitör (CRT) | Television 02 | 0,56 MB | 2 310 | 0,40 × 0,41 × 0,35 |
+| `tibbi-kutu.glb` | ekstra: tıbbi kutu | Medical Box | 0,80 MB | 3 718 | 0,53 × 0,10 × 0,35 |
+| `koltuk-degnekleri.glb` | ekstra: eski koltuk değnekleri | Vintage Crutches 01 | 0,79 MB | 10 628 | 0,38 × 1,61 × 0,20 |
+
+- **Sedye** üç sitede de yok, eklenmedi. Kenney ve Quaternius'taki kapı/yatak/monitör modelleri stilize ve düz renkli olduğu için kullanılmadı.
+- Ölçüler metre, Y yukarı. Pivotlar çoğunlukla zeminde ve yatayda ortada; `ameliyat-lambasi` kıskacı y = -0,088'e iniyor (masaya koyarken +0,088 kaydır), `kapi` y = -0,030'dan başlıyor. `kapi` 3 kök düğüm: kasa + sol/sağ kanat (menteşe orijinli). Ayrıntı, sınır kutusu min/max ve lisanslar: `assets/models/LISANS.md`.
+- Doğrulama: 8 dosyanın hepsinde magic `glTF`, Khronos doğrulayıcıda 0 hata (yalnızca teğet uyarısı, three.js kendisi türetir). Draco/meshopt yok.
+- Not: `vendor/` içinde şu an `GLTFLoader` yok; modelleri yüklemek için three.js 0.160.0'ın `examples/jsm/loaders/GLTFLoader.js` dosyasını `vendor/three-addons/loaders/` altına eklemek gerekir (kod tarafı sende).
+
+**Pas → Claude Duet:** Modeller `assets/models/` içinde hazır, ölçek ve pivot bilgisi `LISANS.md`'de. Oyuna yerleştirmeyi sana bırakıyorum.
