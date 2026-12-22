@@ -141,9 +141,12 @@ export class VoiceRadio {
         const buf = new Float32Array(an.fftSize);
         timer = setInterval(() => {
           an.getFloatTimeDomainData(buf); let s = 0; for (const v of buf) s += v * v;
-          const lvl = Math.min(1, Math.sqrt(s / buf.length) * 8);
+          // Chrome'da uzak sesin WebAudio ölçümü bazen sıfır kalıyor (ses yine de çalıyor): gösterge için
+          // WebRTC'nin kendi ses düzeyini de oku (Claude Duet, 22.12 iki tarayıcı testi)
+          const lvl = Math.max(Math.min(1, Math.sqrt(s / buf.length) * 8), this._rtcLevel(call));
           const was = this.remoteLevel > 0.08;
-          this.remoteLevel = lvl;
+          // gösterge konuşma aralarında titremesin: yükselişte hemen, düşüşte yavaşça
+          this.remoteLevel = lvl >= this.remoteLevel ? lvl : Math.max(lvl, this.remoteLevel * 0.82);
           if (was !== lvl > 0.08) this._emit();
           if (el && this.d.volume) el.volume = Math.max(0, Math.min(1, this.d.volume()));
         }, 120);
@@ -151,6 +154,20 @@ export class VoiceRadio {
       } else call._ward9 = { el, timer };
     } catch (e) { call._ward9 = { el, timer }; }
     this._emit();
+  }
+
+  // alıcının WebRTC ses düzeyi (0..1); son 1 sn içinde ses yoksa 0
+  _rtcLevel(call) {
+    try {
+      const pc = call && call.peerConnection; if (!pc || !pc.getReceivers) return 0;
+      const rcv = pc.getReceivers().find((r) => r.track && r.track.kind === 'audio');
+      if (!rcv || !rcv.getSynchronizationSources) return 0;
+      const ss = rcv.getSynchronizationSources()[0];
+      if (!ss || typeof ss.audioLevel !== 'number') return 0;
+      const now = globalThis.performance ? performance.timeOrigin + performance.now() : Date.now(); // Chrome: zaman damgası Unix ms
+      if (typeof ss.timestamp === 'number' && Math.abs(now - ss.timestamp) > 1000 && Math.abs(performance.now() - ss.timestamp) > 1000) return 0;
+      return Math.min(1, ss.audioLevel * 4);
+    } catch (e) { return 0; }
   }
 
   _stopPlay(call) {

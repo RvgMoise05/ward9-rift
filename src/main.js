@@ -85,6 +85,26 @@ const dust = new DustMotes(scene);
 let fearLevel = 0, hazeLevel = 0;
 // Claude Duet (22.12): Goji'nin CC0 modelleri, dokuları, HDRI'si ve sesleri (assets/)
 const assetLib = new AssetLib(renderer);
+// Bir nesne ağacının ekran kartındaki kaynaklarını bırakır. Aynı doku ya da model daha sonra (başka bölümde,
+// önbellekten) yeniden kullanılırsa three.js onu kendiliğinden yeniden yükler; render hedefi dokularına dokunulmaz.
+function freeGpu(root) {
+  const seen = new Set();
+  const tex = (v) => {
+    if (!v || !v.isTexture || seen.has(v)) return; seen.add(v);
+    if (v.isRenderTargetTexture || v === scene.environment || v === scene.background || !v.image) return;
+    v.dispose();
+  };
+  root.traverse((o) => {
+    if (o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose(); }
+    const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+    for (const m of ms) {
+      if (seen.has(m)) continue; seen.add(m);
+      for (const k in m) tex(m[k]);
+      if (m.uniforms) for (const k in m.uniforms) tex(m.uniforms[k] && m.uniforms[k].value);
+      m.dispose();
+    }
+  });
+}
 function unfurnish(w) {
   if (!w || !w.root) return;
   const g = w.root.getObjectByName('gercekci-esyalar');
@@ -678,6 +698,9 @@ function loadChapter(num) {
   $('finale-fade')?.classList.add('hidden'); $('finale-fade')?.classList.remove('on');
   for (const m of [ui.ending, ui.keypad, ui.note, ui.pause]) m.classList.add('hidden');
 
+  // Claude Duet (22.12): eski bölümün dokuları, malzemeleri ve modelleri ekran kartı belleğinden atılsın.
+  // Önceden yalnızca geometriler atılıyordu; 5 bölüm boyunca dokular birikip GTX 1060 (3 GB) gibi kartları zorluyordu.
+  for (const w of Object.values(worlds)) if (w.root && w.root.children.length) freeGpu(w.root);
   for (const w of Object.values(worlds)) w.clear();
   world = worlds[ch];
   world.state = G.state; // dünya inşa sırasında güncel ortak durumu görsün (rastgele bulmaca değerleri kurucudan)
@@ -2339,7 +2362,7 @@ animate();
 // Hata ayıklama / test kancası (geliştirme için)
 window.WARD9 = {
   postfx, dust, scape, crawler, watcher, setLobbyEra, showEraCard, voice,
-  G, scene, camera, jumpscare, audio, stalker, frozen, game, SECURITY_CODE,
+  G, scene, camera, renderer, jumpscare, audio, stalker, frozen, game, SECURITY_CODE,
   get world() { return world; },
   get toneLeakT() { return toneLeakT; },
   set toneLeakT(v) { toneLeakT = v; },
