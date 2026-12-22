@@ -19,21 +19,86 @@ import * as THREE from 'three';
 const SETS = {
   1: [['tekerlekli-sandalye', 2, { fall: true }], ['plastik-sandalye', 4, { fall: true }], ['hastane-yatagi', 1], ['cekmeceli-dolap', 2],
       ['metal-ofis-masasi', 1, { top: ['eski-monitor', 'dosya-altligi'] }], ['yangin-sondurucu', 2], ['koltuk-degnekleri', 1, { fall: true }],
-      ['metal-cop-kutusu', 1], ['karton-kutu', 3, { fall: true }], ['tibbi-kutu', 2], ['duvar-saati', 2, { wall: 2.15 }], ['eski-telefon', 1, { wall: 1.25 }]],
+      ['metal-cop-kutusu', 1], ['karton-kutu', 3, { fall: true }], ['tibbi-kutu', 2], ['duvar-saati', 2, { wall: 2.15 }], ['eski-telefon', 1, { wall: 1.25 }],
+      // gerçekçilik turu 2 (Goji, 22.12)
+      ['boyali-ahsap-dolap', 1, { top: ['eski-tuplu-televizyon'] }], ['alet-arabasi', 1], ['islak-zemin-tabelasi', 1, { fall: true }], ['plastik-supurge', 1, { fall: true }],
+      ['faras', 1], ['sigorta-panosu', 1, { wall: 1.55 }], ['yangin-alarm-butonu', 2, { wall: 1.4 }],
+      ['serum-askisi', 2, { fall: true }], ['radyator', 2], ['lavabo', 1]],
   2: [['arsiv-rafi', 4], ['pasli-metal-raf', 3], ['karton-kutu', 6, { fall: true }], ['ahsap-sandik', 3], ['cekmeceli-dolap', 2],
       ['metal-ofis-masasi', 1, { top: ['eski-telsiz', 'dosya-altligi'] }], ['plastik-sandalye', 2, { fall: true }], ['pasli-varil', 3, { fall: true }],
-      ['elektrik-kutusu', 2], ['jenerator', 1], ['duvar-saati', 1, { wall: 2.15 }]],
+      ['elektrik-kutusu', 2], ['jenerator', 1], ['duvar-saati', 1, { wall: 2.15 }],
+      ['boyali-ahsap-dolap', 1, { top: ['buyuk-teyp'] }], ['metal-ofis-masasi', 1, { top: ['kasetcalar', 'klasor'] }], ['islak-zemin-tabelasi', 1, { fall: true }],
+      ['tahta-kova', 1, { fall: true }], ['plastik-supurge', 1, { fall: true }], ['sigorta-panosu', 1, { wall: 1.55 }]],
   3: [['metal-ofis-masasi', 3, { top: ['kimya-seti', 'eski-mikroskop', 'eski-monitor'] }], ['metal-dolap', 2], ['cekmeceli-dolap', 2],
       ['plastik-sandalye', 3, { fall: true }], ['yangin-sondurucu', 2], ['metal-alet-sandigi', 1], ['karton-kutu', 3, { fall: true }],
-      ['eski-gaz-maskesi', 1, { wall: 1.75 }], ['duvar-saati', 2, { wall: 2.15 }], ['eski-telefon', 1, { wall: 1.25 }], ['tibbi-kutu', 2]],
+      ['eski-gaz-maskesi', 1, { wall: 1.75 }], ['duvar-saati', 2, { wall: 2.15 }], ['eski-telefon', 1, { wall: 1.25 }], ['tibbi-kutu', 2],
+      ['metal-ofis-masasi', 1, { top: ['endustriyel-mikroskop', 'bunsen-beki', 'tasinabilir-kasetcalar'] }], ['boyali-ahsap-dolap', 1, { top: ['eski-tuplu-televizyon'] }],
+      ['alet-arabasi', 1], ['yangin-alarm-butonu', 1, { wall: 1.4 }], ['lavabo', 1], ['serum-askisi', 1, { fall: true }]],
   4: [['hastane-yatagi', 3], ['tekerlekli-sandalye', 2, { fall: true }], ['koltuk-degnekleri', 2, { fall: true }], ['metal-cop-kutusu', 1],
       ['tibbi-kutu', 3], ['plastik-sandalye', 2, { fall: true }], ['metal-dolap', 1], ['cekmeceli-dolap', 1], ['yangin-sondurucu', 1],
-      ['metal-ofis-masasi', 1, { top: ['ameliyat-lambasi', 'dosya-altligi'] }], ['duvar-saati', 1, { wall: 2.15 }]],
+      ['metal-ofis-masasi', 1, { top: ['ameliyat-lambasi', 'dosya-altligi'] }], ['duvar-saati', 1, { wall: 2.15 }],
+      ['alet-arabasi', 1], ['boyali-ahsap-dolap', 1, { top: ['eski-tuplu-televizyon'] }], ['islak-zemin-tabelasi', 1, { fall: true }], ['plastik-supurge', 1, { fall: true }],
+      ['faras', 1], ['yangin-alarm-butonu', 1, { wall: 1.4 }], ['serum-askisi', 2, { fall: true }], ['radyator', 1], ['lavabo', 1]],
   5: [['jenerator', 2], ['elektrik-kutusu', 3], ['pasli-varil', 4, { fall: true }], ['metal-alet-sandigi', 2], ['pasli-metal-raf', 2],
-      ['ahsap-sandik', 2], ['karton-kutu', 2, { fall: true }], ['metal-ofis-masasi', 1, { top: ['eski-telsiz', 'eski-monitor'] }], ['yangin-sondurucu', 1]],
+      ['ahsap-sandik', 2], ['karton-kutu', 2, { fall: true }], ['metal-ofis-masasi', 1, { top: ['eski-telsiz', 'eski-monitor'] }], ['yangin-sondurucu', 1],
+      ['eski-kompresor', 1], ['matkap-tezgahi', 1], ['eski-matkap-tezgahi', 1], ['elektrik-panosu-2', 2], ['alet-arabasi', 1], ['dis-klima-unitesi', 1],
+      ['sigorta-panosu', 2, { wall: 1.55 }]],
 };
 
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+
+// ---------------------------------------------------------------------------
+// CC0 kaynaklarda bulunamayan hastane eşyaları (Goji'nin notu, 22.12): kodla yapılmış gerçekçi karşılıklar.
+// Model kökü zeminde, ön yüzü +Z; duvara yaslanan eşyalarda arka yüz z=0'a yakın.
+// ---------------------------------------------------------------------------
+const PROC_CACHE = {};
+function procModel(name, era) {
+  const key = name + '-' + era; if (PROC_CACHE[key]) return PROC_CACHE[key];
+  const past = era === 'past';
+  const chrome = new THREE.MeshStandardMaterial({ color: past ? 0xb8bcc0 : 0x6e6258, roughness: past ? 0.28 : 0.72, metalness: past ? 0.85 : 0.5 });
+  const paint = new THREE.MeshStandardMaterial({ color: past ? 0xd9d2bf : 0x7a6a56, roughness: past ? 0.45 : 0.8, metalness: 0.3 });
+  const ceramic = new THREE.MeshStandardMaterial({ color: past ? 0xeeeee8 : 0x9e968a, roughness: past ? 0.12 : 0.55, metalness: 0 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.6 });
+  const g = new THREE.Group();
+  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); g.add(m); return m; };
+  if (name === 'serum-askisi') {
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      add(new THREE.BoxGeometry(0.3, 0.025, 0.035), chrome, Math.cos(a) * 0.15, 0.07, Math.sin(a) * 0.15, 0, -a, 0);
+      add(new THREE.SphereGeometry(0.03, 10, 8), dark, Math.cos(a) * 0.29, 0.03, Math.sin(a) * 0.29);
+    }
+    add(new THREE.CylinderGeometry(0.012, 0.014, 1.95, 10), chrome, 0, 1.03, 0);
+    for (const sx of [-1, 1]) add(new THREE.TorusGeometry(0.05, 0.006, 6, 12, Math.PI), chrome, sx * 0.07, 1.95, 0, 0, 0, sx > 0 ? 0 : Math.PI);
+    const bag = new THREE.MeshStandardMaterial({ color: past ? 0xe8f0f2 : 0x8a8270, roughness: 0.25, transparent: true, opacity: past ? 0.75 : 0.85 });
+    add(new THREE.BoxGeometry(0.12, 0.2, 0.035), bag, 0.11, 1.78, 0);
+    add(new THREE.CylinderGeometry(0.003, 0.003, 0.9, 5), bag, 0.11, 1.22, 0.02);
+  } else if (name === 'radyator') {
+    const n = 11, w = 0.075;
+    for (let i = 0; i < n; i++) {
+      const x = (i - (n - 1) / 2) * w;
+      add(new THREE.BoxGeometry(0.055, 0.56, 0.16), paint, x, 0.42, 0.1);
+      add(new THREE.CylinderGeometry(0.027, 0.027, 0.16, 10), paint, x, 0.7, 0.1, Math.PI / 2, 0, 0);
+      add(new THREE.CylinderGeometry(0.027, 0.027, 0.16, 10), paint, x, 0.14, 0.1, Math.PI / 2, 0, 0);
+    }
+    add(new THREE.CylinderGeometry(0.018, 0.018, n * w + 0.12, 10), paint, 0, 0.66, 0.1, 0, 0, Math.PI / 2);
+    for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.04, 0.14, 0.06), paint, sx * (n * w) / 2.3, 0.07, 0.1);
+    add(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 10), chrome, (n * w) / 2 + 0.06, 0.66, 0.1, 0, 0, Math.PI / 2);
+  } else if (name === 'lavabo') {
+    // ayaklı porselen lavabo + krom batarya
+    add(new THREE.CylinderGeometry(0.09, 0.13, 0.66, 18), ceramic, 0, 0.33, 0.16);
+    const bowl = new THREE.LatheGeometry([new THREE.Vector2(0.0, -0.11), new THREE.Vector2(0.17, -0.1), new THREE.Vector2(0.25, -0.02), new THREE.Vector2(0.27, 0.06), new THREE.Vector2(0.25, 0.07)], 28);
+    const b = add(bowl, ceramic, 0, 0.78, 0.25); b.scale.set(1, 1, 0.78);
+    add(new THREE.BoxGeometry(0.56, 0.06, 0.08), ceramic, 0, 0.84, 0.04);
+    add(new THREE.CylinderGeometry(0.015, 0.015, 0.12, 10), chrome, 0, 0.92, 0.06);
+    add(new THREE.CylinderGeometry(0.012, 0.012, 0.12, 10), chrome, 0, 0.98, 0.11, Math.PI / 2, 0, 0);
+    for (const sx of [-1, 1]) add(new THREE.CylinderGeometry(0.02, 0.02, 0.03, 8), chrome, sx * 0.12, 0.89, 0.06);
+    add(new THREE.CylinderGeometry(0.03, 0.03, 0.01, 12), dark, 0, 0.68, 0.25);
+    if (!past) { const st = add(new THREE.CircleGeometry(0.12, 16), new THREE.MeshStandardMaterial({ color: 0x5a3a20, roughness: 0.5, transparent: true, opacity: 0.6 }), 0, 0.7, 0.25, -Math.PI / 2); st.renderOrder = 1; }
+  }
+  PROC_CACHE[key] = g;
+  return g;
+}
 
 /**
  * Bölümü gerçekçi eşyalarla döşer. Bölüm bu arada yeniden kurulursa sessizce vazgeçer.
@@ -45,7 +110,7 @@ export async function furnish(world, chapter, era, lib, quality, opts = {}) {
   const cols = world.colliders, root = world.root;
   const token = {}; world._propToken = token;
   const names = [...new Set(set.flatMap(([n, , o]) => [n, ...((o && o.top) || [])]))];
-  const scenes = await Promise.all(names.map((n) => lib.model(n, quality)));
+  const scenes = await Promise.all(names.map((n) => (['serum-askisi', 'radyator', 'lavabo'].includes(n) ? Promise.resolve(procModel(n, era)) : lib.model(n, quality))));
   const env = await lib.env();
   if (world._propToken !== token || world.colliders !== cols || world.root !== root) return 0;
   const tpl = {}; names.forEach((n, i) => { tpl[n] = scenes[i]; });
@@ -119,7 +184,12 @@ export async function furnish(world, chapter, era, lib, quality, opts = {}) {
       if (!m.isMesh) return;
       m.castShadow = !!opts.shadows; m.receiveShadow = true;
       const mats = Array.isArray(m.material) ? m.material : [m.material];
-      for (const mt of mats) if (mt && mt.isMeshStandardMaterial && env && mt.envMap !== env) { mt.envMap = env; mt.envMapIntensity = past ? 0.22 : 0.12; mt.needsUpdate = true; }
+      for (const mt of mats) {
+        if (!mt || !mt.isMeshStandardMaterial) continue;
+        if (env && mt.envMap !== env) { mt.envMap = env; mt.envMapIntensity = past ? 0.22 : 0.12; mt.needsUpdate = true; }
+        // Poly Haven modelleri temiz stüdyo renginde; hastanenin kirli, loş tonuna çek (fenerde bembeyaz parlamasın)
+        if (!mt.userData.w9tone) { mt.userData.w9tone = true; mt.color.multiplyScalar(past ? 0.72 : 0.58); }
+      }
     });
   };
   const used = new Set();
@@ -185,7 +255,7 @@ export async function furnish(world, chapter, era, lib, quality, opts = {}) {
         used.add(ci);
         placed.push({ x: c.x, z: c.z });
         if (gone) break; // yer ayrıldı ama 2026'da eşya yok
-        obj.position.set(px, py, pz);
+        obj.position.set(px, py, pz); obj.userData.prop = name; obj.userData.face = [-c.dx, -c.dz];
         prep(obj);
         group.add(obj);
         count++;
@@ -205,6 +275,7 @@ export async function furnish(world, chapter, era, lib, quality, opts = {}) {
             const off = (ti - (o.top.length - 1) / 2) * 0.62;
             const cx = (box.min.x + box.max.x) / 2 + along[0] * off, cz = (box.min.z + box.max.z) / 2 + along[1] * off;
             t.position.set(cx - (tb.min.x + tb.max.x) / 2, topY - tb.min.y + 0.002, cz - (tb.min.z + tb.max.z) / 2);
+            t.userData.prop = tn; t.userData.face = [-c.dx, -c.dz];
             prep(t); group.add(t); count++; entry.objs.push(t);
           });
         }

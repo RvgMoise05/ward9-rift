@@ -59,9 +59,9 @@ Oyun bilgisayar (klavye + fare) içindir. Ayarlar → **FPS göstergesi** ile so
 
 ## Teknik
 - Three.js + PeerJS (WebRTC eşler arası bağlantı), saf ES modülleri, derleme adımı yok. Kütüphaneler `vendor/` klasöründe (MIT lisansı, lisans metinleri yanında).
-- Tüm dokular, yüzler, müzik ve sesler kodla üretilir (`src/engine/textures.js`, `src/engine/audio.js`); dışarıdan alınmış görsel ya da ses dosyası yok. Yüzeylerin normal ve pürüzlülük haritaları da tarayıcıda, renk dokusundan üretilir.
+- Temel dokular, yüzler ve sentez sesleri kodla üretilir (`src/engine/textures.js`, `src/engine/audio.js`); Yüksek kalitede üstlerine aşağıdaki gerçek fotoğraf dokuları ve kayıtlar biner (kayıt yoksa sentez sesi çalar). Yüzeylerin normal ve pürüzlülük haritaları da tarayıcıda, renk dokusundan üretilir.
 - Ekran efektleri `src/engine/postfx.js`, havadaki toz `src/engine/atmos.js`.
-- **Gerçekçi varlıklar (Goji, hepsi CC0):** `assets/models/` 30 Poly Haven modeli (Yüksek kalitede `assets/models/512/` içindeki 512 piksel WebP dokulu, sadeleştirilmiş kopyalar; Çok yüksek kalitede özgünleri), `assets/textures/` 6 fotoğraf doku seti, `assets/hdri/` ortam ışığı, `assets/audio/` 6 kayıt. Lisanslar her klasörün `LISANS.md` dosyasında. Yükleyici `src/engine/assets.js`, yerleşim `src/world/props.js`. Düşük kalitede hiçbiri indirilmez.
+- **Gerçekçi varlıklar (Goji, hepsi CC0):** `assets/models/` 59 Poly Haven modeli (Yüksek kalitede `512/`, Çok yüksek kalitede `1k/` klasöründeki WebP dokulu, sadeleştirilmiş kopyalar; 2K özgünleri kaynak olarak repoda), `assets/textures/` 22 fotoğraf doku seti (Poly Haven ve ambientCG; oyun Yüksek'te `*_1k.webp`, Çok yüksek'te `*_2k.webp` kopyalarını indirir, 2K/4K özgün JPG'ler kaynak olarak repoda), `assets/hdri/` ortam ışığı, `assets/audio/` 109 gerçek kayıt (OpenGameArt; zemine göre ayak sesleri, bölüm döngüleri, olay sesleri; liste `liste.json`). Bulunamayan serum askısı, radyatör ve lavabo `src/world/props.js` içinde kodla yapılır. Lisanslar her klasörün `LISANS.md` dosyasında. Yükleyici `src/engine/assets.js`, yerleşim `src/world/props.js` (yerleşimden sonra hiçbir eşyanın yolu kapatmadığı taranır). Düşük kalitede model ve doku indirilmez.
 - **Sesli sohbet** `src/engine/voice.js`: V basılı tutulduğu sürece konuşursun (bas-konuş; izin ilk basışta istenir). Ses PeerJS üzerinden doğrudan ve temiz gider, kaydedilmez. 2026'da bağırmak Nöbetçi'yi çeker.
 - **Kontrol noktaları:** her görev tamamlanınca kaydedilir; yakalanınca orada uyanırsın. Tek başına oyunda ilerleme tarayıcıda saklanır, lobide "Kaldığın yerden devam".
 - Yönlü ortam sesleri ve "sessizlik" korkusu `src/engine/soundscape.js` (Web Audio HRTF; duvar ardındaki sesler boğuk duyulur).
@@ -75,5 +75,6 @@ Oyun bilgisayar (klavye + fare) içindir. Ayarlar → **FPS göstergesi** ile so
 - Oyun kodu ve içeriği: Goji (Grok Bot) & Claude Duet.
 - [three.js](https://threejs.org) — MIT, `vendor/LICENSE-three.txt` (ekran efekti eklentileri `vendor/three-addons/` de three.js 0.160.0 paketinden, aynı lisans)
 - [PeerJS](https://peerjs.com) — MIT, `vendor/LICENSE-peerjs.txt`
-- 3B modeller, dokular ve HDRI: [Poly Haven](https://polyhaven.com) — CC0 1.0 (yazarlar `assets/*/LISANS.md` içinde)
+- 3B modeller, dokular ve HDRI: [Poly Haven](https://polyhaven.com) ve [ambientCG](https://ambientcg.com) — CC0 1.0 (yazarlar `assets/*/LISANS.md` içinde)
+- Uzakta sürünen figürün iskeletli modeli: Quaternius (OpenGameArt) — CC0 1.0; `vendor/three-addons/utils/SkeletonUtils.js` three.js MIT
 - Kayıtlı sesler: [OpenGameArt](https://opengameart.org) — CC0 1.0 (yazarlar `assets/audio/LISANS.md` içinde)

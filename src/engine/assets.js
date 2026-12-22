@@ -43,7 +43,7 @@ export class AssetLib {
   model(name, quality = 'yuksek') {
     const key = quality + '/' + name;
     if (!this._gltf.has(key)) {
-      const url = BASE + 'models/' + (quality === 'ultra' ? '' : '512/') + name + '.glb';
+      const url = BASE + 'models/' + (quality === 'ultra' ? '1k/' : '512/') + name + '.glb'; // Çok yüksek: 1K dokulu, Yüksek: 512 (kaynak 2K'lar repoda)
       this._gltf.set(key, this._ldr().then((L) => new Promise((res, rej) => L.gltf.load(url, (g) => res(g.scene), undefined, rej))).catch((e) => {
         console.warn('Model yüklenemedi:', name, e && e.message); return null;
       }));
@@ -66,7 +66,7 @@ export class AssetLib {
   pbr(set, quality = 'yuksek') {
     const key = quality + '/' + set;
     if (!this._pbr.has(key)) {
-      const sfx = quality === 'ultra' ? '.jpg' : '_512.webp';
+      const sfx = quality === 'ultra' ? '_2k.webp' : '_1k.webp'; // Çok yüksek: 2K, Yüksek: 1K (kaynak 2K/4K JPG'ler repoda)
       const p = this._ldr().then(async (L) => {
         const load = (f, srgb) => new Promise((res, rej) => L.tex.load(BASE + 'textures/' + set + '/' + f + sfx, (t) => {
           t.wrapS = t.wrapT = THREE.RepeatWrapping;

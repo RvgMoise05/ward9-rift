@@ -94,11 +94,20 @@ let samplesAsked = false;
 function loadSamples() {
   if (samplesAsked || !audio.ctx || !assetLib.supported) return;
   samplesAsked = true;
-  const names = ['kapi-gicirtisi.ogg', 'demir-kapi.ogg', 'metal-ayak-sesleri.ogg', 'bodrum-ambiyansi.mp3', 'bodrum-su-damlasi.ogg', 'metal-carpmasi.ogg'];
-  Promise.all(names.map((n) => assetLib.sound(n, audio.ctx))).then((bufs) => {
-    const map = {}; names.forEach((n, i) => { if (bufs[i]) map[n] = bufs[i]; });
-    scape.setSamples(map);
-  });
+  // Gerçek kayıtlar (assets/audio/liste.json, ~12 MB, CC0): bir kez iner, tarayıcı önbelleğe alır
+  fetch('./assets/audio/liste.json').then((r) => (r.ok ? r.json() : [])).catch(() => [])
+    .then((names) => {
+      if (!names || !names.length) names = ['kapi-gicirtisi.ogg', 'demir-kapi.ogg', 'metal-ayak-sesleri.ogg', 'bodrum-ambiyansi.mp3', 'bodrum-su-damlasi.ogg', 'metal-carpmasi.ogg'];
+      return Promise.all(names.map((n) => assetLib.sound(n, audio.ctx).then((b) => [n, b]))).then((pairs) => {
+        const map = {}; for (const [n, b] of pairs) if (b) map[n] = b;
+        audio.setSamples(map);
+        scape.setSamples(map);
+      });
+    });
+}
+// ayak sesi zemini: 1986'da karo, 2026'da çatlak beton ve moloz; B5 çekirdek betonu (suda ayrıca su sesi)
+function updateStepSurface() {
+  audio.stepSurface = G.era === 'future' || G.chapter === 5 ? 'ayak-beton-' : 'ayak-karo-';
 }
 function furnishWorld(w, ch, era) {
   const q = settings.get('quality');
@@ -338,17 +347,30 @@ function upgradeSurfaces(root) {
 // Claude Duet (22.12): Goji'nin CC0 fotoğraf dokuları (assets/textures) yüzeylere "ayrıntı katmanı" olarak işlenir.
 // Bölümün kendi renkleri (1986'nın yeşil boya bandı, 2026'nın çürümüşlüğü) korunur; üstüne fotoğraftaki gerçek sıva,
 // pas ve beton dokusu biner. Duvar ve metalde fotoğrafın kabartma ve pürüzlülük haritası da kullanılır.
+// Fotoğraf dokuları (Poly Haven / ambientCG, CC0). 22.12 gerçekçilik turu 2: Goji'nin 2K/4K setleri.
+// Yordamsal doku rengi, eskime ve bölüm kimliği korunur; fotoğraf ayrıntısı (k) ve kabartması (relief) üstüne biner.
 const PHOTO_SETS = {
-  'concrete-past': { set: 'dokulmus-siva', k: 0.3 },
-  'concrete-future': { set: 'kuflu-siva', k: 0.55, relief: true },
-  'floor-past': { set: 'eski-linolyum', k: 0.35 },
-  'floor-future': { set: 'catlak-beton', k: 0.5 },
-  'ceil-past': { set: 'catlak-beton', k: 0.25 },
-  'ceil-future': { set: 'catlak-beton', k: 0.45 },
-  'metal-past': { set: 'pasli-metal', k: 0.4, relief: true },
-  'metal-future': { set: 'pasli-metal', k: 0.75, relief: true },
+  'concrete-past': { set: 'soyulmus-boyali-hastane-duvari', k: 0.8, relief: true },
+  'concrete-future': { set: 'kirli-ham-beton', k: 0.8, relief: true },
+  'floor-past': { set: 'eski-terrazzo-zemin', k: 0.75, relief: true },
+  'floor-future': { set: 'catlak-beton', k: 0.6, relief: true },
+  'ceil-past': { set: 'akustik-asma-tavan', k: 0.55, relief: true },
+  'ceil-future': { set: 'akustik-asma-tavan', k: 0.7, relief: true },
+  'metal-past': { set: 'boyali-paslanmis-celik-krem', k: 0.65, relief: true },
+  'metal-future': { set: 'pasli-sac', k: 0.85, relief: true },
+  'pad-past': { set: 'kapitone-duvar', k: 0.5, relief: true },
+  'pad-future': { set: 'kapitone-duvar', k: 0.7, relief: true },
 };
-function photoSetFor(key) { return PHOTO_SETS[key] || null; }
+// bölüme özgü seçimler (bölüm kimliği): B2 su basmış arşiv, B5 endüstriyel çekirdek
+const PHOTO_SETS_CH = {
+  2: { 'floor-future': { set: 'islak-yosunlu-beton', k: 0.75, relief: true }, 'concrete-future': { set: 'kuflu-siva', k: 0.8, relief: true } },
+  4: { 'floor-past': { set: 'eski-karo-zemin', k: 0.6, relief: true } },
+  5: { 'floor-past': { set: 'endustriyel-boyali-zemin', k: 0.6, relief: true }, 'floor-future': { set: 'endustriyel-boyali-zemin', k: 0.8, relief: true } },
+};
+function photoSetFor(key) {
+  const ch = G.playing ? G.chapter : 1;
+  return (PHOTO_SETS_CH[ch] && PHOTO_SETS_CH[ch][key]) || PHOTO_SETS[key] || null;
+}
 function setPhotoDetail(m, u, ps, q) {
   if (!ps || !assetLib.supported) {
     if (u._detail) { m.onBeforeCompile = THREE.Material.prototype.onBeforeCompile; m.customProgramCacheKey = THREE.Material.prototype.customProgramCacheKey; u._detail = null; }
@@ -373,7 +395,9 @@ function setPhotoDetail(m, u, ps, q) {
     m.customProgramCacheKey = () => 'ward9-detay';
     if (ps.relief) {
       const fit = (t) => { const c = t.clone(); c.repeat.copy(m.map.repeat); c.offset.copy(m.map.offset); c.rotation = m.map.rotation; c.center.copy(m.map.center); return c; };
-      m.normalMap = fit(P.normalMap); m.roughnessMap = fit(P.roughnessMap);
+      m.normalMap = fit(P.normalMap);
+      // metal yüzeylerde fotoğraf pürüzlülüğü yakın fenerde ayna gibi parlatıyor (Bölüm 2 kontrolü): yalnızca kabartma
+      m.roughnessMap = ps.set && /celik|sac|metal/.test(ps.set) ? null : fit(P.roughnessMap);
       m.normalScale.set(1.2, 1.2);
     }
     m.needsUpdate = true;
@@ -642,7 +666,7 @@ function loadChapter(num) {
   applyShadows();
   upgradeSurfaces(world.root);
   postfx.setEra(G.era);
-  scape.reset(G.chapter, G.era); crawler.reset(G.chapter, G.era);
+  scape.reset(G.chapter, G.era); crawler.reset(G.chapter, G.era); updateStepSurface();
   furnishWorld(world, G.chapter, G.era);
 
   const sp = world.spawnPoint();
@@ -817,7 +841,7 @@ function shiftTimeline() {
   applyShadows();
   upgradeSurfaces(world.root);
   postfx.setEra(G.era);
-  scape.reset(G.chapter, G.era); crawler.reset(G.chapter, G.era);
+  scape.reset(G.chapter, G.era); crawler.reset(G.chapter, G.era); updateStepSurface();
   furnishWorld(world, G.chapter, G.era);
   // konum aynı kalır; duvar içine düşmemek için güvenli değilse spawn
   camera.position.set(pos.x, 1.66, pos.z);

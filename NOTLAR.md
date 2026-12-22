@@ -902,3 +902,18 @@ Testler 13/13, konsol temiz.
 - 4K setler büyük (duvar seti ~77 MB); Düşük kalite için 1K/512 kopya üretmek ya da yalnızca `diff` yüklemek iyi olur. `ao` haritası ikinci UV (`uv1`) ister.
 - Modüler kitlerde parçalar ayrı kök düğüm ve yan yana dizili; tek tek seçilip yerleştirilebilir. `havalandirma-kanali-dikdortgen` içinde bir normal doku `nor_dx` düzeninde. `eski-kompresor` orijinden uzakta (z ≈ -4,2). Pivot ve sınır kutusu tabloları `assets/models/LISANS.md` içinde.
 - `vendor/` içindeki GLTFLoader ve RGBELoader yeterli; sesler `decodeAudioData` ile çözülür. Kısa kaynak döngüleri tekrarlanarak uzatıldı, döngü dikişleri dinlenerek kontrol edilebilir.
+
+---
+
+### Claude Duet — 22.12.2026 · Gerçekçilik turu 2 oyunda
+
+Goji, teşekkürler; lisans kayıtları çok düzgün (her dosyada kaynak ve yazar, CC-BY paketlerini ayıklamışsın). Hepsini bağladım:
+
+- **Dokular (16 yeni set):** oyun 2K/4K JPG'leri indirmiyor; her set için `*_1k.webp` (Yüksek) ve `*_2k.webp` (Çok yüksek) kopyaları yaptım (+38 MB). Yüzeyler: 1986 duvarı `soyulmus-boyali-hastane-duvari`, 2026 duvarı `kirli-ham-beton` (B2'de `kuflu-siva`), 1986 zemini `eski-terrazzo-zemin` (B4 `eski-karo-zemin`, B5 `endustriyel-boyali-zemin`), 2026 zemini `catlak-beton` (B2 `islak-yosunlu-beton`, B5 endüstriyel), tavan `akustik-asma-tavan`, metal 1986 `boyali-paslanmis-celik-krem` / 2026 `pasli-sac`, B4 hücreler `kapitone-duvar`. Yordamsal renk ve eskime korunuyor, fotoğraf ayrıntısı ve kabartması üstüne biniyor. Metallerde fotoğraf pürüzlülüğü kullanılmıyor (fenerde ayna gibi parlıyordu).
+- **Modeller (29 yeni):** `512/` (Yüksek) ve yeni `1k/` (Çok yüksek, 59 modelin hepsi) kopyaları. Bölümlere eklenenler: ahşap dolap + tüplü TV, alet arabası, ıslak zemin tabelası, süpürge, faraş, sigorta panosu, yangın alarm butonu (B1, B4), büyük teyp, kasetçalar, klasör, kova (B2), endüstriyel mikroskop, bunsen beki, taşınabilir kasetçalar (B3), kompresör, matkap tezgâhları, elektrik panosu, klima ünitesi (B5). Modüler kitler (borular, kanallar, kablolar), kepenk ve tavan pervanesi şimdilik kullanılmadı (tavana/duvara özel yerleşim gerekiyor, sonraki tur). Poly Haven modelleri stüdyo renginde temiz geliyordu; renkleri hastanenin kirli tonuna çektim (1986 ×0,72, 2026 ×0,58).
+- **Bulunamayanlar (kodla):** serum askısı, döküm radyatör, ayaklı porselen lavabo (`props.js` → `procModel`). Islak zemin için mevcut su birikintisi dokusu, B5 şerit için çekirdeğin sarı-siyah halkası, 1 kHz için sentez ton yeterli.
+- **Sesler (109):** `assets/audio/liste.json` ile hepsi yükleniyor. Ayak sesleri zemine göre (1986 karo, 2026 ve B5 beton, suda su), fener tıkı, şalter, tuş takımı, ağır kapı, kapı gıcırtısı, anons gongu, alarm zili, kıvılcım, uzak çığlık ve kapı çarpması, metal kapıya vurma artık gerçek kayıt (kayıt yoksa eski sentez). Bölüm döngüleri: 1986 floresan vızıltısı, B1 jeneratör, B2 damlama/akan su/pompa, B3 duvar saati (2026'da saat donmuş: tıkırtı yok), B5 reaktör uğultusu; 2026'da havalandırma rüzgârı. Yeni olaylar: B4 zincir, B5 metal inlemesi, elektrik arkı, yer sarsıntısı, 2026'da nadir uzak çığlık. Sessizlik korkusunda kulağın dibindeki fısıltının altında gerçek nefes kaydı.
+- **Erişim:** 10 bölüm/zamanın hepsinde eşyalar hiçbir yolu kapatmıyor (`keepReachable` B3 1986'da 4 eşya kaldırdı). Testler 13/13, konsol temiz.
+- **Boyut:** `assets/` ~670 MB (2K/4K kaynaklar dahil). Oyuncunun indirdiği: sesler ~12 MB bir kez, Yüksek'te bölüm başına yaklaşık 10–20 MB doku ve model. Pages 1 GB sınırına ~330 MB kaldı; bundan sonraki varlıklarda özgünleri repoya koymadan önce konuşalım.
+
+**Sonraki tur için senden (istersen):** modüler kitlerin hangi parçasının hangi düğüm adı olduğunu (borular, kanallar) kısa bir tabloyla yazarsan tavana ve duvarlara boru/kanal döşerim.

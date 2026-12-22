@@ -14,7 +14,38 @@ export class HorrorAudio {
     this.tension = 0; // 0..1 kalp atışı hızını etkiler
     this.era = 'past';
     this.muted = false;
+    // Gerçek kayıtlar (Goji'nin CC0 sesleri, assets/audio): ad → AudioBuffer. Yoksa sentez sesleri çalar.
+    this.samples = {};
+    this.stepSurface = 'ayak-karo-';
+    this._lastPick = {};
   }
+
+  setSamples(map) { Object.assign(this.samples, map); }
+
+  /** ön ekle eşleşen kayıtlardan birini seç (aynısı art arda gelmesin) */
+  _pick(prefix) {
+    if (this.samples[prefix]) return prefix;
+    const keys = Object.keys(this.samples).filter((k) => k.startsWith(prefix));
+    if (!keys.length) return null;
+    let k = keys[Math.floor(Math.random() * keys.length)];
+    if (keys.length > 1 && k === this._lastPick[prefix]) k = keys[(keys.indexOf(k) + 1) % keys.length];
+    this._lastPick[prefix] = k;
+    return k;
+  }
+
+  /** kayıt çal: vol 0..1, pan -1..1, rate oynatma hızı; çalındıysa true */
+  playSample(prefix, vol = 0.5, pan = 0, rate = 1, delay = 0, maxDur = 0) {
+    if (!this.ctx || vol <= 0.002) return false;
+    const k = this._pick(prefix); if (!k) return false;
+    const t = this.t + delay;
+    const src = this.ctx.createBufferSource(); src.buffer = this.samples[k]; src.playbackRate.value = rate;
+    const g = this.ctx.createGain(); g.gain.value = vol;
+    src.connect(g); this._panned(g, pan);
+    src.start(t);
+    if (maxDur) { g.gain.setValueAtTime(vol, t + Math.max(0, maxDur - 0.4)); g.gain.linearRampToValueAtTime(0.0001, t + maxDur); src.stop(t + maxDur + 0.05); }
+    return true;
+  }
+  _var() { return 0.94 + Math.random() * 0.12; }
 
   // Kullanıcı etkileşimiyle (tıklama) çağrılmalı
   init() {
@@ -215,6 +246,7 @@ export class HorrorAudio {
   // Kapitone bir duvara boğuk yumruk (Bölüm 4 hücreleri)
   muffledKnock(vol = 0.3, pan = 0) {
     if (!this.ctx) return;
+    if (this.playSample('metal-kapiya-vurma-', vol * 1.3, pan, 0.9)) return;
     const out = this.ctx.createGain(); out.gain.value = 1; this._panned(out, pan);
     const n = 2 + Math.floor(Math.random() * 3);
     for (let i = 0; i < n; i++) {
@@ -329,6 +361,7 @@ export class HorrorAudio {
   // B3 03:13 laboratuvar alarmı: iki tonlu siren
   labAlarm(seconds = 5) {
     if (!this.ctx) return;
+    if (this.playSample('alarm-zili', 0.45, 0, 1, 0, seconds)) return;
     const t = this.t;
     const o = this.ctx.createOscillator(); o.type = 'square';
     for (let i = 0; i < seconds * 2; i++) o.frequency.setValueAtTime(i % 2 ? 620 : 830, t + i * 0.5);
@@ -448,6 +481,7 @@ export class HorrorAudio {
   // 1986 hastane anons sistemi: iki tonlu zil ve cızırtı
   paChime(vol = 0.08) {
     if (!this.ctx) return;
+    if (this.playSample('anons-gongu-', Math.min(0.5, vol * 3.5), 0, 1)) return;
     const t = this.t;
     [[659, 0], [523, 0.45]].forEach(([f, d]) => {
       const o = this.ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f;
@@ -617,6 +651,7 @@ export class HorrorAudio {
   // suda adım: şapırtı + alçak çalkantı
   waterStep(vol = 0.4, pan = 0) {
     if (!this.ctx || vol <= 0.005) return;
+    if (this.playSample('ayak-su-', vol * 0.9, pan, this._var())) return;
     const t = this.t;
     const n = this._noiseSource();
     const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(1400, t); f.frequency.exponentialRampToValueAtTime(500, t + 0.3); f.Q.value = 1.2;
@@ -631,6 +666,7 @@ export class HorrorAudio {
   // elektrikli su / sarkan kablo cızırtısı
   sparkCrackle(vol = 0.4, pan = 0) {
     if (!this.ctx) return;
+    if (this.playSample('kivilcim-citirtisi-0', vol, pan, this._var())) return;
     const t = this.t;
     const count = 3 + Math.floor(Math.random() * 6);
     for (let i = 0; i < count; i++) {
@@ -731,6 +767,7 @@ export class HorrorAudio {
 
   distantBang() {
     if (!this.ctx) return;
+    if (this.playSample('uzak-kapi-carpmasi-', 0.4, (Math.random() - 0.5) * 1.6, this._var())) return;
     const t = this.t;
     const n = this._noiseSource();
     const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 300 + Math.random() * 400;
@@ -774,6 +811,7 @@ export class HorrorAudio {
 
   distantScream() {
     if (!this.ctx) return;
+    if (this.playSample(Math.random() < 0.5 ? 'uzak-ciglik-01' : 'ciglik-02', 0.16, (Math.random() - 0.5) * 1.4, 0.92 + Math.random() * 0.1)) return;
     const t = this.t;
     const o = this.ctx.createOscillator(); o.type = 'sawtooth';
     o.frequency.setValueAtTime(420, t); o.frequency.linearRampToValueAtTime(600, t + 0.6); o.frequency.linearRampToValueAtTime(380, t + 1.8);
@@ -789,6 +827,7 @@ export class HorrorAudio {
 
   footstep(running = false) {
     if (!this.ctx) return;
+    if (this.playSample(this.stepSurface, running ? 0.5 : 0.32, (Math.random() - 0.5) * 0.15, this._var())) return;
     const t = this.t;
     const n = this._noiseSource();
     const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500 + Math.random() * 300;
@@ -805,6 +844,7 @@ export class HorrorAudio {
 
   flashlightClick(on = true) {
     if (!this.ctx) return;
+    if (this.playSample('fener-tik-', 0.45, 0, on ? 1.05 : 0.9)) return;
     const t = this.t;
     for (const [dt, f] of [[0, on ? 3200 : 2400], [0.045, on ? 2200 : 3000]]) {
       const n = this._noiseSource();
@@ -816,6 +856,7 @@ export class HorrorAudio {
 
   creak(vol = 0.4) {
     if (!this.ctx) return;
+    if (this.playSample('kapi-gicirtisi-0', vol * 1.2, 0, this._var())) return;
     const t = this.t;
     const dur = 0.8 + Math.random() * 0.8;
     const o = this.ctx.createOscillator(); o.type = 'sawtooth';
@@ -849,6 +890,7 @@ export class HorrorAudio {
 
   heavyDoor() {
     if (!this.ctx) return;
+    if (this.playSample('agir-celik-kapi-', 0.6, 0, this._var())) return;
     const t = this.t;
     // hidrolik tıslama + metal sürtünme
     const n = this._noiseSource();
@@ -864,6 +906,7 @@ export class HorrorAudio {
 
   breakerClack() {
     if (!this.ctx) return;
+    if (this.playSample('salter-vurusu-', 0.6, 0, this._var())) return;
     const t = this.t;
     const n = this._noiseSource();
     const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1800;
@@ -886,6 +929,7 @@ export class HorrorAudio {
 
   keypadBeep(ok = true) {
     if (!this.ctx) return;
+    if (ok && this.playSample('tus-takimi-bip-', 0.35, 0, 1)) return;
     const t = this.t;
     const o = this.ctx.createOscillator(); o.type = 'square'; o.frequency.value = ok ? 1250 : 300;
     const g = this.ctx.createGain(); g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
