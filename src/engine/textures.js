@@ -541,10 +541,15 @@ export function signTexture(text, opts = {}) {
     ctx.fillStyle = opts.bg || '#d8d2c0'; ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = opts.border || '#2a2a28'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, w - 8, h - 8);
     ctx.fillStyle = opts.fg || '#1b1b1a';
-    ctx.font = 'bold ' + (opts.fontSize || 64) + 'px "Arial Narrow", Arial, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const lines = String(text).split('\n');
-    lines.forEach((ln, i) => ctx.fillText(ln, w / 2, h / 2 + (i - (lines.length - 1) / 2) * (opts.fontSize || 64) * 1.1));
+    // Uzun tabela yazısı kenarlardan taşmasın: en uzun satır sığana kadar yazıyı küçült (22.12 kontrolü)
+    let fs = opts.fontSize || 64;
+    const fontOf = (n) => 'bold ' + n + 'px "Arial Narrow", Arial, sans-serif';
+    ctx.font = fontOf(fs);
+    const widest = () => Math.max(...lines.map((ln) => ctx.measureText(ln).width));
+    while (fs > 12 && widest() > w - 44) { fs -= 2; ctx.font = fontOf(fs); }
+    lines.forEach((ln, i) => ctx.fillText(ln, w / 2, h / 2 + (i - (lines.length - 1) / 2) * fs * 1.1));
     // kir
     const rand = rng(text.length + 5);
     for (let i = 0; i < 200; i++) {

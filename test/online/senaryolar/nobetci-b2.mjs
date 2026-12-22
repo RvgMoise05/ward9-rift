@@ -29,5 +29,14 @@ export default async (T) => {
   const route = (st) => { G.state.ch2.shelfPos = st; W().world.applyState(G.state); S._gridAt = -99; S.pos.set(...S.nodes.EL); S._goTo(...S.nodes.PM, false); return S.path.length && S.path[S.path.length - 1].distanceTo(new (S.pos.constructor)(...S.nodes.PM)) < 0.5 && S.path.length >= 2; };
   G.state.ch2.valveOpen = true;
   check(route([1, 0, 1]), '2026: raflar [1,0,1] iken asansörden pompa holüne rota bulundu');
+  // 1986 rafı 2026 oyuncusunun durduğu geçidin üstüne kaydırırsa oyuncu rafın içinde sıkışmamalı (22.12)
+  S.state = 'dormant'; S.cooldown = 999;
+  G.state.ch2.shelfPos = [1, 0, 1]; W().world.applyState(G.state);
+  cam.position.set(4.3, 1.66, 8.4);
+  G.state.ch2.shelfPos = [0, 0, 1]; W().world.applyState(G.state);
+  const inside = () => W().world.colliders.some((c) => !c.disabled && cam.position.x > c.minX - 0.3 && cam.position.x < c.maxX + 0.3 && cam.position.z > c.minZ - 0.3 && cam.position.z < c.maxZ + 0.3);
+  check(inside(), 'raf oyuncunun üstüne kaydı (sıkışma durumu kuruldu)');
+  T.key('w'); await wait(700); T.key('w', 'keyup'); await wait(200);
+  check(!inside(), `oyuncu raftan dışarı, en yakın boşluğa çıktı (${cam.position.x.toFixed(2)}, ${cam.position.z.toFixed(2)})`);
   click('#btn-quit'); await wait(300);
 };

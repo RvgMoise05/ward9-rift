@@ -93,6 +93,65 @@ function scaleBoxUVs(geo, w, h, d, k) {
   uv.needsUpdate = true;
 }
 
+// Raylı arşiv raflarındaki klasör sırtları (Claude Duet, 22.12 Bölüm 2 kontrolü): düz şerit yerine
+// tek tek klasörler, etiketler, 2026'da solmuş, eksik ve küflü. 1 m genişlik x 0,28 m yükseklik.
+const _spineCache = {};
+function fileSpineTexture(era) {
+  if (_spineCache[era]) return _spineCache[era];
+  const past = era === 'past';
+  const W = 1024, H = 288;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  let seed = past ? 1986 : 2026;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  g.fillStyle = past ? '#1d1a16' : '#0c0b0a'; g.fillRect(0, 0, W, H);
+  const cols = past
+    ? ['#8b7a5a', '#6f7a5e', '#7d5a46', '#5d6a78', '#a08f68', '#6a5040', '#8a8a7a', '#4f5e4c']
+    : ['#4a4234', '#3c4236', '#4a3428', '#353c44', '#544a38', '#3a2c22', '#4a4a42', '#2e3a2c'];
+  let x = 0;
+  while (x < W) {
+    const w = Math.round(28 + rnd() * 46);
+    if (!past && rnd() < 0.14) { x += w; continue; } // 2026: çekilip götürülmüş klasör boşluğu
+    const top = Math.round((past ? 10 : 20) + rnd() * (past ? 22 : 60));
+    const col = cols[Math.floor(rnd() * cols.length)];
+    const lean = !past && rnd() < 0.2 ? (rnd() - 0.5) * 0.12 : 0;
+    g.save(); g.translate(x + w / 2, H); g.rotate(lean);
+    g.fillStyle = col; g.fillRect(-w / 2 + 1, -(H - top), w - 2, H - top);
+    // kenar gölgesi ve sırt kabartısı
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(-w / 2 + 1, -(H - top), 3, H - top); g.fillRect(w / 2 - 4, -(H - top), 3, H - top);
+    g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(-w / 2 + 5, -(H - top), 2, H - top);
+    // etiket
+    const ly = -(H - top) + 26 + rnd() * 30, lh = 34 + rnd() * 26;
+    g.fillStyle = past ? 'rgba(230,222,200,0.92)' : 'rgba(150,140,120,0.55)';
+    g.fillRect(-w / 2 + 6, ly, w - 12, lh);
+    g.fillStyle = past ? 'rgba(40,34,28,0.85)' : 'rgba(30,26,22,0.6)';
+    g.font = 'bold 15px monospace'; g.textAlign = 'center';
+    const n = String(Math.floor(rnd() * 900) + 100);
+    for (let i = 0; i < 3; i++) g.fillText(n[i], 0, ly + 14 + i * 12);
+    // parmak deliği
+    g.fillStyle = 'rgba(0,0,0,0.55)'; g.beginPath(); g.ellipse(0, -46, Math.min(7, w / 5), 11, 0, 0, Math.PI * 2); g.fill();
+    g.restore();
+    x += w;
+  }
+  if (!past) {
+    // nem ve küf lekeleri, su çizgisi
+    for (let i = 0; i < 26; i++) {
+      const rx = rnd() * W, ry = H * (0.45 + rnd() * 0.55), rr = 20 + rnd() * 70;
+      const gr = g.createRadialGradient(rx, ry, 0, rx, ry, rr);
+      gr.addColorStop(0, 'rgba(20,26,14,0.55)'); gr.addColorStop(1, 'rgba(20,26,14,0)');
+      g.fillStyle = gr; g.fillRect(rx - rr, ry - rr, rr * 2, rr * 2);
+    }
+    g.fillStyle = 'rgba(10,8,6,0.35)'; g.fillRect(0, H * 0.82, W, H * 0.18);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
+  t.repeat.set(1, 1 / 0.28);
+  t.anisotropy = 4;
+  _spineCache[era] = t;
+  return t;
+}
+
 function stdMat(tex, opts = {}) {
   return new THREE.MeshStandardMaterial({
     map: tex.map,
@@ -161,7 +220,7 @@ export class Chapter2 {
         wall: stdMat(concreteTexture(era), { bumpScale: 0.85, color: era === 'past' ? 0xd8ddd6 : 0x8a928e }),
         floor: stdMat(floorTileTexture(era), { bumpScale: 0.55, roughness: era === 'past' ? 0.55 : 0.75 }),
         ceil: stdMat(ceilingTexture(era), { color: era === 'past' ? 0xc8cec8 : 0x707674 }),
-        metal: stdMat(rustedMetalTexture(era), { roughness: 0.5, metalness: 0.65, bumpScale: 0.45 }),
+        metal: stdMat(rustedMetalTexture(era), { roughness: 0.5, metalness: 0.65, bumpScale: 0.45, color: era === 'past' ? 0xa6a298 : 0x9a9088 }),
         wood: stdMat(woodTexture(era), { roughness: 0.72 }),
         fabric: stdMat(fabricTexture(era), { roughness: 1 }),
       };
@@ -406,7 +465,7 @@ export class Chapter2 {
     const left = this.box(1.6, 2.7, 0.28, M.metal, -0.8, 1.35, -11);
     const right = this.box(1.6, 2.7, 0.28, M.metal, 0.8, 1.35, -11);
     const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.055, 8, 20), M.metal);
-    wheel.position.set(0.55, 1.35, 0.2);
+    wheel.position.set(0.55, 0, 0.2); // kapı kanadının merkezine göre (kanat zaten y=1,35'te); eskiden 2,7 m'de tabelanın üstündeydi
     left.add(wheel);
     for (let i = 0; i < 4; i++) {
       const sp = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.05, 0.05), M.metal);
@@ -662,14 +721,20 @@ export class Chapter2 {
       this.root.add(leftGroup, rightGroup);
 
       // Raf gövdesi oluşturucu
+      this._spineMats = this._spineMats || {};
+      const fMat = this._spineMats[this.era] || (this._spineMats[this.era] = new THREE.MeshStandardMaterial({ map: fileSpineTexture(this.era), roughness: 0.88 }));
       const populateRack = (grp, len) => {
-        const body = new THREE.Mesh(new THREE.BoxGeometry(len, 2.55, 0.72), M.metal);
+        const bodyGeo = new THREE.BoxGeometry(len, 2.55, 0.72);
+        scaleBoxUVs(bodyGeo, len, 2.55, 0.72, 0.5);
+        const body = new THREE.Mesh(bodyGeo, M.metal);
         body.position.set(0, 1.28, 0);
         grp.add(body);
-        // Dosya sırtları (görsel derinlik)
-        const fMat = new THREE.MeshStandardMaterial({ color: past ? 0x9b8c70 : 0x3b362e, roughness: 0.9 });
+        // Dosya sırtları: tek tek klasörler (fileSpineTexture)
         for (let yy of [0.55, 1.15, 1.75, 2.25]) {
-          const strip = new THREE.Mesh(new THREE.BoxGeometry(len - 0.16, 0.28, 0.76), fMat);
+          const sg = new THREE.BoxGeometry(len - 0.16, 0.28, 0.76);
+          scaleBoxUVs(sg, len - 0.16, 0.28, 0.76, 1);
+          const off = sg.attributes.uv; for (let q = 0; q < off.count; q++) off.setX(q, off.getX(q) + yy * 0.37 + i * 0.21);
+          const strip = new THREE.Mesh(sg, fMat);
           strip.position.set(0, yy, 0);
           grp.add(strip);
         }

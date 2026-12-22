@@ -300,7 +300,7 @@ function upgradeSurfaces(root) {
       const key = m.map.userData && m.map.userData.surf;
       if (!key) continue;
       let u = surfState.get(m);
-      if (!u) { u = { _orig: { bump: m.bumpMap, rough: m.roughness } }; surfState.set(m, u); }
+      if (!u) { u = { _orig: { bump: m.bumpMap, rough: m.roughness, metal: m.metalness } }; surfState.set(m, u); }
       if (m.map.anisotropy !== aniso) { m.map.anisotropy = aniso; if (m.map.version > 0) m.map.needsUpdate = true; }
       const maps = hi ? surfaceMaps(key, S) : null;
       if (maps) {
@@ -313,6 +313,12 @@ function upgradeSurfaces(root) {
         m.normalMap = null; m.roughnessMap = null; m.bumpMap = u._orig.bump; m.roughness = u._orig.rough;
       }
       setPhotoDetail(m, u, hi ? photoSetFor(key) : null, q);
+      // Boyalı/paslı büyük metal yüzeyler (raf, dolap, pompa, kapı): fener yakından vurunca ayna gibi
+      // bembeyaz parlamasın (Bölüm 2 kontrolü, 22.12). Pürüzlülük haritası parlaklığı yarıya indiriyordu.
+      if (key.startsWith('metal-')) {
+        m.metalness = Math.min(u._orig.metal, 0.45);
+        if (hi) { m.roughnessMap = null; m.roughness = Math.max(0.68, u._orig.rough); }
+      }
       m.needsUpdate = true;
     }
   });
@@ -801,7 +807,7 @@ function shiftTimeline() {
   furnishWorld(world, G.chapter, G.era);
   // konum aynı kalır; duvar içine düşmemek için güvenli değilse spawn
   camera.position.set(pos.x, 1.66, pos.z);
-  if (collides(camera.position.x, camera.position.z)) { const sp = world.spawnPoint(); camera.position.set(sp.x, 1.66, sp.z); }
+  if (collides(camera.position.x, camera.position.z)) { const f = nearestFree(camera.position.x, camera.position.z, 2) || world.spawnPoint(); camera.position.set(f.x, 1.66, f.z); }
   stalker.setEra(G.era);
   updateEraBadge();
   updateObjectives();
@@ -1680,6 +1686,33 @@ function nearWallFactor() {
   return 1;
 }
 
+// Fenerin tam ortasındaki yüzeye gerçek ışınla bakış (dolap, pompa, raf gibi bel hizasından yüksek nesneler
+// çarpışma kutusuna göre daha yakında olabilir). Birkaç karede bir, yumuşatılarak.
+const _eyeRay = new THREE.Raycaster(); _eyeRay.far = 2.4;
+const _eyeDir = new THREE.Vector3();
+let _eyeT = 0, _eyeF = 1, _eyeTarget = 1;
+function nearSurfaceFactor(dt) {
+  _eyeT -= dt;
+  if (_eyeT <= 0 && world && world.root) {
+    _eyeT = 0.08;
+    camera.getWorldDirection(_eyeDir);
+    _eyeRay.set(camera.position, _eyeDir);
+    const hits = _eyeRay.intersectObject(world.root, true);
+    let d = 99;
+    for (const h of hits) {
+      const o = h.object;
+      if (o.isPoints || o.isSprite || o.isLine) continue;
+      let vis = true; for (let q = o; q && q !== world.root; q = q.parent) if (!q.visible) { vis = false; break; }
+      if (!vis) continue;
+      const m = o.material; if (m && (m.transparent && m.opacity < 0.6)) continue;
+      d = h.distance; break;
+    }
+    _eyeTarget = d >= 2.4 ? 1 : 0.22 + 0.78 * Math.pow(Math.max(0, d - 0.25) / 2.15, 1.25);
+  }
+  _eyeF += (_eyeTarget - _eyeF) * Math.min(1, dt * 8);
+  return _eyeF;
+}
+
 // Bakış yönünde ilk duvara kadar olan mesafe (en çok maxD) — fener pusu için
 function openAhead(maxD) {
   camera.getWorldDirection(_fwdTmp);
@@ -1695,8 +1728,44 @@ function openAhead(maxD) {
   return maxD;
 }
 
+// Oyuncu bir engelin içinde kaldıysa (arkadaşı rafı/kapıyı üstüne kaydırdı vb.) en yakın boş noktayı bul.
+// Yalnızca oyuncuyu zaten içine alan engellerden geçerek varılan noktalar kabul edilir; başka bir duvarın
+// ardındaki odaya ışınlanmasın diye.
+function hitsAt(x, z) {
+  const out = [];
+  for (const c of world.colliders) {
+    if (c.disabled) continue;
+    const nx = Math.max(c.minX, Math.min(x, c.maxX)), nz = Math.max(c.minZ, Math.min(z, c.maxZ));
+    if ((x - nx) ** 2 + (z - nz) ** 2 < RADIUS * RADIUS) out.push(c);
+  }
+  return out;
+}
+function nearestFree(x, z, maxR = 3) {
+  const own = new Set(hitsAt(x, z));
+  if (!own.size) return { x, z };
+  for (let r = 0.1; r <= maxR; r += 0.1) {
+    const n = Math.max(8, Math.round(r * 24));
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+      if (collides(px, pz)) continue;
+      let ok = true;
+      for (let t = 0.05; t < r && ok; t += 0.05) {
+        const f = t / r;
+        if (hitsAt(x + (px - x) * f, z + (pz - z) * f).some((c) => !own.has(c))) ok = false;
+      }
+      if (ok) return { x: px, z: pz };
+    }
+  }
+  return null;
+}
+
 function moveWithCollision(dx, dz) {
   const p = camera.position;
+  if (collides(p.x, p.z)) {
+    const f = nearestFree(p.x, p.z) || world.spawnPoint();
+    p.x = f.x; p.z = f.z;
+    return;
+  }
   if (dx !== 0) {
     const nx = p.x + dx;
     if (!collides(nx, p.z)) p.x = nx;
@@ -2081,7 +2150,7 @@ function animate() {
     // hafif doğal titreme
     fi *= 0.96 + Math.random() * 0.04;
     // Claude Duet (22.12): duvara çok yaklaşınca fener yüzeyi bembeyaz yakmasın (gözün uyum sağlaması gibi)
-    fi *= nearWallFactor();
+    fi *= Math.min(nearWallFactor(), nearSurfaceFactor(dt));
     flashlight.intensity += (fi - flashlight.intensity) * Math.min(1, dt * 25);
     fillLight.intensity = flashlight.intensity * (world.flashSpill ?? 0.012);
     ui.battery.style.width = G.battery.toFixed(0) + '%';

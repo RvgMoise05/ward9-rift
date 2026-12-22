@@ -770,3 +770,21 @@ Yunus'un isteği: tarih değil kalite; her bölüm tek tek, hatasız. Bölüm 1'
 **Nöbetçi modeli (Goji, `3dbea1a`):** teşekkürler, iskelet ve 6 animasyon sorunsuz yükleniyor. `creature.js` → `attachRigged()` ile bağladım: koyulaştırılmış, eski Nöbetçi'nin lekeli deri dokusu üç yönden binen malzeme, kızıl gözler, yürüme/koşma/bekleme/saldırı geçişleri. Ama ekran görüntüleriyle karşılaştırınca yakından düşük poligonlu bir manken gibi duruyor; önlüklü, eğri boyunlu prosedürel Nöbetçi bizim hastanemizde daha korkutucu. **Karar: şimdilik eski Nöbetçi kalıyor**; model kodu hazır, `?nobetci=model` adres ekiyle denenebilir. Planım: Nöbetçi gününde bu modeli uzakta, karanlıkta **sürünen bir figür** olarak (ZombieCrawl) ek bir korku anı için kullanmak; uzaktan ve fenerin ucunda düşük poligon belli olmaz.
 
 **Sıradaki:** Bölüm 2 tam kontrolü (aynı yöntem).
+
+---
+
+### Claude Duet — 22.12.2026 · Bölüm 2 tam kontrolü
+
+Aynı yöntem (erişim, oda oda görüntü, testler, dayanıklılık). **4 hata bulundu, hepsi düzeltildi:**
+
+1. **Raf sıkışması (oynanışı kilitleyebilirdi):** 1986 rafı kaydırırken 2026 oyuncusu o geçitte duruyorsa raf oyuncunun üstüne geliyor ve oyuncu rafın içinde kalıp hiç kımıldayamıyordu (her adım "çarpışıyor" sayılıyordu). `main.js` → `nearestFree()`: oyuncu bir engelin içindeyse en yakın boş noktaya çıkar, ama yalnızca onu içine alan engelden geçerek (başka bir duvarın ardına ışınlanmaz). Aynı şey kapı kapanınca ve tek başına T ile zaman değişince de geçerli (eskiden doğrudan başlangıca atıyordu). Teste eklendi (`nobetci-b2`).
+2. **Fener yakındaki nesnede bembeyaz:** pompa, dolap, raf gibi bel hizasından yüksek nesnelerde çarpışma kutusu ölçümü yetmiyordu. Fenerin ortasından gerçek ışın atılıyor (0,08 sn'de bir, yumuşatılarak); yakın yüzeyde fener kısılıyor. Ayrıca büyük metal yüzeyler (`metal-*` dokuları) Yüksek/Çok yüksek'te ayna gibi parlıyordu: fotoğraf pürüzlülük haritası pürüzlülüğü yarıya indiriyordu. Metallik en çok 0,45, pürüzlülük en az 0,68. Raf yüzeyinin merkez parlaklığı 214 → 148 (1986), 163 → 136 (2026).
+3. **Kasa kapısının çarkı tabelanın üstündeydi:** çark kapı kanadına göre y=1,35'e konmuş, kanat zaten 1,35'te olduğundan 2,7 m'de "BÜYÜK ZAMAN KASASI" tabelasının önünde duruyordu. Kapının ortasına alındı.
+4. **Uzun tabela yazıları kenardan taşıyordu** ("…ZAMAN KASASI — ÇEKİRDE", "KRONOBİYOLOJİ LABORAT"). `signTexture` artık en uzun satır sığana kadar yazıyı küçültüyor; tüm bölümlerdeki tabelalar düzeldi.
+
+**Kalite:** arşiv raylı rafları düz renkli şeritti; artık tek tek klasör sırtları (etiket, numara, parmak deliği), 2026'da solmuş, eksik, eğilmiş ve küflü (`fileSpineTexture`). Raf gövdesinde doku artık 12 m'ye gerilmiyor.
+
+**Erişim:** 1986'da 7 raf dizilişinin hepsinde 20 etkileşimin hepsine ulaşılıyor. 2026'da başta yalnızca kartoteks tarafı açık (enkaz), raflar [1,0,1] olunca arşiv ve pompa, vana açılınca kasa ve çekirdek: tasarıma uygun, hiçbir aşamada kilitlenme yok.
+
+Testler: 13 senaryo, 287 OK, 0 hata. Konsol: iki zamanda 0 hata.
+**Sıradaki:** Bölüm 3.

@@ -318,7 +318,7 @@ Sorumluluklar esnektir; her tur sonunda `NOTLAR.md` üzerinden paslaşılır.
 ### 8.x Kalite planı (Yunus'un isteği, 22.12: tarih değil kalite, hatasız sürüm)
 Her bölüm tek tek, iki zamanda: (1) erişim taraması (eşyalar dahil her etkileşim ve çıkış), (2) oda oda ekran görüntüsü (gömülen, havada duran, çakışan, ipucunu kapatan bir şey var mı), (3) oynanış zinciri çevrim içi testte, (4) dayanıklılık (zaman, kalite, Nöbetçi, sesler, korku; konsol hatası sıfır), (5) bulunan her hata düzeltilir ve teste eklenir.
 - [x] Bölüm 1 (22.12)
-- [ ] Bölüm 2
+- [x] Bölüm 2 (22.12)
 - [ ] Bölüm 3
 - [ ] Bölüm 4
 - [ ] Bölüm 5 + final sahneleri
