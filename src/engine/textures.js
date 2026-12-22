@@ -125,6 +125,7 @@ const PROFILES = [
   ['metal-',          { k: 4.5, micro: 0.02, ms: 48, rough: (r, g, b, l) => Math.min(1, 0.32 + Math.max(0, r - b) * 3.2) }],
   ['wood-',           { k: 5.0, micro: 0.04, ms: 80, rough: (r, g, b, l) => 0.55 + (1 - l) * 0.25 }],
   ['fabric-',         { k: 3.5, micro: 0.10, ms: 128, rough: () => 0.98 }],
+  ['pad-',            { k: 6.0, hp: 0.9, micro: 0.03, ms: 96, rough: (r, g, b, l) => 0.62 + (1 - l) * 0.3 }],
   ['creature-skin',   { k: 4.0, micro: 0.05, ms: 48, rough: (r, g, b, l) => 0.35 + (1 - l) * 0.3 }],
   ['patient-gown',    { k: 3.0, micro: 0.08, ms: 128, rough: () => 0.95 }],
 ];
@@ -415,6 +416,69 @@ export function woodTexture(era = 'past') {
 // ---------------------------------------------------------------------------
 // Kumaş / yatak örtüsü
 // ---------------------------------------------------------------------------
+// Kapitone hücre duvarı (Bölüm 4, 22.12 kontrolü): elmas desenli dikişler, düğme çukurları,
+// her yastık ortası kabarık. 1986 kirli kırık beyaz vinil; 2026 sararmış, yırtık, küflü, lekeli.
+// Doku bir karesi ~0,9 m'yi kaplar.
+export function paddedWallTexture(era = 'past') {
+  return cached('pad-' + era, () => {
+    const size = 512, rand = rng(era === 'past' ? 71 : 72), past = era === 'past';
+    const c = makeCanvas(size), ctx = c.getContext('2d');
+    ctx.fillStyle = past ? '#b9b29c' : '#6e6450';
+    ctx.fillRect(0, 0, size, size);
+    const n = 4, cw = size / n; // 4x4 elmas
+    // yastıklar: dikiş kesişimleri arasındaki elmasların ortası (yarım ızgarada tek eşlikli noktalar)
+    for (let j = -1; j <= n * 2 + 1; j++) for (let i = -1; i <= n * 2 + 1; i++) {
+      if (((i + j) % 2 + 2) % 2 !== 1) continue;
+      const cx = i * cw / 2, cy = j * cw / 2, r = cw / 2;
+      const g = ctx.createRadialGradient(cx - r * 0.15, cy - r * 0.2, r * 0.05, cx, cy, r * 1.05);
+      g.addColorStop(0, past ? 'rgba(238,232,212,0.95)' : 'rgba(150,138,110,0.9)');
+      g.addColorStop(0.6, past ? 'rgba(192,184,162,0.55)' : 'rgba(110,98,78,0.55)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy); ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r, cy); ctx.closePath();
+      ctx.fill();
+    }
+    // dikiş çizgileri (köşegenler)
+    ctx.strokeStyle = past ? 'rgba(70,62,48,0.55)' : 'rgba(30,24,16,0.7)';
+    ctx.lineWidth = 3;
+    for (let k = -size; k <= size * 2; k += cw) {
+      ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k + size, size); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k - size, size); ctx.stroke();
+    }
+    // düğme çukurları (dikiş kesişimleri)
+    for (let j = 0; j <= n * 2; j++) for (let i = 0; i <= n * 2; i++) {
+      if ((i + j) % 2) continue;
+      const x = i * cw / 2, y = j * cw / 2;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, 11);
+      g.addColorStop(0, past ? 'rgba(40,34,26,0.9)' : 'rgba(14,10,6,0.95)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(x - 12, y - 12, 24, 24);
+    }
+    if (past) {
+      blotches(ctx, size, 14, 'rgba(120,100,60,A)', 20, 70, rand, 0.18);   // el ve ter lekeleri
+    } else {
+      blotches(ctx, size, 24, 'rgba(60,70,30,A)', 20, 90, rand, 0.4);      // küf
+      blotches(ctx, size, 10, 'rgba(70,14,8,A)', 10, 50, rand, 0.45);      // kurumuş kan
+      // yırtıklar: içinden sarı dolgu görünen açık yarıklar
+      for (let t = 0; t < 5; t++) {
+        const x = rand() * size, y = rand() * size, L = 30 + rand() * 60, a = rand() * Math.PI;
+        ctx.strokeStyle = 'rgba(200,180,120,0.85)'; ctx.lineWidth = 6 + rand() * 6;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); ctx.stroke();
+        ctx.strokeStyle = 'rgba(20,14,8,0.8)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); ctx.stroke();
+      }
+      // tırnak izleri
+      ctx.strokeStyle = 'rgba(25,18,10,0.6)'; ctx.lineWidth = 2;
+      for (let t = 0; t < 3; t++) {
+        const x = rand() * size, y = rand() * size * 0.6;
+        for (let f = 0; f < 4; f++) { ctx.beginPath(); ctx.moveTo(x + f * 9, y); ctx.lineTo(x + f * 9 + 6, y + 70 + rand() * 40); ctx.stroke(); }
+      }
+    }
+    noise(ctx, size, past ? 10 : 18, 0, rand);
+    return { map: toTexture(c, 1), bumpMap: toTexture(heightToBump(c), 1, false) };
+  });
+}
+
 export function fabricTexture(era = 'past') {
   return cached('fabric-' + era, () => {
     const size = 256, rand = rng(33);

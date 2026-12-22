@@ -320,7 +320,7 @@ Her bölüm tek tek, iki zamanda: (1) erişim taraması (eşyalar dahil her etki
 - [x] Bölüm 1 (22.12)
 - [x] Bölüm 2 (22.12)
 - [x] Bölüm 3 (22.12)
-- [ ] Bölüm 4
+- [x] Bölüm 4 (22.12)
 - [ ] Bölüm 5 + final sahneleri
 - [ ] Nöbetçi (sürünen figür, kovalamaca müziği)
 - [ ] Hız ve yükleme (Yunus'un FPS ölçümüne göre)

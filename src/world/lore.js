@@ -213,7 +213,7 @@ const LORE_CH3 = [
 // Bölüm 4 — Mühürlü Koğuşlar. Orhan'ın kendi sesi ilk kez duyuluyor; Aral'ın son kararı; finale kanca.
 const LORE_CH4 = [
   {
-    id: 'lore4Rules', x: 3.2, z: 18.6, y: 0.01, rot: 0.2,
+    id: 'lore4Rules', x: 1.3, z: 18.4, y: 0.01, rot: 0.2, // 22.12: 3,2'deydi, giriş odasının duvarının ardında kalıyordu
     past: {
       lines: ['#TECRİT', 'KURALLARI', '', '1. Asla', 'ışığı kapatma'],
       title: 'TECRİT KOĞUŞU KURALLARI (1986)',

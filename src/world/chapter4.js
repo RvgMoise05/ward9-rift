@@ -34,7 +34,7 @@
 // ============================================================================
 import * as THREE from 'three';
 import {
-  concreteTexture, floorTileTexture, ceilingTexture, rustedMetalTexture, woodTexture, fabricTexture,
+  concreteTexture, floorTileTexture, ceilingTexture, rustedMetalTexture, woodTexture, fabricTexture, paddedWallTexture,
   bloodDecalTexture, moldDecalTexture, writingDecalTexture, signTexture, handprintDecalTexture,
 } from '../engine/textures.js';
 import { buildLore } from './lore.js';
@@ -119,7 +119,8 @@ export class Chapter4 {
         metal: stdMat(rustedMetalTexture(era), { roughness: 0.5, metalness: 0.6 }),
         wood: stdMat(woodTexture(era), { roughness: 0.75 }),
         fabric: stdMat(fabricTexture(era), { roughness: 1 }),
-        pad: new THREE.MeshStandardMaterial({ color: era === 'past' ? 0xcfc9b4 : 0x7a7464, roughness: 1 }), // kapitone duvar
+        // kapitone duvar (22.12: düz renk yerine dikişli, düğmeli doku; 1986'da fenerde bembeyaz düz yüzey gibiydi)
+        pad: stdMat(paddedWallTexture(era), { roughness: 0.85, bumpScale: 1.2, color: era === 'past' ? 0xd8d2c0 : 0xb0a890 }),
       };
     }
     this.mats.dark = new THREE.MeshStandardMaterial({ color: 0x0a0b0c, roughness: 0.85 });
@@ -144,7 +145,14 @@ export class Chapter4 {
 
   // ---------------------------------------------------------------- yardımcılar
   box(w, h, d, mat, x, y, z, opts = {}) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    const geo = new THREE.BoxGeometry(w, h, d);
+    if (opts.tile || mat === this.mats.past?.pad || mat === this.mats.future?.pad) {
+      // dokuyu metreyle döşe (kapitone duvarda bir kare ~0,9 m)
+      const k = opts.tile || 1 / 0.9, uv = geo.attributes.uv;
+      const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+      for (let f = 0; f < 6; f++) for (let q = 0; q < 4; q++) { const idx = f * 4 + q; uv.setXY(idx, uv.getX(idx) * dims[f][0] * k, uv.getY(idx) * dims[f][1] * k); }
+    }
+    const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z);
     this.root.add(m);
     if (opts.collide) this.colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, tag: opts.tag || null });
@@ -396,6 +404,9 @@ export class Chapter4 {
       action: (s, game) => {
         if (this.era === 'past') { game.say(s.ch4.fanOff ? 'Pervane durdu ama ızgara vidalı. Bu kanal senin zamanında değil, onun zamanında kullanılacak.' : 'Pervane dönüyor. Kanalın içi uğulduyor.', 4.5); return; }
         if (!s.ch4.fanOff) { this.audio.denied?.(); game.say('Pervanenin paslı kanatları kanalı tıkıyor. Kırk yıl önce biri onu doğru anda durdursaydı…', 5); return; }
+        // 22.12: kanal tek yön (2026'da Hücre 0'dan koridora dönüş enkazla kapalı). Frekans okunmadan
+        // girilirse 1986'ya söylenecek bilgi kalmaz ve oyun kilitlenirdi.
+        if (!s.ch4.freqRead) { this.audio.denied?.(); game.say('Kanalın ağzında duraksıyorsun. İçeri girersen geri dönüş yok gibi… Önce Hücre 4\'ün duvarında ne yazdığını görmelisin.', 5.5); return; }
         // sürünme: kararma, ses, Hücre 0'ın içine çıkış
         this.blackout = 3.4;
         this.audio.creak?.(0.5);

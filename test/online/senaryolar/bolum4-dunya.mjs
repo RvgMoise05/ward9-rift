@@ -62,6 +62,8 @@ export default async (T) => {
   world.build('future'); world.applyState(st); settle();
   r = reach(sp.x, sp.z);
   check(r.can('cell4Wall'), '2026: 1986\'da açılan Hücre 4 açık kalmış');
+  tp = null; act('ventEntry'); await wait(3000);
+  check(!tp, '2026: frekans okunmadan tek yönlü kanala girilmiyor (kilitlenme önlemi)');
   act('cell4Wall'); check(st.ch4.freqRead && note.includes('HÜCRE 4'), '2026: frekans okundu');
   act('ventEntry'); await wait(3000);
   check(tp && Math.hypot(tp[0] - 3.6, tp[1] + 12.6) < 0.01, '2026: kanaldan Hücre 0\'a geçildi');

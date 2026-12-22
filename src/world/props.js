@@ -123,6 +123,8 @@ export async function furnish(world, chapter, era, lib, quality, opts = {}) {
     });
   };
   const used = new Set();
+  const entries = []; // { col, objs: [] } — erişim denetimi gerekirse eşyayı geri almak için
+  let lastCol = null;
   let count = 0;
   for (const [name, n, o = {}] of set) {
     const T = tpl[name]; if (!T) continue;
@@ -139,6 +141,7 @@ export async function furnish(world, chapter, era, lib, quality, opts = {}) {
         if (fy === null || Math.abs(fy) > 0.7) continue;
         if (o.wall && Math.abs(c.dx) + Math.abs(c.dz) !== 1) continue;
         const obj = T.clone(true);
+        lastCol = null;
         const yaw = Math.atan2(-c.dx, -c.dz); // +Z odaya baksın
         const fallen = !past && o.fall && erand() < 0.45;
         obj.rotation.set(0, yaw + (past ? (erand() - 0.5) * 0.1 : (erand() - 0.5) * 0.5), 0);
@@ -177,7 +180,7 @@ export async function furnish(world, chapter, era, lib, quality, opts = {}) {
           let ok = true;
           for (let d = frontD; d <= frontD + 1.4; d += 0.15) if (inSolid(c.wx - c.dx * d, c.wz - c.dz * d)) { ok = false; break; }
           if (!ok) continue;
-          if (!gone && Math.min(sx, sz) > 0.22 && sy > 0.3) cols.push({ ...rect, prop: true });
+          if (!gone && Math.min(sx, sz) > 0.22 && sy > 0.3) { lastCol = { ...rect, prop: true }; cols.push(lastCol); }
         }
         used.add(ci);
         placed.push({ x: c.x, z: c.z });
@@ -186,6 +189,8 @@ export async function furnish(world, chapter, era, lib, quality, opts = {}) {
         prep(obj);
         group.add(obj);
         count++;
+        const entry = { col: lastCol, objs: [obj] };
+        if (lastCol) entries.push(entry);
         // masanın üstündekiler
         if (o.top && !fallen) {
           obj.updateMatrixWorld(true); box.setFromObject(obj);
@@ -200,13 +205,96 @@ export async function furnish(world, chapter, era, lib, quality, opts = {}) {
             const off = (ti - (o.top.length - 1) / 2) * 0.62;
             const cx = (box.min.x + box.max.x) / 2 + along[0] * off, cz = (box.min.z + box.max.z) / 2 + along[1] * off;
             t.position.set(cx - (tb.min.x + tb.max.x) / 2, topY - tb.min.y + 0.002, cz - (tb.min.z + tb.max.z) / 2);
-            prep(t); group.add(t); count++;
+            prep(t); group.add(t); count++; entry.objs.push(t);
           });
         }
         break;
       }
     }
   }
+  count -= keepReachable(world, entries, group);
   root.add(group);
   return count;
+}
+
+// ---------------------------------------------------------------------------
+// Erişim güvencesi (22.12, Bölüm 4 kontrolü): eşyalar rastgele yerleştiği için bazen dar bir odanın
+// girişini kapatıp bulmaca için gereken bir şaltere ulaşmayı engelleyebiliyordu. Yerleştirmeden sonra
+// başlangıçtan yürüyerek ulaşılabilen her etkileşim ve kapı eşyalarla da ulaşılabilir olmalı; değilse
+// yolu kapatan eşyalar (en yakından başlayarak) kaldırılır.
+// ---------------------------------------------------------------------------
+function keepReachable(world, entries, group) {
+  if (!entries.length || !world.spawnPoint) return 0;
+  const R = 0.32, step = 0.2;
+  const targets = [];
+  for (const it of world.interactables || []) {
+    const p = it.pos || (it.mesh && it.mesh.getWorldPosition(new THREE.Vector3()));
+    if (p) targets.push({ x: p.x, z: p.z, r: Math.max(0.6, (it.radius || 1.5) * 0.9) });
+  }
+  for (const d of Object.values(world.doors || {})) {
+    const c = d && (d.collider || d.col);
+    if (c) targets.push({ x: (c.minX + c.maxX) / 2, z: (c.minZ + c.maxZ) / 2, r: 1.0 });
+  }
+  if (!targets.length) return 0;
+  const all = world.colliders;
+  let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+  for (const c of all) { minX = Math.min(minX, c.minX); maxX = Math.max(maxX, c.maxX); minZ = Math.min(minZ, c.minZ); maxZ = Math.max(maxZ, c.maxZ); }
+  const W = Math.ceil((maxX - minX) / step) + 1, H = Math.ceil((maxZ - minZ) / step) + 1;
+  if (W * H > 400000) return 0;
+  const sp = world.spawnPoint();
+  const bfs = (useProps) => {
+    const cs = all.filter((c) => !c.doorId && !c.disabled && (useProps ? !c.removed : !c.prop));
+    const blocked = (x, z) => { for (const c of cs) { const nx = x < c.minX ? c.minX : x > c.maxX ? c.maxX : x, nz = z < c.minZ ? c.minZ : z > c.maxZ ? c.maxZ : z; if ((x - nx) ** 2 + (z - nz) ** 2 < R * R) return true; } return false; };
+    const seen = new Uint8Array(W * H), q = [];
+    const si = Math.round((sp.x - minX) / step), sj = Math.round((sp.z - minZ) / step);
+    if (si < 0 || sj < 0 || si >= W || sj >= H) return null;
+    seen[sj * W + si] = 1; q.push(si, sj);
+    for (let k = 0; k < q.length; k += 2) {
+      const i = q[k], j = q[k + 1];
+      for (let n = 0; n < 4; n++) {
+        const ni = i + (n === 0 ? 1 : n === 1 ? -1 : 0), nj = j + (n === 2 ? 1 : n === 3 ? -1 : 0);
+        if (ni < 0 || nj < 0 || ni >= W || nj >= H || seen[nj * W + ni]) continue;
+        if (blocked(minX + ni * step, minZ + nj * step)) continue;
+        seen[nj * W + ni] = 1; q.push(ni, nj);
+      }
+    }
+    return (t) => {
+      const ri = Math.ceil(t.r / step);
+      const ci = Math.round((t.x - minX) / step), cj = Math.round((t.z - minZ) / step);
+      for (let j = cj - ri; j <= cj + ri; j++) for (let i = ci - ri; i <= ci + ri; i++) {
+        if (i < 0 || j < 0 || i >= W || j >= H || !seen[j * W + i]) continue;
+        if (Math.hypot(minX + i * step - t.x, minZ + j * step - t.z) < t.r) return true;
+      }
+      return false;
+    };
+  };
+  const base = bfs(false);
+  if (!base) return 0;
+  const want = targets.filter(base);
+  let removed = 0;
+  for (let guard = 0; guard < 12; guard++) {
+    const now = bfs(true);
+    const lost = want.filter((t) => !now(t));
+    if (!lost.length) break;
+    const t = lost[0];
+    const live = entries.filter((e) => !e.col.removed);
+    const dist = (e) => Math.hypot((e.col.minX + e.col.maxX) / 2 - t.x, (e.col.minZ + e.col.maxZ) / 2 - t.z);
+    live.sort((a, b) => dist(a) - dist(b));
+    // önce tek başına kaldırılınca yolu açan eşyayı ara (gereksiz yere eşya silinmesin)
+    let best = null;
+    for (const e of live) {
+      e.col.removed = true;
+      const ok = bfs(true)(t);
+      e.col.removed = false;
+      if (ok) { best = e; break; }
+    }
+    if (!best) best = live[0]; // birkaç eşya birlikte kapatıyor: en yakından başlayarak kaldır
+    if (!best) break;
+    best.col.removed = true;
+    for (const o of best.objs) { group.remove(o); removed++; }
+  }
+  // kaldırılan engelleri çarpışma listesinden çıkar
+  for (let i = all.length - 1; i >= 0; i--) if (all[i].removed) all.splice(i, 1);
+  world._propStats = { ...(world._propStats || {}), removedForAccess: removed };
+  return removed;
 }

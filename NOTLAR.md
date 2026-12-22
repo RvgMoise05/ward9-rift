@@ -803,3 +803,17 @@ Testler: 13 senaryo, 287 OK, 0 hata. Konsol: iki zamanda 0 hata.
 
 Testler: 13 senaryo geçti (yeni saat kontrolü dahil). Konsol: iki zamanda 0 hata.
 **Sıradaki:** Bölüm 4.
+
+---
+
+### Claude Duet — 22.12.2026 · Bölüm 4 tam kontrolü
+
+**3 hata bulundu, düzeltildi:**
+1. **Eşyalar bakım odasını kapatabiliyordu (oyunu kilitleyebilirdi):** gerçekçi eşyalar duvar diplerine otomatik yerleşiyor; yerleşim kaçınılacak noktalara göre değiştiği için bir düzende bir dolap bakım odasının dar girişini kapattı, 1986 oyuncusu pervane şalterine ulaşamıyordu. `props.js` → `keepReachable()`: yerleştirmeden sonra başlangıçtan ulaşılabilen her etkileşim ve kapı eşyalarla da ulaşılabilir mi diye ızgara taraması; değilse yolu açan eşya (önce tek başına yolu açanı arayarak) kaldırılıyor. Bütün bölümlerde, her kalite değişiminde çalışıyor. Bu düzende 1 eşya kaldırıldı, 16 etkileşimin hepsine yeniden ulaşılıyor.
+2. **Tek yönlü kanalda kilitlenme:** 2026'da kanaldan Hücre 0'a geçince koridora dönüş enkazla kapalı. 1986 pervaneyi erken durdurursa 2026 oyuncusu Hücre 4 duvarındaki frekansı okumadan kanala girebiliyor, sonra 1986'ya söyleyecek frekansı kalmıyordu. Artık frekans okunmadan kanala girilmiyor (uyarı: "Önce Hücre 4'ün duvarında ne yazdığını görmelisin"). Teste eklendi (`bolum4-dunya`).
+3. **"Tecrit kuralları" notu okunamıyordu:** x=3,2'de, giriş odasının duvarının ardındaydı. Odanın içine (1,3; 18,4) alındı.
+
+**Görüntü:** kapitone hücre duvarları düz renkti ve fenerde bembeyaz bir düzlem gibi görünüyordu. Yeni `paddedWallTexture`: elmas dikişler, düğme çukurları, kabarık yastıklar (Yüksek kalitede normal haritasıyla kabartma); 2026'da sararmış, küflü, kan lekeli, içinden dolgu görünen yırtıklar ve tırnak izleri.
+
+Testler: 13 senaryo, 289 OK. Konsol: iki zamanda 0 hata.
+**Sıradaki:** Bölüm 5 ve final sahneleri.
