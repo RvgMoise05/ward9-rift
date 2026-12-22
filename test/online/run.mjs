@@ -21,6 +21,8 @@ const SCENARIOS = [
   ['Bölüm 4 dünyası ve bulmaca zinciri (tek oyuncu)', 'senaryolar/bolum4-dunya.mjs', null],
   ['Bölüm 5 (final) dünyası, çapalar ve üç son (tek oyuncu)', 'senaryolar/bolum5-dunya.mjs', null],
   ['Hikâye notları (tek oyuncu, iki zaman)', 'senaryolar/hikaye-notlari.mjs', null],
+  ['Sesli sohbet: V basılı tut konuş, arkadaşın sesi temiz gelir (2026 kurar)', 'senaryolar/telsiz-kurucu.mjs', 'senaryolar/telsiz-misafir.mjs'],
+  ['Kontrol noktası, kaldığın yerden devam ve altyazı (tek oyuncu)', 'senaryolar/kontrol-noktasi.mjs', null],
 ];
 const runOne = (name, scen, shared) => new Promise((resolve) => {
   const p = spawn(process.execPath, ['--import', './register.mjs', 'player.mjs', name, scen, String(PORT), shared], { cwd: here });

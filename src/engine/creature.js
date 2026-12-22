@@ -422,6 +422,13 @@ export class Stalker {
     this.remoteSeen = performance.now();
   }
 
+  /** Dışarıdan bir ses (ör. oyuncu telsizde bağırdı): kovalamıyorsa o noktaya bakmaya gider. */
+  hearAt(x, z) {
+    if (!this.mesh || this.state === 'chase' || this.state === 'dormant' || this.state === 'gone' || this.cooldown > 0) return false;
+    this.state = 'investigate'; this._goTo(x, z, false); this.lookTimer = 4;
+    return true;
+  }
+
   // ---------------------------------------------------------------- yardımcılar
   _blocked(x, z, ignoreDoors = true) {
     for (const c of this.d.world.colliders) {
@@ -725,6 +732,7 @@ export class Stalker {
         this.d.audio.screech(0.35);
         const sh = this._spatial(px, pz); // Claude Duet: seni gördüğü an çığlık atar
         this.d.audio.creatureShriek?.(0.25 + 0.35 * Math.max(0, 1 - sh.dist / 20), sh.pan);
+        this.d.sub?.('[Nöbetçi çığlık atıyor]', sh.pan);
         this.d.jumpscare.tension = Math.min(1, this.d.jumpscare.tension + 0.3);
       }
       this.state = 'chase';
@@ -790,7 +798,7 @@ export class Stalker {
     if (this.moanAcc < 0) {
       this.moanAcc = 14 + Math.random() * 14;
       const far = Math.max(0, 1 - dist / 26);
-      if (this.state !== 'chase' && far > 0.05) this.d.audio.creatureMoan?.(0.08 + far * far * 0.35, sp.pan);
+      if (this.state !== 'chase' && far > 0.05) { this.d.audio.creatureMoan?.(0.08 + far * far * 0.35, sp.pan); if (far > 0.25) this.d.sub?.('[uzakta bir inleme]', sp.pan); }
     }
     const near = Math.max(0, 1 - dist / 12);
     this.d.jumpscare.tension = Math.max(this.d.jumpscare.tension, near * 0.9);

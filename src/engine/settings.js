@@ -6,7 +6,7 @@
 // ============================================================================
 
 const KEY = 'ward9-ayarlar';
-const DEFAULTS = { sens: 1, bright: 1, volume: 0.9, quality: 'yuksek', invertY: false, reduceFlash: false, showFps: false };
+const DEFAULTS = { sens: 1, bright: 1, volume: 0.9, quality: 'yuksek', invertY: false, reduceFlash: false, showFps: false, subtitles: true };
 
 export class Settings {
   constructor() {
@@ -64,6 +64,7 @@ export class Settings {
     row('Grafik kalitesi', q, 'Yüksek: ışık parlaması, gerçekçi yüzeyler, gölgeler, toz. Çok yüksek: buna köşe gölgeleri ve daha keskin dokular eklenir.');
     row('Fareyi ters çevir (Y)', check('invertY'));
     row('Yanıp sönmeyi azalt', check('reduceFlash'), 'Ani ışık flaşlarını ve titreşen ekranı yumuşatır (ışığa duyarlıysan aç).');
+    row('Ses altyazıları', check('subtitles'), 'Fısıltıları, adımları ve önemli sesleri yönüyle birlikte yazar.');
     row('FPS göstergesi', check('showFps'), 'Sol altta saniyedeki kare sayısını gösterir (50 ve üstü akıcıdır).');
     container.appendChild(box);
   }

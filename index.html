@@ -81,6 +81,7 @@
       </div>
 
       <div class="menu hidden" id="menu-solo">
+        <button class="btn primary hidden" id="btn-continue">Kaldığın yerden devam <small id="continue-info"></small></button>
         <div class="panel-title">Bölüm 1 — Kabul &amp; Karantina Koridoru</div>
         <div class="role-row">
           <button class="role past" data-solo="past"><b>1986</b><span>GEÇMİŞ</span></button>
@@ -120,6 +121,7 @@
           <span><kbd>E</kbd></span><span>Etkileşim / Kapı</span>
           <span><kbd>F</kbd></span><span>El feneri aç / kapat</span>
           <span><kbd>1</kbd>–<kbd>4</kbd></span><span>Telsiz hızlı mesajları</span>
+          <span><kbd>V</kbd> basılı</span><span>Arkadaşınla sesli konuş (online; 2026'da bağırırsan Nöbetçi duyar)</span>
           <span><kbd>T</kbd></span><span>Zaman Kayması (yalnızca tek başına)</span>
           <span><kbd>N</kbd></span><span>Görev listesini göster / gizle</span>
           <span><kbd>M</kbd></span><span>Sesi kapat / aç</span>
@@ -157,6 +159,9 @@
       <div id="radio-log"></div>
     </div>
     <div id="subtitle" class="hidden"></div>
+    <div id="sound-subs" aria-live="polite"></div>
+    <div id="voice-hud" class="hidden"><span class="mic"></span><b id="voice-text">KONUŞMAK İÇİN V BASILI TUT</b><i id="voice-bar"></i></div>
+    <div id="checkpoint-toast" class="hidden">KONTROL NOKTASI</div>
     <div id="inventory" class="hidden"></div>
     <div id="chapter-title" class="hidden"><small id="chapter-num">BÖLÜM 1</small><b id="chapter-name">KABUL &amp; KARANTİNA KORİDORU</b></div>
     <div id="solo-hint" class="hidden">Tek başına test: <kbd>T</kbd> ile zaman değiştir</div>

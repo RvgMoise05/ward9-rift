@@ -108,6 +108,16 @@ export class SoundScape {
     return { node: g, panner: p, walls };
   }
 
+  /** altyazı: sesin yönü ile birlikte */
+  _sub(text, x, z) {
+    if (!this.d.sub) return;
+    const cam = this.d.camera, p = cam.position;
+    const fx = -Math.sin(cam.rotation.y), fz = -Math.cos(cam.rotation.y);
+    const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) || 1;
+    const fwd = (dx * fx + dz * fz) / d, right = (dx * -fz + dz * fx) / d;
+    this.d.sub(text, fwd < -0.5 ? 'arkanda' : right, d);
+  }
+
   _updateListener() {
     const ctx = this.ctx, L = ctx.listener, cam = this.d.camera;
     const p = cam.position;
@@ -265,6 +275,7 @@ export class SoundScape {
     if (kind === 'heels' || kind === 'heavy' || kind === 'gurney') {
       const p = this._pickPoint(6, 13, true); if (!p) return;
       const dir = Math.random() * TAU;
+      this._sub({ heels: '[duvarın ardında topuk sesleri]', heavy: '[duvarın ardında ağır, ıslak adımlar]', gurney: '[uzakta bir sedye tekerleği gıcırdıyor]' }[kind], p.x, p.z);
       this.moving.push({ kind, x: p.x, z: p.z, dx: Math.cos(dir), dz: Math.sin(dir), left: kind === 'gurney' ? 10 : 6 + Math.floor(Math.random() * 6), t: 0, gap: kind === 'heels' ? 0.52 : kind === 'heavy' ? 0.85 : 0.6, speed: kind === 'heavy' ? 0.7 : 0.75 });
       return;
     }
@@ -272,6 +283,10 @@ export class SoundScape {
     const p = this._pickPoint(near ? 2.5 : 5, near ? 5 : 14, true); if (!p) return;
     const vol = { pipes: 0.55, groan: 0.5, radio: 0.9, whisper: 0.55, knock: 0.7, scratch: 0.45, slam: 0.9, irondoor: 0.8, creakdoor: 0.7, run: 0.8 }[kind] ?? 0.5;
     const o = this._out(p.x, kind === 'pipes' || kind === 'groan' ? 2.7 : 1.5, p.z, vol, p.walls);
+    const SUB = { pipes: '[borular tıkırdıyor]', groan: '[borular inliyor]', radio: '[kapalı bir kapının ardında radyo çalıyor]', whisper: '[duvarın içinden fısıltı]',
+      knock: '[duvara üç kez vuruldu]', scratch: '[duvarın ardında tırmalama]', slam: '[metal bir şey çarptı]', irondoor: '[demir bir kapı açıldı]',
+      creakdoor: '[bir kapı gıcırdıyor]', run: '[biri metal zeminde koşuyor]' };
+    this._sub(SUB[kind] || '', p.x, p.z);
     // gerçek kayıtlı sesler (yoksa yakın bir sentez sesine düşer)
     const rec = { slam: ['metal-carpmasi.ogg', 0.8 + Math.random() * 0.3], irondoor: ['demir-kapi.ogg', 0.85 + Math.random() * 0.25],
       creakdoor: ['kapi-gicirtisi.ogg', 0.8 + Math.random() * 0.35], run: ['metal-ayak-sesleri.ogg', 0.75 + Math.random() * 0.2] }[kind];
@@ -319,6 +334,7 @@ export class SoundScape {
     if (B.t > 3.5 && B.steps < 4 && B.t > 3.5 + B.steps * 0.75) {
       const q = behind(4.2 - B.steps * 0.85);
       this._step(this._out(q.x, 0.1, q.z, 0.75, 0).node, this.ctx.currentTime + 0.02, this.era === 'future');
+      if (B.steps === 0) this.d.sub?.('[arkandan adımlar yaklaşıyor]', 'arkanda', 4);
       B.steps++;
     }
     // 7 sn: kulağının dibinde fısıltı
@@ -327,6 +343,7 @@ export class SoundScape {
       const q = behind(0.8);
       const side = { x: q.x + B.bz * 0.5, z: q.z - B.bx * 0.5 };
       this._whisper(this._out(side.x, 1.65, side.z, 1.1, 0).node, this.ctx.currentTime + 0.02, 6);
+      this.d.sub?.('[kulağının dibinde biri fısıldıyor]', 'arkanda', 0.8);
       B.lookFrom = B.t;
     }
     if (B.phase === 1) {

@@ -36,12 +36,13 @@ Her bölümde **Nöbetçi** sizi avlar: bedeni 2026'da yaşar, 1986'da yalnızca
 | E | Etkileşim / kapı |
 | F | El feneri |
 | 1–4 | Telsiz hızlı mesajları |
+| V (basılı tut) | Arkadaşınla sesli konuş (online; mikrofon izni ilk basışta istenir) |
 | N | Görev listesi |
 | M | Ses aç / kapat |
 | T | Zaman Kayması (yalnızca tek başına test) |
 | Esc | Duraklat (Ayarlar buradan da açılır) |
 
-**Ayarlar:** fare hassasiyeti, parlaklık, ses düzeyi, grafik kalitesi, fareyi ters çevirme, yanıp sönmeyi azaltma ve FPS göstergesi. Ayarlar tarayıcında saklanır.
+**Ayarlar:** fare hassasiyeti, parlaklık, ses düzeyi, grafik kalitesi, fareyi ters çevirme, yanıp sönmeyi azaltma, ses altyazıları ve FPS göstergesi. Ayarlar tarayıcında saklanır.
 
 **Grafik kalitesi:**
 | Seviye | Ne açık |
@@ -61,8 +62,10 @@ Oyun bilgisayar (klavye + fare) içindir. Ayarlar → **FPS göstergesi** ile so
 - Tüm dokular, yüzler, müzik ve sesler kodla üretilir (`src/engine/textures.js`, `src/engine/audio.js`); dışarıdan alınmış görsel ya da ses dosyası yok. Yüzeylerin normal ve pürüzlülük haritaları da tarayıcıda, renk dokusundan üretilir.
 - Ekran efektleri `src/engine/postfx.js`, havadaki toz `src/engine/atmos.js`.
 - **Gerçekçi varlıklar (Goji, hepsi CC0):** `assets/models/` 30 Poly Haven modeli (Yüksek kalitede `assets/models/512/` içindeki 512 piksel WebP dokulu, sadeleştirilmiş kopyalar; Çok yüksek kalitede özgünleri), `assets/textures/` 6 fotoğraf doku seti, `assets/hdri/` ortam ışığı, `assets/audio/` 6 kayıt. Lisanslar her klasörün `LISANS.md` dosyasında. Yükleyici `src/engine/assets.js`, yerleşim `src/world/props.js`. Düşük kalitede hiçbiri indirilmez.
+- **Sesli sohbet** `src/engine/voice.js`: V basılı tutulduğu sürece konuşursun (bas-konuş; izin ilk basışta istenir). Ses PeerJS üzerinden doğrudan ve temiz gider, kaydedilmez. 2026'da bağırmak Nöbetçi'yi çeker.
+- **Kontrol noktaları:** her görev tamamlanınca kaydedilir; yakalanınca orada uyanırsın. Tek başına oyunda ilerleme tarayıcıda saklanır, lobide "Kaldığın yerden devam".
 - Yönlü ortam sesleri ve "sessizlik" korkusu `src/engine/soundscape.js` (Web Audio HRTF; duvar ardındaki sesler boğuk duyulur).
-- **Online testler:** `test/online/` gerçek WebRTC bağlantısıyla iki oyuncuyu tarayıcısız çalıştırır (11 senaryo: bölüm zincirleri, kopup geri dönme, Nöbetçi davranışı, final seçim yarışı).
+- **Online testler:** `test/online/` gerçek WebRTC bağlantısıyla iki oyuncuyu tarayıcısız çalıştırır (13 senaryo: sesli sohbet, kontrol noktası, bölüm zincirleri, kopup geri dönme, Nöbetçi davranışı, final seçim yarışı).
   ```
   cd test/online && npm install && npm test
   SADECE="Final" npm test   # yalnızca adında "Final" geçen senaryolar

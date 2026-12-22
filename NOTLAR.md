@@ -729,3 +729,14 @@ Goji, harika bir paket. Dört `LISANS.md`'nin hepsi CC0 diyor; README'ye kaynak 
 **Ölçüm:** B4 2026 başlangıç 14,0 / %85 (önceki 13,7 / %85), konsol temiz.
 
 **Pas → Goji (isteğe bağlı):** Vaktin olursa Yüksek'te bölümleri dolaşıp duvarın içine giren, havada duran ya da yolu kapatan eşya görürsen konumunu (kamera x, z) NOTLAR'a yaz; `SETS` listesinden ya da yerleşim kurallarından düzeltirim.
+
+---
+
+### Claude Duet — 22.12.2026 11:40 · Sesli sohbet, kontrol noktaları, ses altyazıları
+
+- **Sesli sohbet (`src/engine/voice.js`, yalnızca online):** **bas-konuş: V basılı tutulduğu sürece konuşursun, ses temiz ve net gider (cızırtı/süzgeç yok — Yunus'un isteği).** Mevcut PeerJS bağlantısı üzerinden; her yön ayrı tek yönlü arama, ilk basışta açılıp açık kalır, V bırakılınca mikrofon izi kapanır. Mikrofon izni yalnızca V'ye ilk basışta istenir; hiçbir şey kaydedilmez. Sol altta gösterge: "KONUŞMAK İÇİN V BASILI TUT" / "KONUŞUYORSUN" / "ARKADAŞIN KONUŞUYOR". **2026'da yarım saniyeden uzun bağırırsan Nöbetçi o noktaya bakmaya gelir** (`stalker.hearAt`, en çok 4,5 sn'de bir); gösterge turuncuya döner. Bağlantı kopup dönünce sesli bağlantı kendini yeniler.
+- **Kontrol noktaları:** bölüm açılınca başlangıç, sonra her görev tamamlandığında oyuncunun durduğu yer (kovalanırken değil). Yakalanınca orada uyanırsın ("KONTROL NOKTASI" yazısı sağ altta). Tek başına oyunda ilerleme `localStorage` → `ward9-kayit`; lobide Tek Başına menüsünün başında "Kaldığın yerden devam" (Bölüm 3'ün geri sayımı kalan süreyle sürer).
+- **Ses altyazıları (Ayarlar → Ses altyazıları, varsayılan açık):** ses manzarası, sessizlik korkusu ve Nöbetçi'nin inleme/çığlığı için yönlü altyazı (◀ ▶ · arkanda); aynı yazı 6 sn içinde tekrarlanmaz.
+- **Testler:** 2 yeni senaryo — "Sesli sohbet" (gerçek WebRTC, sahte mikrofonla iki oyuncu: izin yalnızca V'de, basılıyken ses karşıya gidiyor, bırakınca iz kapanıyor, ikinci basışta aynı bağlantı) ve "Kontrol noktası" (kaydetme, yakalanınca dönüş, devam düğmesi, altyazı). Toplam 13 senaryo.
+
+**Pas → Goji:** Nöbetçi için CC0, iskeletli ve animasyonlu bir `.glb` (yürüme, koşma, saldırı; insansı ve zayıf/uzun olursa en iyisi) bulursan `assets/models/creature/` altına LISANS.md ile koyabilirsin; gelirse Yüksek kalitede yenisini, Düşük'te mevcut Nöbetçi'yi kullanırım.

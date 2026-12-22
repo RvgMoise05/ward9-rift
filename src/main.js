@@ -20,6 +20,7 @@ import { DustMotes } from './engine/atmos.js';
 import { SoundScape } from './engine/soundscape.js';
 import { AssetLib } from './engine/assets.js';
 import { furnish } from './world/props.js';
+import { VoiceRadio } from './engine/voice.js';
 import { surfaceMaps } from './engine/textures.js';
 
 // ---------------------------------------------------------------------------
@@ -230,6 +231,7 @@ const scape = new SoundScape({
   audio, camera, jumpscare,
   getWorld: () => world,
   say: (t, sec) => say(t, sec),
+  sub: (t, dir, d) => soundSub(t, dir, d),
   canScare: () => G.flashOn && !G.cinematic && !G.endingShown,
 });
 
@@ -238,9 +240,11 @@ const stalker = new Stalker({
   scene, audio, world, jumpscare, camera,
   send: (m) => { if (G.mode === 'online' && G.net) G.net.send(m); },
   say: (t, sec) => say(t, sec),
+  sub: (t, pan) => soundSub(t, pan, 0),
   onCatch: () => {
     // Adil korku: ilerleme silinmez, oyuncu Kabul Salonu'nda uyanır
-    const sp = world.spawnPoint();
+    const cp = G.checkpoint && G.checkpoint.chapter === G.chapter && G.checkpoint.era === G.era && !collides(G.checkpoint.x, G.checkpoint.z) ? G.checkpoint : null;
+    const sp = cp || world.spawnPoint();
     camera.position.set(sp.x, 1.66, sp.z); G.yaw = sp.yaw; G.pitch = 0;
     G.battery = Math.max(G.battery, 35);
     const wakeUp = {
@@ -249,7 +253,8 @@ const stalker = new Stalker({
       4: 'Kapitone bir duvara çarptın… sonra karanlık. Koğuşun girişinde, dezenfeksiyon kokusu içinde uyanıyorsun.',
       5: 'Çekirdeğin ışığı gözlerini yaktı… sonra karanlık. Merdivenin dibinde, kulaklarında uğultuyla uyanıyorsun.',
     };
-    say(wakeUp[G.chapter] || 'Soğuk parmaklar… sonra karanlık. Kabul salonunun zemininde, nefes nefese uyanıyorsun.', 5.5);
+    if (cp) say('Soğuk parmaklar… sonra karanlık. Son durduğun yerde, nefes nefese uyanıyorsun. İlerlemen yerinde.', 5.5);
+    else say(wakeUp[G.chapter] || 'Soğuk parmaklar… sonra karanlık. Kabul salonunun zemininde, nefes nefese uyanıyorsun.', 5.5);
     if (G.mode === 'online') radioLog('sys', 'Telsize çığlığın gitti. Arkadaşın neler olduğunu duydu.');
   },
 });
@@ -453,6 +458,24 @@ document.querySelectorAll('#lobby [data-solo-ch5]').forEach((btn) => {
 });
 $('join-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') doJoin(); });
 
+// Claude Duet (22.12): tek başına oyunda kaldığın yerden devam (son kontrol noktası tarayıcıda saklanır)
+function readSave() { try { const v = JSON.parse(localStorage.getItem('ward9-kayit') || 'null'); return v && v.v === 1 && v.state ? v : null; } catch (e) { return null; } }
+function refreshContinue() {
+  const b = $('btn-continue'); if (!b) return;
+  const sv = readSave();
+  b.classList.toggle('hidden', !sv);
+  if (sv) $('continue-info').textContent = 'Bölüm ' + sv.chapter + ' · ' + (sv.era === 'past' ? '1986' : '2026') + ' · ' + new Date(sv.at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+}
+$('btn-continue')?.addEventListener('click', () => {
+  const sv = readSave(); if (!sv) return;
+  // Bölüm 3'ün geri sayımı: kayıtta kalan süre korunur
+  if (sv.state.ch3 && sv.state.ch3.clockStartAt) sv.state.ch3.clockStartAt += Date.now() - sv.at;
+  audio.init();
+  startGame('solo', sv.era, sv.chapter, { state: sv.state });
+  if (sv.cp && sv.cp.chapter === G.chapter && !collides(sv.cp.x, sv.cp.z)) { camera.position.set(sv.cp.x, 1.66, sv.cp.z); G.yaw = sv.cp.yaw; G.checkpoint = sv.cp; }
+});
+document.querySelector('#lobby [data-action="solo"]')?.addEventListener('click', refreshContinue);
+
 async function doHost(role) {
   const net = new NetSession();
   pendingNet = net;
@@ -540,6 +563,8 @@ function setupNetHandlers(net) {
   net.on('data', (msg) => handleNetMessage(msg));
   net.on('close', () => onPartnerLost());
   net.on('error', (err) => console.warn('net error', err));
+  voice.attach(net);
+  net.on('open', () => { voice.attach(net); voice.reconnect(); });
 }
 
 function onPartnerBack() {
@@ -598,6 +623,7 @@ function loadChapter(num) {
   const sp = world.spawnPoint();
   camera.position.set(sp.x, 1.66, sp.z);
   G.yaw = sp.yaw; G.pitch = 0;
+  G.checkpoint = { chapter: ch, era: G.era, x: sp.x, z: sp.z, yaw: sp.yaw };
 
   if (ui.objTitle) ui.objTitle.textContent = CHAPTER_INFO[ch].obj;
   updateEraBadge();
@@ -637,11 +663,11 @@ function loadChapter(num) {
   }
 }
 
-function startGame(mode, role, chapterNum = 1) {
+function startGame(mode, role, chapterNum = 1, opts = {}) {
   G.mode = mode;
   G.myRole = role;
   G.era = role;
-  if (mode === 'solo') G.state = createFullState();
+  if (mode === 'solo') G.state = opts.state ? { ...createFullState(), ...opts.state } : createFullState();
   const targetCh = mode === 'online' ? (G.state.chapter || 1) : chapterNum;
   G.holdingCard = false;
   ch1World.cardHeldLocal = false;
@@ -657,6 +683,8 @@ function startGame(mode, role, chapterNum = 1) {
   ui.hud.classList.remove('hidden');
   ui.soloHint.classList.toggle('hidden', mode !== 'solo');
   ui.partnerHud.classList.toggle('hidden', mode !== 'online');
+  $('voice-hud')?.classList.toggle('hidden', mode !== 'online'); $('voice-hud')?.classList.add('off');
+  if ($('voice-text')) $('voice-text').textContent = 'KONUŞMAK İÇİN V BASILI TUT';
   ui.partnerHud.classList.remove('off');
   ui.partnerText.textContent = 'Arkadaşın bağlı · ' + (role === 'past' ? 'O: 1986 GEÇMİŞ' : 'O: 2026 GELECEK');
   ui.radioLog.innerHTML = '';
@@ -713,6 +741,7 @@ function updateEraBadge() {
 
 function returnToLobby() {
   G.playing = false;
+  voice.shutdown();
   if (G.net) { G.net.close(); G.net = null; }
   audio.stopAmbience();
   document.exitPointerLock?.();
@@ -1242,6 +1271,64 @@ function showNote(title, body) {
 }
 
 let subtitleTimer = null;
+// Claude Duet (22.12): ses altyazıları — yönüyle birlikte (Ayarlar → Ses altyazıları)
+let subLast = {};
+function soundSub(text, dir, dist) {
+  if (!text || !settings.get('subtitles') || !G.playing) return;
+  const now = performance.now();
+  if (subLast[text] && now - subLast[text] < 6000) return;
+  subLast[text] = now;
+  const box = $('sound-subs'); if (!box) return;
+  const el = document.createElement('div');
+  let arrow = '';
+  if (dir === 'arkanda') arrow = 'arkanda';
+  else if (typeof dir === 'number') arrow = dir < -0.35 ? '◀' : dir > 0.35 ? '▶' : '';
+  if (arrow === 'arkanda') { el.textContent = text + ' '; const d = document.createElement('span'); d.className = 'dir'; d.textContent = '· arkanda'; el.appendChild(d); }
+  else if (arrow === '◀') { const d = document.createElement('span'); d.className = 'dir'; d.textContent = '◀'; el.appendChild(d); el.appendChild(document.createTextNode(text)); }
+  else if (arrow === '▶') { el.textContent = text; const d = document.createElement('span'); d.className = 'dir'; d.textContent = '▶'; el.appendChild(d); }
+  else el.textContent = text;
+  box.appendChild(el);
+  while (box.children.length > 3) box.firstChild.remove();
+  setTimeout(() => el.classList.add('out'), 3200);
+  setTimeout(() => el.remove(), 3900);
+}
+
+// Claude Duet (22.12): oyun içi sesli sohbet — V basılı tut, konuş (temiz ses; Yunus'un isteği)
+const voice = new VoiceRadio({
+  audio,
+  getNet: () => G.net,
+  volume: () => settings.get('volume'),
+  onState: (st) => {
+    const hud = $('voice-hud'); if (!hud) return;
+    hud.classList.toggle('hidden', G.mode !== 'online');
+    hud.classList.toggle('off', !st.on);
+    const t = $('voice-text');
+    const errs = { 'izin-yok': 'MİKROFON İZNİ VERİLMEDİ', 'desteklenmiyor': 'TARAYICI MİKROFONU DESTEKLEMİYOR', 'bagli-degil': 'ARKADAŞIN BAĞLI DEĞİL', hata: 'MİKROFON AÇILAMADI' };
+    if (t) t.textContent = st.err ? errs[st.err] || 'MİKROFON AÇILAMADI' : st.on ? 'KONUŞUYORSUN' : st.hearing && voice.remoteLevel > 0.08 ? 'ARKADAŞIN KONUŞUYOR' : 'KONUŞMAK İÇİN V BASILI TUT';
+    hud.classList.toggle('hearing', !st.on && voice.remoteLevel > 0.08);
+    if (st.on && !G._voiceTold && G.era === 'future') { G._voiceTold = true; say('Arkadaşın seni duyuyor… ama yüksek sesle konuşursan Nöbetçi de duyabilir.', 5); }
+  },
+  onLoud: () => {
+    if (G.era !== 'future' || !G.playing) return;
+    if (stalker.hearAt && stalker.hearAt(camera.position.x, camera.position.z)) soundSub('[Nöbetçi sesini duydu]', null);
+  },
+});
+
+// Claude Duet (22.12): kontrol noktaları — yakalanınca bölüm başına değil son kontrol noktasına dönülür
+function saveCheckpoint(show = true) {
+  if (!G.playing) return;
+  const p = camera.position;
+  if (stalker.state === 'chase') return; // kovalanırken kaydetme
+  G.checkpoint = { chapter: G.chapter, era: G.era, x: p.x, z: p.z, yaw: G.yaw };
+  if (show) {
+    const el = $('checkpoint-toast');
+    if (el) { el.classList.add('hidden'); void el.offsetWidth; el.classList.remove('hidden'); clearTimeout(saveCheckpoint._t); saveCheckpoint._t = setTimeout(() => el.classList.add('hidden'), 3100); }
+  }
+  if (G.mode === 'solo') {
+    try { localStorage.setItem('ward9-kayit', JSON.stringify({ v: 1, chapter: G.chapter, era: G.era, state: G.state, cp: G.checkpoint, at: Date.now() })); } catch (e) {}
+  }
+}
+
 function say(text, seconds = 3.5) {
   ui.subtitle.textContent = text;
   ui.subtitle.classList.remove('hidden');
@@ -1340,6 +1427,10 @@ function updateObjectives() {
     ui.objList.appendChild(li);
   }
   updateInventory();
+  const doneN = items.filter((it) => it.done).length;
+  const key = G.chapter + '-' + G.era;
+  if (G._cpKey !== key) { G._cpKey = key; G._cpDone = doneN; }
+  else if (doneN > (G._cpDone || 0)) { G._cpDone = doneN; saveCheckpoint(true); }
 }
 
 function updateInventory() {
@@ -1479,6 +1570,7 @@ window.addEventListener('keydown', (e) => {
   keys.add(k);
   if (e.repeat) return;
   if (k === 'f') toggleFlashlight();
+  else if (k === 'v' && G.mode === 'online') voice.press();
   else if (k === 'e') interact();
   else if (k === 't') shiftTimeline();
   else if (k === 'n') ui.objectives.classList.toggle('hidden');
@@ -1486,8 +1578,8 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'm') { const muted = audio.toggleMute(); say(muted ? 'Ses kapalı' : 'Ses açık', 1.5); }
   else if (['1', '2', '3', '4'].includes(k)) sendRadio(Number(k));
 });
-window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
-window.addEventListener('blur', () => keys.clear());
+window.addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); keys.delete(k); if (k === 'v') voice.release(); });
+window.addEventListener('blur', () => { keys.clear(); voice.release(); });
 
 document.addEventListener('mousemove', (e) => {
   if (!G.playing || G.paused || G.modal) return;
@@ -1952,6 +2044,8 @@ function animate() {
 
     // jumpscare yönetmeni
     const shake = jumpscare.update(dt, { danger: dangerLevel(), moving });
+    voice.update(dt);
+    if (voice.on) { const vb = $('voice-bar'); if (vb) vb.style.setProperty('--lv', Math.round(voice.level * 100) + '%'); $('voice-hud')?.classList.toggle('loud', voice.level > 0.55 && G.era === 'future'); }
     scape.update(dt, { active: active && !G.endingShown, chasing: stalker.state === 'chase', tension: jumpscare.tension });
     stalker.update(dt, {
       active: active && !G.endingShown, era: G.era, mode: G.mode, state: G.state,
@@ -2055,7 +2149,7 @@ animate();
 
 // Hata ayıklama / test kancası (geliştirme için)
 window.WARD9 = {
-  postfx, dust, scape, setLobbyEra, showEraCard,
+  postfx, dust, scape, setLobbyEra, showEraCard, voice,
   G, scene, camera, jumpscare, audio, stalker, frozen, game, SECURITY_CODE,
   get world() { return world; },
   get toneLeakT() { return toneLeakT; },
