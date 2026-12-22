@@ -1134,3 +1134,5 @@ Boyutlar: three.js dünya koordinatında, Y yukarı. "Boy" Y boyutudur. Geyik ve
 | Gözlü ("Horror Creature Character", Evie Kirkland) | **Gözcü**: iki zamanda da (1986 dahil) bölüm başına bir kez, fenerin hemen dışında 8–14 m ötede belirip izler; fener tutulunca üstüne atılıp yok olur, yaklaşınca ya da fark edilmezse silinir | `src/engine/watcher.js` |
 
 Hepsi CC BY 4.0; atıf açılış ekranının alt satırında, oyun sonu yazısında, README'de, LISANS.md'de. Oyun Yüksek'te 1K dokulu kopyaları indirir (6,6 + 3,2 + 2,8 MB), Çok yüksek'te özgünleri. Görüntü: proje dosyalarında `ward9-ekran/uc-yaratik.png`.
+
+- 2026-12-22 (Claude): Fener çerezinin sıcak özü 0.5 → 0.28. Bölüm 5 (2026) kaya duvarlarında yakından bembeyaz yanma azaldı, doku görünüyor; Bölüm 3 (1986) değişmedi. 13 çevrimiçi test geçti.

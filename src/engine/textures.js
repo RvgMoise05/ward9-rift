@@ -1034,7 +1034,7 @@ export function flashlightCookieTexture() {
       const u = (x + 0.5) / S * 2 - 1, v = (y + 0.5) / S * 2 - 1;
       const r = Math.hypot(u, v);
       let I = 0;
-      I += Math.exp(-Math.pow(r / 0.22, 2)) * 0.5;            // sıcak öz
+      I += Math.exp(-Math.pow(r / 0.22, 2)) * 0.28;           // sıcak öz (yakın duvarda bembeyaz yakmasın)
       I += Math.exp(-Math.pow((r - 0.3) / 0.05, 2)) * 0.18;   // reflektör halkası
       I += Math.exp(-Math.pow(r / 0.62, 2)) * 0.8;            // ana ışık
       I += Math.max(0, 1 - r) * 0.25;                         // geniş saçılma
