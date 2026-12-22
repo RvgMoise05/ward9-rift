@@ -54,7 +54,8 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
-renderer.shadowMap.enabled = false;
+renderer.shadowMap.enabled = false; // Claude Duet: Yüksek kalitede açılır (yalnızca fener gölge düşürür, bkz. applyShadows)
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.05, 80);
@@ -75,6 +76,13 @@ flashTarget.position.set(0, 0, -6);
 camera.add(flashlight);
 camera.add(flashTarget);
 flashlight.target = flashTarget;
+// Fenerin gölgesi: tek gölge kaynağı fener. Fener göz hizasının biraz sağında/altında olduğu için,
+// bir şey önünden geçince gölgesi duvarda oyuncunun gördüğünden daha büyük ve kaymış düşer.
+flashlight.shadow.mapSize.set(1024, 1024);
+flashlight.shadow.camera.near = 0.15;
+flashlight.shadow.camera.far = 22;
+flashlight.shadow.bias = -0.0006;
+flashlight.shadow.normalBias = 0.03;
 // fenerin yakın çevreyi hafif aydınlatması
 const fillLight = new THREE.PointLight(0xffe6c0, 0, 3.5, 2);
 camera.add(fillLight);
@@ -176,12 +184,32 @@ const stalker = new Stalker({
 // Oyuncu ayarları (Claude Duet, src/engine/settings.js): hassasiyet, parlaklık, ses, kalite, ışığa duyarlı mod
 const settings = new Settings();
 // Pozlama: oyuncunun parlaklık ayarı × bölümün kendi pozlaması (B4/B5 2026 dokuları çok koyu olduğu için daha yüksek)
+// Gölgeler (Claude Duet, 22.12): Yüksek kalitede fener gölgesi; dünya ve Nöbetçi gölge düşürür.
+function markShadows(root) {
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = o.material;
+    const transparent = m && (Array.isArray(m) ? m.some((x) => x.transparent) : m.transparent);
+    o.castShadow = !transparent;
+    o.receiveShadow = true;
+  });
+}
+function applyShadows() {
+  const on = settings.get('quality') !== 'dusuk';
+  const changed = renderer.shadowMap.enabled !== on;
+  renderer.shadowMap.enabled = on;
+  flashlight.castShadow = on;
+  if (on && world && world.root) markShadows(world.root);
+  if (on && stalker && stalker.mesh) stalker.mesh.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
+  if (changed) scene.traverse((o) => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.needsUpdate = true; }); });
+}
 function applyExposure() { renderer.toneMappingExposure = 1.05 * settings.get('bright') * ((world && world.exposure) || 1); }
 settings.onChange((k, val, v) => {
   applyExposure();
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, v.quality === 'dusuk' ? 1 : 1.75));
   if (k === 'quality') renderer.setSize(window.innerWidth, window.innerHeight);
   audio.setVolume?.(v.volume);
+  if (k === 'quality' || k === null) applyShadows();
   jumpscare.reduceFlash = !!v.reduceFlash;
   document.body.classList.toggle('az-flas', !!v.reduceFlash);
 });
@@ -390,6 +418,7 @@ function loadChapter(num) {
   world.applyState(G.state);
   world.createEcho();
   applyExposure();
+  applyShadows();
 
   const sp = world.spawnPoint();
   camera.position.set(sp.x, 1.66, sp.z);
@@ -524,6 +553,7 @@ function shiftTimeline() {
   world.applyState(G.state);
   world.createEcho();
   applyExposure();
+  applyShadows();
   // konum aynı kalır; duvar içine düşmemek için güvenli değilse spawn
   camera.position.set(pos.x, 1.66, pos.z);
   if (collides(camera.position.x, camera.position.z)) { const sp = world.spawnPoint(); camera.position.set(sp.x, 1.66, sp.z); }
@@ -1325,6 +1355,23 @@ function collides(x, z) {
   return false;
 }
 
+// Bakış yönünde en yakın duvara olan uzaklığa göre fener çarpanı (1,4 m'den uzaksa 1)
+const _fwdTmp = new THREE.Vector3();
+function nearWallFactor() {
+  camera.getWorldDirection(_fwdTmp);
+  const h = Math.hypot(_fwdTmp.x, _fwdTmp.z);
+  if (h < 0.2) return 1; // yere ya da tavana bakıyor
+  const fx = _fwdTmp.x / h, fz = _fwdTmp.z / h, p = camera.position;
+  for (let d = 0.35; d <= 1.4; d += 0.15) {
+    const x = p.x + fx * d, z = p.z + fz * d;
+    for (const c of world.colliders) {
+      if (c.disabled) continue;
+      if (x >= c.minX && x <= c.maxX && z >= c.minZ && z <= c.maxZ) return 0.3 + 0.7 * Math.pow(d / 1.4, 1.5);
+    }
+  }
+  return 1;
+}
+
 function moveWithCollision(dx, dz) {
   const p = camera.position;
   if (dx !== 0) {
@@ -1705,6 +1752,8 @@ function animate() {
     if (G.flickerT > 0) fi *= settings.get('reduceFlash') ? 0.25 : (Math.random() < 0.6 ? 0.0 : 0.4);
     // hafif doğal titreme
     fi *= 0.96 + Math.random() * 0.04;
+    // Claude Duet (22.12): duvara çok yaklaşınca fener yüzeyi bembeyaz yakmasın (gözün uyum sağlaması gibi)
+    fi *= nearWallFactor();
     flashlight.intensity += (fi - flashlight.intensity) * Math.min(1, dt * 25);
     fillLight.intensity = flashlight.intensity * (world.flashSpill ?? 0.012);
     ui.battery.style.width = G.battery.toFixed(0) + '%';

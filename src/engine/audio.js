@@ -548,6 +548,58 @@ export class HorrorAudio {
     const ng = this.ctx.createGain(); ng.gain.value = 0.3; n.connect(nf); nf.connect(ng); ng.connect(out); n.start(t); n.stop(t + 7.1);
   }
 
+  // -------------------------------------------------------------------------
+  // Nöbetçi'nin sesi (Claude Duet, 22.12): formant sentezi. Gırtlak (testere dalga) + gırtlak titremesi,
+  // üç bant geçiren filtre ünlüleri biçimlendirir ("oo" → "aa"). Uzaklık için kısa yankı. Kayıt dosyası yok.
+  // -------------------------------------------------------------------------
+  _voice({ f0 = 100, f0End = 80, dur = 2.4, vol = 0.3, pan = 0, vowels = [[350, 800, 2500], [700, 1100, 2600]], breath = 0.35, drive = 0, echo = 0.3 }) {
+    if (!this.ctx) return;
+    const t = this.t;
+    const out = this.ctx.createGain(); out.gain.value = 1;
+    // uzaklık yankısı
+    const dl = this.ctx.createDelay(1); dl.delayTime.value = 0.19;
+    const fb = this.ctx.createGain(); fb.gain.value = echo;
+    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800;
+    out.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl);
+    const wet = this.ctx.createGain(); wet.gain.value = echo * 0.8; lp.connect(wet);
+    const mix = this.ctx.createGain(); mix.gain.value = 1; out.connect(mix); wet.connect(mix);
+    this._panned(mix, pan);
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(vol, t + dur * 0.25);
+    env.gain.setValueAtTime(vol, t + dur * 0.6); env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    let src = env;
+    if (drive) { const sh = this._shaper(drive); env.connect(sh); src = sh; }
+    // gırtlak kaynağı
+    const glottis = this.ctx.createOscillator(); glottis.type = 'sawtooth';
+    glottis.frequency.setValueAtTime(f0, t); glottis.frequency.exponentialRampToValueAtTime(f0End, t + dur);
+    const jit = this.ctx.createOscillator(); jit.frequency.value = 6 + Math.random() * 5; const jg = this.ctx.createGain(); jg.gain.value = f0 * 0.04;
+    jit.connect(jg); jg.connect(glottis.frequency);
+    const gsrc = this.ctx.createGain(); gsrc.gain.value = 3.2; glottis.connect(gsrc); // formant filtreleri enerjinin çoğunu keser
+    const nz = this._noiseSource(false); const ng = this.ctx.createGain(); ng.gain.value = breath * 2.5; nz.connect(ng);
+    // formantlar
+    const [a, b] = [vowels[0], vowels[vowels.length - 1]];
+    for (let i = 0; i < 3; i++) {
+      const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = i === 0 ? 6 : 9;
+      f.frequency.setValueAtTime(a[i], t); f.frequency.linearRampToValueAtTime(b[i], t + dur * 0.7);
+      const fg = this.ctx.createGain(); fg.gain.value = [1, 0.55, 0.25][i];
+      gsrc.connect(f); ng.connect(f); f.connect(fg); fg.connect(env);
+    }
+    src.connect(out);
+    glottis.start(t); glottis.stop(t + dur + 0.05); jit.start(t); jit.stop(t + dur + 0.05);
+    nz.start(t, Math.random() * 2); nz.stop(t + dur + 0.05);
+  }
+
+  // Uzaktan, koridorların içinden gelen uzun, yorgun bir inleme
+  creatureMoan(vol = 0.3, pan = 0) {
+    const f0 = 82 + Math.random() * 30;
+    this._voice({ f0, f0End: f0 * 0.72, dur: 2.2 + Math.random() * 1.4, vol, pan, vowels: [[320, 700, 2400], [620, 1000, 2500]], breath: 0.5, echo: 0.42 });
+  }
+
+  // Seni gördüğü an: yükselip kırılan, bozuk bir insan çığlığı
+  creatureShriek(vol = 0.5, pan = 0) {
+    this._voice({ f0: 380, f0End: 240, dur: 1.3, vol, pan, vowels: [[300, 2300, 3000], [850, 1250, 2700]], breath: 0.3, drive: 50, echo: 0.3 });
+  }
+
   _drip(vol = 0.2) {
     if (!this.ctx) return;
     const t = this.t;

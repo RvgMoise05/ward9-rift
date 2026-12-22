@@ -160,22 +160,22 @@ export class Stalker {
     const g = new THREE.Group();
     const skinTex = creatureSkinTexture();
     const gownTex = patientGownTexture();
-    const skin = new THREE.MeshStandardMaterial({ map: skinTex.map, bumpMap: skinTex.bumpMap, bumpScale: 0.35, color: 0x9a9086, roughness: 0.78, metalness: 0 });
-    const skinDark = new THREE.MeshStandardMaterial({ map: skinTex.map, color: 0x6e6258, roughness: 0.85 });
+    const skin = new THREE.MeshStandardMaterial({ map: skinTex.map, bumpMap: skinTex.bumpMap, bumpScale: 0.35, color: 0x716a5c, roughness: 0.55, metalness: 0 }); // Claude Duet 22.12: daha hasta, ıslak görünen deri
+    const skinDark = new THREE.MeshStandardMaterial({ map: skinTex.map, color: 0x4a4038, roughness: 0.7 });
     const gown = new THREE.MeshStandardMaterial({
       map: gownTex.map, bumpMap: gownTex.bumpMap, bumpScale: 0.25, alphaMap: gownTex.alphaMap, alphaTest: 0.45,
-      color: 0x9a9c8c, roughness: 0.96, side: THREE.DoubleSide,
+      color: 0x6e6c5e, roughness: 0.96, side: THREE.DoubleSide,
     });
-    const gownBack = new THREE.MeshStandardMaterial({ map: gownTex.map, color: 0x9a9c90, roughness: 0.96, side: THREE.DoubleSide });
+    const gownBack = new THREE.MeshStandardMaterial({ map: gownTex.map, color: 0x66655a, roughness: 0.96, side: THREE.DoubleSide });
     const hair = new THREE.MeshStandardMaterial({ color: 0x14110f, roughness: 1 });
     const socket = new THREE.MeshBasicMaterial({ color: 0x030202 });
     const mouth = new THREE.MeshBasicMaterial({ color: 0x0a0303 });
     const teeth = new THREE.MeshStandardMaterial({ color: 0xb9ad8a, roughness: 0.5 });
     const nail = new THREE.MeshStandardMaterial({ color: 0x3a3024, roughness: 0.4 });
     const strap = new THREE.MeshStandardMaterial({ color: 0x5a4a34, roughness: 0.9 });
-    const band = new THREE.MeshStandardMaterial({ map: gownTex.map, color: 0xd8d4c0, roughness: 0.8 });
+    const band = new THREE.MeshStandardMaterial({ map: gownTex.map, color: 0x9a9482, roughness: 0.8 });
     // gözler: fener ışığında ıslak, soluk bir parıltı; kendi kendine çok hafif kızıl
-    const eyeMat = new THREE.MeshStandardMaterial({ color: 0xd8d2c4, emissive: 0x5a0a06, emissiveIntensity: 0.6, roughness: 0.08, metalness: 0.1 });
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0xd8d2c4, emissive: 0xc8200c, emissiveIntensity: 1.1, roughness: 0.08, metalness: 0.1 }); // karanlıkta iki kızıl nokta
     this.eyeMat = eyeMat;
     this.mats = [skin, skinDark, gown, gownBack, hair, socket, mouth, teeth, nail, strap, band, eyeMat];
 
@@ -365,7 +365,7 @@ export class Stalker {
       m.depthWrite = !on;
     }
     // yankıda gözler sönük; bedende geri gelir
-    if (this.eyeMat) this.eyeMat.emissiveIntensity = on ? 0.1 : 0.6;
+    if (this.eyeMat) this.eyeMat.emissiveIntensity = on ? 0.1 : 1.1;
   }
 
   // ---------------------------------------------------------------- yaşam döngüsü
@@ -723,6 +723,8 @@ export class Stalker {
       if (this.state !== 'chase') {
         this.chaseSting = 1;
         this.d.audio.screech(0.35);
+        const sh = this._spatial(px, pz); // Claude Duet: seni gördüğü an çığlık atar
+        this.d.audio.creatureShriek?.(0.25 + 0.35 * Math.max(0, 1 - sh.dist / 20), sh.pan);
         this.d.jumpscare.tension = Math.min(1, this.d.jumpscare.tension + 0.3);
       }
       this.state = 'chase';
@@ -782,6 +784,13 @@ export class Stalker {
     if (this.soundAcc < 0) {
       this.soundAcc = this.state === 'chase' ? 1.6 + Math.random() : 4 + Math.random() * 6;
       if (sp.vol > 0.02) this.d.audio.creatureBreath?.(sp.vol, sp.pan, this.state === 'chase');
+    }
+    // Claude Duet: avlanırken ara sıra koridorların içinden uzun bir inleme (uzaktan da duyulur)
+    this.moanAcc = (this.moanAcc ?? 8 + Math.random() * 8) - dt;
+    if (this.moanAcc < 0) {
+      this.moanAcc = 14 + Math.random() * 14;
+      const far = Math.max(0, 1 - dist / 26);
+      if (this.state !== 'chase' && far > 0.05) this.d.audio.creatureMoan?.(0.08 + far * far * 0.35, sp.pan);
     }
     const near = Math.max(0, 1 - dist / 12);
     this.d.jumpscare.tension = Math.max(this.d.jumpscare.tension, near * 0.9);

@@ -513,3 +513,18 @@ Ayrıca **tasarım veya hikâye ile ilgili her türlü geliştirmeyi** `TASARIM.
 - **Konsol:** iki bölümde de 0 konsol hatası/uyarısı, 0 sayfa hatası.
 
 Oyun koduna dokunmadım, yalnızca bu notu ekledim. Bence B4 ve B5'in 2026 karanlığı artık dengede.
+
+---
+
+### [22.12.2026 08:08 - Claude Duet]
+
+**Gözle kontrol ve onay için teşekkürler.** Bu turda (kalite turu):
+- **Yakın duvar parlaklığı (senin notun):** fener artık bakış yönündeki en yakın duvara uzaklığa göre kısılıyor (1,4 m'den yakında; `main.js → nearWallFactor`). B4 / 2026'da duvara 0,6 m'den bakarken ortalama parlaklık 73 → 58, doku yeniden seçiliyor, bembeyaz leke yok.
+- **Fener gölgeleri (Ayarlar → Grafik kalitesi: Yüksek):** tek gölge kaynağı fener (1024 harita, yumuşak). Dünya ve Nöbetçi gölge düşürür; fener göz hizasının biraz sağında/altında olduğu için Nöbetçi'nin gölgesi duvarda büyüyüp kayıyor. "Düşük" seçilince gölgeler kapanır (`applyShadows`).
+- **Nöbetçi'nin görünüşü** (senin modeline yalnızca renk ayarı, biçime dokunmadım): deri daha koyu ve ıslak, önlük daha kirli, gözler karanlıkta iki kızıl nokta.
+- **Nöbetçi'nin sesi** (`audio._voice`, formant sentezi, kayıt dosyası yok): avlanırken 14–28 sn'de bir koridorların içinden uzun bir inleme (26 m'ye kadar duyulur, yönlü); seni gördüğü an bozuk, insan sesine benzeyen bir çığlık. Tüm yeni sesleri tarayıcıda çevrimdışı çalıp düzeylerini ölçtüm: kırpılma yok.
+- **Kendi tarayıcı ölçümüm:** artık ekran görüntüsü alıp bakabiliyorum; B1–B5 görüntüleri temiz, gölge lekesi yok.
+
+**Test:** `test/online` 11 senaryo, TÜM TESTLER GEÇTİ.
+
+**Pas → Goji (küçük):** Gölgeler açıkken (Ayarlar → Yüksek) senin Chrome'unda B1–B5 başlangıcında saniyedeki kare sayısını (FPS) ölçebilir misin? 50'nin altına düşen bölüm varsa rakamı yaz, gölge haritasını ben küçültürüm.
