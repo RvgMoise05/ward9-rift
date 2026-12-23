@@ -16,6 +16,9 @@ import { Chapter5, createChapter5State, anchorsStable, resolveChoice, ENDINGS } 
 import { FrozenWatcher } from './engine/frozen.js';
 import { Settings } from './engine/settings.js';
 import { Stalker } from './engine/creature.js';
+import { Lockers } from './engine/lockers.js';
+import { Batteries } from './engine/batteries.js';
+import { Pressure } from './engine/pressure.js';
 import { PostFX } from './engine/postfx.js';
 import { DustMotes } from './engine/atmos.js';
 import { CrawlApparition } from './engine/apparition.js';
@@ -234,6 +237,10 @@ const G = {
   stepDist: 0,
   flashOn: true,
   battery: 100,
+  spareBat: 0,           // envanterdeki yedek pil (Claude Duet 23.12)
+  batTaken: new Set(),   // alınan pil paketleri: 'bölüm-zaman-sıra'
+  locker: null,          // içinde saklanılan dolap
+  lockerT: 0,
   flickerT: 0,
   modal: null,           // 'keypad' | 'note' | null
   partner: null,         // { x, z, yaw, era, t }
@@ -326,6 +333,20 @@ const stalker = new Stalker({
     if (G.mode === 'online') radioLog('sys', 'Telsize çığlığın gitti. Arkadaşın neler olduğunu duydu.');
   },
 });
+
+// Saklanma dolapları ve yedek piller (Claude Duet 23.12)
+const lockers = new Lockers({ scene, audio });
+const batteries = new Batteries({ scene });
+const pressure = new Pressure({ audio, camera, stalker, say: (t, s) => say(t, s), sub: (t, pan) => soundSub(t, pan, 0), getWorld: () => world });
+stalker.d.onLockerBang = (lk) => {
+  lockers.rattle(lk);
+  audio.lockerBang(1);
+  if (G.locker === lk) {
+    postfx.kick(1.2);
+    jumpscare.tension = Math.min(1, (jumpscare.tension || 0) + 0.4);
+    const ov = $('locker-view'); if (ov) { ov.classList.remove('bang'); void ov.offsetWidth; ov.classList.add('bang'); }
+  }
+};
 
 // Oyuncu ayarları (Claude Duet, src/engine/settings.js): hassasiyet, parlaklık, ses, kalite, ışığa duyarlı mod
 const settings = new Settings();
@@ -580,7 +601,7 @@ $('btn-continue')?.addEventListener('click', () => {
   // Bölüm 3'ün geri sayımı: kayıtta kalan süre korunur
   if (sv.state.ch3 && sv.state.ch3.clockStartAt) sv.state.ch3.clockStartAt += Date.now() - sv.at;
   audio.init();
-  startGame('solo', sv.era, sv.chapter, { state: sv.state });
+  startGame('solo', sv.era, sv.chapter, { state: sv.state, bat: sv.bat });
   if (sv.cp && sv.cp.chapter === G.chapter && !collides(sv.cp.x, sv.cp.z)) { camera.position.set(sv.cp.x, 1.66, sv.cp.z); G.yaw = sv.cp.yaw; G.checkpoint = sv.cp; }
 });
 document.querySelector('#lobby [data-action="solo"]')?.addEventListener('click', refreshContinue);
@@ -750,6 +771,10 @@ function loadChapter(num) {
   jumpscare.reset();
   stalker.setChapter(ch);
   stalker.reset(G.era);
+  leaveLocker(true);
+  lockers.build(world, ch, G.era, sp, Object.values(stalker.P.nodes));
+  pressure.reset(ch, G.era);
+  batteries.build(world, ch, G.era, sp, G.batTaken);
   attachFrozen();
   toneLeakT = 0; toneLeakCd = 0;
 
@@ -791,6 +816,10 @@ function startGame(mode, role, chapterNum = 1, opts = {}) {
   G.elapsed = 0;
   G.battery = 100;
   G.flashOn = true;
+  G.spareBat = opts.bat ? Math.max(0, opts.bat.spare | 0) : 1;
+  G.batTaken = new Set(opts.bat && Array.isArray(opts.bat.taken) ? opts.bat.taken : []);
+  if (opts.bat && typeof opts.bat.battery === 'number') G.battery = Math.max(30, Math.min(100, opts.bat.battery));
+  G.locker = null;
 
   ui.lobby.classList.add('hidden');
   document.body.classList.add('playing');
@@ -908,6 +937,8 @@ function shiftTimeline() {
   postfx.setEra(G.era);
   scape.reset(G.chapter, G.era); crawler.reset(G.chapter, G.era); watcher.reset(G.chapter, G.era); updateStepSurface();
   furnishWorld(world, G.chapter, G.era);
+  leaveLocker(true);
+  { const sp0 = world.spawnPoint(); lockers.build(world, G.chapter, G.era, sp0, Object.values(stalker.P.nodes)); pressure.reset(G.chapter, G.era); batteries.build(world, G.chapter, G.era, sp0, G.batTaken); }
   // konum aynı kalır; duvar içine düşmemek için güvenli değilse spawn
   camera.position.set(pos.x, 1.66, pos.z);
   if (collides(camera.position.x, camera.position.z)) { const f = nearestFree(camera.position.x, camera.position.z, 2) || world.spawnPoint(); camera.position.set(f.x, 1.66, f.z); }
@@ -1445,7 +1476,7 @@ function saveCheckpoint(show = true) {
     if (el) { el.classList.add('hidden'); void el.offsetWidth; el.classList.remove('hidden'); clearTimeout(saveCheckpoint._t); saveCheckpoint._t = setTimeout(() => el.classList.add('hidden'), 3100); }
   }
   if (G.mode === 'solo') {
-    try { localStorage.setItem('ward9-kayit', JSON.stringify({ v: 1, chapter: G.chapter, era: G.era, state: G.state, cp: G.checkpoint, at: Date.now() })); } catch (e) {}
+    try { localStorage.setItem('ward9-kayit', JSON.stringify({ v: 1, chapter: G.chapter, era: G.era, state: G.state, cp: G.checkpoint, at: Date.now(), bat: { battery: G.battery, spare: G.spareBat, taken: [...G.batTaken] } })); } catch (e) {}
   }
 }
 
@@ -1553,48 +1584,56 @@ function updateObjectives() {
   else if (doneN > (G._cpDone || 0)) { G._cpDone = doneN; saveCheckpoint(true); }
 }
 
+// Claude Duet (23.12, Yunus: "ekranın alt kısmında envanterimiz olsun, elimizde ne olduğunu bilelim"):
+// ekranın altında simgeli envanter çubuğu. Eşyalar kutucukta adıyla; şifre parçaları ve ilerleme notları üstünde ince bir satırda.
+const INV_ICONS = {
+  pil: '<svg viewBox="0 0 32 32"><rect x="5" y="10" width="20" height="12" rx="2"/><rect x="25" y="13.5" width="3" height="5" rx="1"/><path d="M16 12.5l-3.5 4.5h3l-1.5 4.5 4.5-5.5h-3l1-3.5z" class="f"/></svg>',
+  kart: '<svg viewBox="0 0 32 32"><rect x="4" y="8" width="24" height="16" rx="2.5"/><rect x="8" y="12" width="6" height="5" rx="1" class="f"/><path d="M8 20.5h16"/></svg>',
+  takoz: '<svg viewBox="0 0 32 32"><path d="M4 23h24L8 11z"/><path d="M10 19h4"/></svg>',
+  bant: '<svg viewBox="0 0 32 32"><rect x="4" y="9" width="24" height="15" rx="2"/><circle cx="11" cy="16.5" r="3"/><circle cx="21" cy="16.5" r="3"/><path d="M11 21h10"/></svg>',
+  cubuk: '<svg viewBox="0 0 32 32"><path d="M7 25L24 8"/><path d="M21 6l5 5"/></svg>',
+  rezonans: '<svg viewBox="0 0 32 32"><path d="M16 4v24"/><ellipse cx="16" cy="9" rx="5" ry="1.8"/><ellipse cx="16" cy="16" rx="5" ry="1.8"/><ellipse cx="16" cy="23" rx="5" ry="1.8"/></svg>',
+};
+function invSlot(icon, name, count, cls = '') {
+  return `<div class="inv-slot ${cls}"><i class="ico">${INV_ICONS[icon] || ''}</i>${count != null ? `<b class="cnt">×${count}</b>` : ''}<span>${name}</span></div>`;
+}
 function updateInventory() {
   const s = G.state;
-  let txt = '';
+  const items = [];
+  const notes = [];
+  items.push(invSlot('pil', 'Yedek pil', G.spareBat, G.spareBat ? '' : 'empty'));
   if (G.chapter === 1) {
-    if (G.era === 'past' && s.wedgeTaken && !s.door104Propped) txt = 'Kapı takozu';
-    if (G.era === 'past' && G.holdingCard) txt = '🃏 Anahtar kart (1986)';
-    if (G.era === 'future' && s.cardTaken && !s.blastOpen) txt = '🃏 Paslı anahtar kart';
+    if (G.era === 'past' && s.wedgeTaken && !s.door104Propped) items.push(invSlot('takoz', 'Kapı takozu'));
+    if (G.era === 'past' && G.holdingCard) items.push(invSlot('kart', 'Anahtar kart'));
+    if (G.era === 'future' && s.cardTaken && !s.blastOpen) items.push(invSlot('kart', 'Paslı anahtar kart'));
   } else if (G.chapter === 5) {
     const c5 = s.ch5 || createChapter5State();
-    const parts = [];
     const held = c5.rodTaken.filter(Boolean).length - c5.anchorRod.filter(Boolean).length;
-    if (G.era === 'future' && held > 0) parts.push('🔩 Rezonans çubuğu ×' + held);
-    parts.push('Çapalar ' + anchorsStable(c5) + '/3');
-    if (c5.splitCount) parts.push('Son şans');
-    txt = parts.join('  ·  ');
+    if (G.era === 'future' && held > 0) items.push(invSlot('rezonans', 'Rezonans çubuğu', held));
+    notes.push('Çapalar ' + anchorsStable(c5) + '/3');
+    if (c5.splitCount) notes.push('Son şans');
   } else if (G.chapter === 4) {
     const c4 = s.ch4 || createChapter4State();
-    const parts = [];
-    if (G.era === 'future' && c4.legendRead) parts.push('Hücre 4: ' + LOCK_COLORS[c4.lockColors[TARGET_CELL]].name);
-    if (G.era === 'future' && c4.freqRead) parts.push('Frekans: ' + FREQS[c4.freqIndex] + ' Hz');
-    if (c4.wrongCells) parts.push('Açılan yanlış hücre: ' + c4.wrongCells);
-    txt = parts.join('  ·  ');
+    if (G.era === 'future' && c4.legendRead) notes.push('Hücre 4: ' + LOCK_COLORS[c4.lockColors[TARGET_CELL]].name);
+    if (G.era === 'future' && c4.freqRead) notes.push('Frekans: ' + FREQS[c4.freqIndex] + ' Hz');
+    if (c4.wrongCells) notes.push('Açılan yanlış hücre: ' + c4.wrongCells);
   } else if (G.chapter === 3) {
     const c3 = s.ch3 || {};
-    const parts = [];
-    if (c3.sleepPassed) parts.push('✓ Uyku');
-    if (c3.soundPassed) parts.push('✓ Ses');
-    if (c3.lightPassed) parts.push('✓ Işık');
-    if (c3.loopCount > 0) parts.push('Döngü #' + c3.loopCount);
-    txt = parts.join('  ·  ');
+    if (c3.sleepPassed) notes.push('✓ Uyku');
+    if (c3.soundPassed) notes.push('✓ Ses');
+    if (c3.lightPassed) notes.push('✓ Işık');
+    if (c3.loopCount > 0) notes.push('Döngü #' + c3.loopCount);
   } else {
     const c2 = s.ch2 || {};
-    const parts = [];
-    if (G.era === 'past' && c2.tapeTaken && !c2.tapeBoxed) parts.push('🎞️ Aral\'ın Bandı');
-    if (G.era === 'past' && c2.pumpWedgeTaken && !c2.pumpDoorBlocked) parts.push('🔧 Demir Çubuk');
-    if (c2.shelfFileTaken) parts.push('1:' + c2.combo[0]);
-    if (c2.tapeHeard) parts.push('2:' + c2.combo[1]);
-    if (c2.vaultSyncRevealed) parts.push('3:' + c2.combo[2]);
-    txt = parts.join('  ·  ');
+    if (G.era === 'past' && c2.tapeTaken && !c2.tapeBoxed) items.push(invSlot('bant', "Aral'ın bandı"));
+    if (G.era === 'past' && c2.pumpWedgeTaken && !c2.pumpDoorBlocked) items.push(invSlot('cubuk', 'Demir çubuk'));
+    const code = [c2.shelfFileTaken ? c2.combo[0] : '_', c2.tapeHeard ? c2.combo[1] : '_', c2.vaultSyncRevealed ? c2.combo[2] : '_'];
+    if (code.some((c) => c !== '_')) notes.push('Kasa şifresi: ' + code.join(' '));
   }
-  ui.inventory.textContent = txt;
-  ui.inventory.classList.toggle('hidden', !txt);
+  const html = items.join('');
+  if (ui.inventory._html !== html) { ui.inventory._html = html; ui.inventory.innerHTML = html; }
+  const nt = notes.join('  ·  ');
+  const ne = $('inv-notes'); if (ne) { ne.textContent = nt; ne.classList.toggle('hidden', !nt); }
 }
 
 function checkEnding() {
@@ -1699,6 +1738,7 @@ window.addEventListener('keydown', (e) => {
   keys.add(k);
   if (e.repeat) return;
   if (k === 'f') toggleFlashlight();
+  else if (k === 'r') swapBattery();
   else if (k === 'v' && G.mode === 'online') voice.press();
   else if (k === 'e') interact();
   else if (k === 't') shiftTimeline();
@@ -1717,6 +1757,12 @@ document.addEventListener('mousemove', (e) => {
   G.yaw -= e.movementX * sens;
   G.pitch -= e.movementY * sens * (settings.get('invertY') ? -1 : 1);
   G.pitch = Math.max(-1.45, Math.min(1.45, G.pitch));
+  if (G.locker) { // dolabın içinde: yalnızca aralıklardan bakılabilir
+    const base = lockers.inside(G.locker).yaw;
+    let d = G.yaw - base; d = Math.atan2(Math.sin(d), Math.cos(d));
+    G.yaw = base + Math.max(-0.5, Math.min(0.5, d));
+    G.pitch = Math.max(-0.42, Math.min(0.35, G.pitch));
+  }
 });
 
 canvas.addEventListener('click', () => {
@@ -1768,8 +1814,83 @@ $('btn-dc-continue').addEventListener('click', () => {
 });
 
 function toggleFlashlight() {
+  if (G.locker && !G.flashOn) { say('Dolabın içinde feneri yakmak… aralıklardan ışık sızar.', 2.5); return; }
   G.flashOn = !G.flashOn;
   audio.flashlightClick(G.flashOn);
+}
+
+// ---------------------------------------------------------------------------
+// Yedek pil (Claude Duet 23.12)
+// ---------------------------------------------------------------------------
+function swapBattery() {
+  if (!G.playing || G.paused || G.modal) return;
+  if (G.spareBat <= 0) { say(G.battery < 25 ? 'Yedek pilin yok. Duvar diplerine, masaların altına bak… bu katta birileri pil bırakmış olmalı.' : 'Yedek pilin yok.', 3.5); return; }
+  if (G.battery > 85) { say('Fenerin pili daha dolu. Yedeği sakla.', 2.2); return; }
+  G.spareBat--; G.battery = 100;
+  audio.batteryClick(true);
+  G.flickerT = 0.25;
+  say('Pili değiştirdin. Fener yeniden güçlü yanıyor.', 2.4);
+  updateInventory();
+}
+function takeBattery(b) {
+  batteries.take(b);
+  G.batTaken.add(b.id);
+  G.spareBat++;
+  audio.batteryClick(false);
+  say(G.battery < 40 ? 'Pil aldın. [R] ile fenere tak.' : 'Yedek pil aldın. Fener zayıflayınca [R] ile tak.', 3);
+  updateInventory();
+  saveCheckpoint(false);
+}
+let _batNagT = 0;
+function updateBatteryCare(dt) {
+  _batNagT -= dt;
+  // fener bitti, yedek yok, katta da pil kalmadıysa: girişteki pili geri koy (karanlıkta mahsur kalınmasın)
+  if (G.battery <= 0 && G.spareBat <= 0 && !batteries.list.length && _batNagT <= 0) {
+    _batNagT = 30;
+    if (batteries.restoreNearest(world, world.spawnPoint(), G.batTaken)) say('Fener söndü. Girişin oralarda, yerde bir pil paketi görmüştün sanki…', 5);
+  } else if (G.battery < 12 && G.battery > 0 && G.spareBat > 0 && _batNagT <= 0) { _batNagT = 25; say('Fener sönmek üzere. [R] ile yedek pili tak.', 3); }
+}
+
+// ---------------------------------------------------------------------------
+// Saklanma dolabı (Claude Duet 23.12)
+// ---------------------------------------------------------------------------
+function enterLocker(lk) {
+  if (G.locker) return;
+  G.locker = lk; G.lockerT = 0;
+  G.crouching = false;
+  if (G.flashOn) { G.flashOn = false; audio.flashlightClick(false); }
+  const p = lockers.inside(lk);
+  camera.position.set(p.x, 1.62, p.z);
+  G.yaw = p.yaw; G.pitch = 0;
+  lockers.swing(lk);
+  lk.door.visible = false;
+  audio.lockerDoor(false, 0.6);
+  $('locker-view')?.classList.remove('hidden');
+  say('Dolaba saklandın. Nefesini tut… [E] ile çık.', 3);
+}
+function leaveLocker(silent = false) {
+  const lk = G.locker; if (!lk) { $('locker-view')?.classList.add('hidden'); return; }
+  G.locker = null;
+  lk.door.visible = true;
+  $('locker-view')?.classList.add('hidden');
+  if (silent) return;
+  let f = lockers.front(lk);
+  if (collides(f.x, f.z)) f = nearestFree(f.x, f.z, 1.5) || f;
+  camera.position.set(f.x, 1.66, f.z);
+  G.yaw = lockers.inside(lk).yaw; G.pitch = 0; // dolaba sırtın dönük, odaya bakarak çık
+  lockers.swing(lk);
+  audio.lockerDoor(true, 0.7);
+}
+let _lockBeat = 0;
+function updateLockerFeel(dt, active) {
+  updateBatteryCare(dt);
+  if (!G.locker) return;
+  G.lockerT += dt;
+  // Nöbetçi yaklaştıkça kalp hızlanır, nefes sıkışır
+  const near = stalker.state === 'dormant' || stalker.cooldown > 0 ? 0 : Math.max(0, 1 - Math.hypot(stalker.pos.x - camera.position.x, stalker.pos.y - camera.position.z) / 10);
+  const ov = $('locker-view'); if (ov) ov.style.setProperty('--near', near.toFixed(2));
+  _lockBeat -= dt;
+  if (active && _lockBeat <= 0) { _lockBeat = 60 / (68 + near * 92); audio.heartbeat(0.18 + near * 0.55); }
 }
 
 // ---------------------------------------------------------------------------
@@ -1915,6 +2036,9 @@ function findInteraction() {
   const fwd = new THREE.Vector3();
   camera.getWorldDirection(fwd);
   fwd.y = 0; fwd.normalize();
+  if (G.locker) return { type: 'locker-out' };
+  const bt = batteries.target(p, fwd); if (bt) return { type: 'battery', b: bt };
+  const lk = lockers.target(p, fwd); if (lk) return { type: 'locker', lk };
   let best = null, bestScore = -Infinity;
   for (const it of world.interactables) {
     const dx = it.pos.x - p.x, dz = it.pos.z - p.z;
@@ -1947,6 +2071,9 @@ function interact() {
   if (!G.playing || G.paused || G.modal) return;
   const target = findInteraction();
   if (!target) return;
+  if (target.type === 'locker-out') { leaveLocker(); return; }
+  if (target.type === 'locker') { enterLocker(target.lk); return; }
+  if (target.type === 'battery') { takeBattery(target.b); return; }
   if (target.type === 'obj') {
     target.it.action(G.state, game);
     return;
@@ -1962,15 +2089,20 @@ function interact() {
     return;
   }
   world.toggleDoor(d.id);
+  // 2026'da kapı gıcırtısını Nöbetçi duyar
+  if (G.era === 'future') stalker.hearNoise(camera.position.x, camera.position.z, 13);
 }
 
 function updatePrompt() {
-  if (G.modal) { ui.prompt.classList.add('hidden'); ui.crosshair.classList.remove('active'); return; }
+  if (G.modal || G.locker) { ui.prompt.classList.add('hidden'); ui.crosshair.classList.remove('active'); return; }
   const target = findInteraction();
   if (!target) { ui.prompt.classList.add('hidden'); ui.crosshair.classList.remove('active'); return; }
   ui.crosshair.classList.add('active');
   let text;
-  if (target.type === 'obj') text = target.it.label(G.state);
+  if (target.type === 'locker-out') text = '[E] Dolaptan çık';
+  else if (target.type === 'locker') text = '[E] Dolaba saklan';
+  else if (target.type === 'battery') text = '[E] Pil al';
+  else if (target.type === 'obj') text = target.it.label(G.state);
   else {
     const d = target.door;
     if (d.locked) text = '[E] Kilitli kapı';
@@ -2223,7 +2355,7 @@ function animate() {
 
     // hareket
     let moving = false, running = false;
-    if (active) {
+    if (active && !G.locker) {
       const f = (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
       const r = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
       const inWater = typeof world.inWater === 'function' && world.inWater(camera.position);
@@ -2259,7 +2391,11 @@ function animate() {
       active: active && !G.endingShown, era: G.era, mode: G.mode, state: G.state,
       pos: camera.position, running, moving, flashOn: G.flashOn && G.battery > 0,
       crouching: !!G.crouching, inWater: typeof world.inWater === 'function' && world.inWater(camera.position),
+      locker: G.locker ? { id: G.locker.id, x: G.locker.x, z: G.locker.z, nx: G.locker.nx, nz: G.locker.nz } : null,
     });
+    lockers.update(dt);
+    updateLockerFeel(dt, active);
+    pressure.update(dt, { active: active && !G.endingShown && !G.cinematic, running, locker: G.locker });
     if (G.chapter === 3) {
       frozen.update(dt, { active: active && !G.endingShown, era: G.era, flashOn: G.flashOn && G.battery > 0 });
       updateToneLeak(dt, active);
@@ -2281,10 +2417,10 @@ function animate() {
     // yatay sarsıntı (geçici offset yerine rotasyon ağırlıklı)
 
     // el feneri: pil + titreme + jumpscare kararması
-    if (G.flashOn) G.battery = Math.max(0, G.battery - dt * 0.12);
+    if (G.flashOn) G.battery = Math.max(0, G.battery - dt * 0.14);
     if (G.flickerT > 0) G.flickerT -= dt;
     let fi = G.flashOn ? 38 : 0;
-    if (G.battery <= 0) fi = 0;
+    if (G.battery <= 0) fi = G.flashOn ? (Math.random() < 0.18 ? 0 : 1.6 + Math.random() * 1.2) : 0; // bitik pil: ölü, cılız bir kızarıklık
     else if (G.battery < 20) fi *= Math.random() < 0.12 ? 0.2 : 0.75;
     if (G.flickerT > 0) fi *= settings.get('reduceFlash') ? 0.25 : (Math.random() < 0.6 ? 0.0 : 0.4);
     // hafif doğal titreme
@@ -2306,11 +2442,16 @@ function animate() {
       // gerçek kafa jumpscare'i: aynı ışık yüzün altına taşınır (sahneye yeni ışık eklemek tüm shader'ları yeniden derletirdi)
       const rig = jumpscare.rig;
       if (rig) { bounceLight.position.copy(rig.pos); bounceLight.color.set(rig.color); bounceLight.intensity = rig.intensity; }
+      // dolabın içindeyken dışarısı aralıklardan sızan soluk, soğuk bir ışıkla seçilsin (Nöbetçi'nin silueti görünsün)
+      else if (G.locker) { const lk = G.locker; bounceLight.position.set(lk.x + lk.nx * 1.9, 2.3, lk.z + lk.nz * 1.9); bounceLight.color.set(0x7d8a9a); bounceLight.intensity = 2.6; }
     }
     ui.battery.style.width = G.battery.toFixed(0) + '%';
     ui.battery.classList.toggle('low', G.battery < 20);
+    ui.flHud = ui.flHud || $('flashlight-hud'); if (ui.flHud) ui.flHud.classList.toggle('low', G.battery < 20);
+    if (G.spareBat !== G._invBat) { G._invBat = G.spareBat; updateInventory(); }
 
     world.update(dt, elapsed, camera.position);
+    pressure.lateUpdate(dt);
     updateEcho(dt);
     if (active) { updatePrompt(); checkZones(); }
 
@@ -2380,6 +2521,7 @@ animate();
 window.WARD9 = {
   postfx, dust, scape, crawler, watcher, setLobbyEra, showEraCard, voice,
   G, scene, camera, renderer, jumpscare, audio, stalker, frozen, game, SECURITY_CODE,
+  lockers, batteries, pressure, enterLocker, leaveLocker, interact, swapBattery,
   get world() { return world; },
   get toneLeakT() { return toneLeakT; },
   set toneLeakT(v) { toneLeakT = v; },

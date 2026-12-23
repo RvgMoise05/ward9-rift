@@ -100,7 +100,7 @@ const CHAPTERS = {
   },
 };
 
-const SPEED = { patrol: 1.25, investigate: 2.1, search: 1.7, chase: 3.55, rage: 3.95 };
+const SPEED = { patrol: 1.25, investigate: 2.1, search: 1.7, chase: 3.55, rage: 3.95, sniff: 2.3 };
 const RADIUS = 0.34;
 const CATCH_DIST = 0.95;
 const NET_HZ = 5;
@@ -657,14 +657,21 @@ export class Stalker {
     const out = []; let cur = new THREE.Vector2(ax, az), k = 0;
     while (k < pts.length) {
       let far = k;
-      for (let m = pts.length - 1; m > k; m--) if (this._los(cur.x, cur.y, pts[m].x, pts[m].y, true)) { far = m; break; }
+      for (let m = pts.length - 1; m > k; m--) if (this._walkable(cur.x, cur.y, pts[m].x, pts[m].y)) { far = m; break; } // gövde sığmalı (ince görüş çizgisi yetmez)
       out.push(pts[far]); cur = pts[far]; k = far + 1;
     }
     return out;
   }
 
+  // gövdesiyle (yarıçap 0,34 m) düz yürünebilir mi; görüş çizgisi ince aralıktan geçse de gövde sığmayabilir
+  _walkable(ax, az, bx, bz) {
+    const d = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(d / 0.15));
+    for (let k = 1; k <= n; k++) { const t = k / n; if (this._blocked(ax + (bx - ax) * t, az + (bz - az) * t)) return false; }
+    return true;
+  }
+
   _goTo(x, z, allowExit) {
-    if (this._los(this.pos.x, this.pos.y, x, z)) { this.path = [new THREE.Vector2(x, z)]; return; }
+    if (this._los(this.pos.x, this.pos.y, x, z) && this._walkable(this.pos.x, this.pos.y, x, z)) { this.path = [new THREE.Vector2(x, z)]; return; }
     if (!this.P.edges) { this.path = this._gridRoute(this.pos.x, this.pos.y, x, z); return; }
     const a = this._nearestNode(this.pos.x, this.pos.y, allowExit);
     const b = this._nearestNode(x, z, allowExit);
@@ -692,6 +699,67 @@ export class Stalker {
     return true;
   }
 
+  // Claude Duet (23.12): oyuncunun çıkardığı gürültü (kapı açıp kapatmak vb.): duyarsa oraya bakmaya gelir
+  hearNoise(x, z, radius = 14) {
+    if (this.era === 'past' || this.state === 'dormant' || this.state === 'chase' || this.state === 'sniff' || this.state === 'gone' || this.cooldown > 0) return false;
+    if (Math.hypot(x - this.pos.x, z - this.pos.y) > radius) return false;
+    this.state = 'investigate';
+    this._goTo(x + (Math.random() - 0.5) * 1.5, z + (Math.random() - 0.5) * 1.5, false);
+    this.lookTimer = 3 + Math.random() * 2;
+    const sp = this._spatial(x, z);
+    this.d.audio.creatureBreath?.(Math.max(0.12, sp.vol), this._spatial(x, z).pan, false);
+    return true;
+  }
+
+  // Dolap: oyuncuyu dolaba girerken gördüyse (ya da yanından geçerken bir şey sezdiyse) kapının önüne gelir,
+  // koklar, bir kez kapıya vurur, sonra vazgeçip uzaklaşır. Oyuncu o sırada dışarı çıkarsa onu görür.
+  _sniffLogic(dt, c, lk, s) {
+    if (this.state === 'dormant' || this.state === 'gone') return;
+    if (lk && this.state !== 'sniff' && this.t > (this._sniffCd || 0)) {
+      const dl = Math.hypot(lk.x - this.pos.x, lk.z - this.pos.y);
+      const sawEnter = this.state === 'chase' && this.lastSeen && Math.hypot(this.lastSeen.x - lk.x, this.lastSeen.y - lk.z) < 4 && dl < 18;
+      const passing = dl < 3.4 && (this.state === 'patrol' || this.state === 'search' || this.state === 'investigate') && Math.random() < dt * 0.5;
+      if (sawEnter || passing) {
+        this.state = 'sniff';
+        const dur = sawEnter ? 6 + Math.random() * 3 : 3.5 + Math.random() * 2;
+        this.sniff = { lk, t: dur, bangAt: dur * (0.35 + Math.random() * 0.3), banged: !sawEnter && Math.random() < 0.5, arrived: false, acc: 0 };
+        this._goTo(lk.x + lk.nx * 1.0, lk.z + lk.nz * 1.0, !!s.blastOpen);
+        this.lostTimer = 0;
+      }
+    }
+    if (this.state !== 'sniff') return;
+    const sn = this.sniff;
+    const fx = sn.lk.x + sn.lk.nx * 1.0, fz = sn.lk.z + sn.lk.nz * 1.0;
+    if (!lk || lk.id !== sn.lk.id) {
+      // oyuncu dolaptan çıktı: görüş kuralları (aşağıda) yakalarsa kovalar; yoksa çevrede arar
+      this._sniffCd = this.t + 6;
+      this._startSearch(new THREE.Vector2(fx, fz), 2.5);
+      return;
+    }
+    if (!sn.arrived && (Math.hypot(this.pos.x - fx, this.pos.y - fz) < 0.55 || !this.path.length)) { sn.arrived = true; this.path = []; }
+    if (!sn.arrived) return;
+    // kapıya dön
+    const want = Math.atan2(sn.lk.x - this.pos.x, sn.lk.z - this.pos.y);
+    let dy = want - this.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
+    this.yaw += dy * Math.min(1, dt * 4);
+    sn.t -= dt; sn.acc -= dt;
+    const sp = this._spatial(c.pos.x, c.pos.z);
+    if (sn.acc <= 0) { sn.acc = 0.9 + Math.random() * 0.7; this.d.audio.creatureSniff?.(Math.max(0.35, sp.vol), sp.pan); }
+    if (!sn.banged && sn.t < sn.bangAt) { sn.banged = true; this.d.onLockerBang?.(sn.lk); this.d.sub?.('[dolabın kapısına bir şey çarpıyor]', sp.pan); }
+    if (sn.t <= 0) {
+      // vazgeçti: uzak bir devriye noktasına gider, bir süre bu dolabı yeniden koklamaz
+      this._sniffCd = this.t + 25;
+      this.state = 'patrol';
+      this.lastSeen = null;
+      const far = this.P.patrol.map((k) => this.nodes[k]).filter((n) => Math.hypot(n[0] - fx, n[1] - fz) > 8);
+      const tgt = far.length ? far[Math.floor(Math.random() * far.length)] : null;
+      if (tgt) this._goTo(tgt[0], tgt[1], !!s.blastOpen);
+      if (!this.path.length) this._pickPatrol();
+      this.d.audio.creatureBreath?.(sp.vol * 0.7, sp.pan, false);
+      this.d.sub?.('[ağır adımlar uzaklaşıyor]', sp.pan);
+    }
+  }
+
   // Son görülen yerin çevresinde 2-3 arama noktası seç (dolap arkaları, köşeler)
   _startSearch(center, secs = 4) {
     this.state = 'search';
@@ -706,6 +774,12 @@ export class Stalker {
   }
 
   _pickPatrol() {
+    // Claude Duet (23.12): avlanır — devriyenin bir kısmında oyuncunun bulunduğu bölgeye doğru yürür (tam yerine değil)
+    const pl = this._lastPlayer;
+    if (pl && Math.random() < 0.45) {
+      const near = this.P.patrol.map((k) => this.nodes[k]).filter((n) => { const d = Math.hypot(n[0] - pl.x, n[1] - pl.y); return d > 2.5 && d < 9; });
+      if (near.length) { const n = near[Math.floor(Math.random() * near.length)]; this._goTo(n[0] + (Math.random() - 0.5), n[1] + (Math.random() - 0.5), false); if (this.path.length) return; }
+    }
     // yolu bulunan bir devriye noktası seç (Bölüm 2'de rota bulunamayınca yerinde dikilip kalıyordu, 23.12)
     const keys = this.P.patrol;
     for (let tries = 0; tries < 6; tries++) {
@@ -866,20 +940,27 @@ export class Stalker {
 
     const dx = px - this.pos.x, dz = pz - this.pos.y;
     const dist = Math.hypot(dx, dz);
+    (this._lastPlayer || (this._lastPlayer = new THREE.Vector2())).set(px, pz);
     const los = dist < 16 && this._los(this.pos.x, this.pos.y, px, pz);
     const lit = c.flashOn;
     // çömelmiş + saklanma noktasında (raf altı): fener kapalıysa yalnızca dibindeyken fark eder
     const hidden = c.crouching && !lit && (this.d.world.hideSpots || []).some((h) => Math.hypot(px - h.x, pz - h.z) < (h.r || 1.2));
+    // Claude Duet (23.12): saklanma dolabının içindeki oyuncu görünmez, duyulmaz (Yunus: "saklanırsak o uzaklaşabilir")
+    const lk = c.locker || null;
     let sees;
-    if (hidden) sees = los && dist < 1.2;
+    if (lk) sees = false;
+    else if (hidden) sees = los && dist < 1.2;
     else if (c.crouching) sees = los && (dist < 2.8 || (lit && dist < 15) || (c.moving && dist < 5));
     else sees = los && (dist < 4.5 || (lit && dist < 15) || (c.moving && dist < 8));
     // suda her adım şapırdar: daha uzaktan duyulur
     const wet = !!c.inWater;
-    const hears = (c.running && dist < (wet ? 15 : 11)) || (c.moving && !c.crouching && dist < (wet ? 7 : 3.5)) || (c.moving && c.crouching && wet && dist < 3);
+    const hears = !lk && (c.running && dist < (wet ? 15 : 11)) || (c.moving && !c.crouching && dist < (wet ? 7 : 3.5)) || (c.moving && c.crouching && wet && dist < 3);
+
+    this._sniffLogic(dt, c, lk, s);
 
     if (sees) {
       if (this.state !== 'chase') {
+        this._chaseRouted = false;
         this.chaseSting = 1;
         this.d.audio.screech(0.35);
         const sh = this._spatial(px, pz); // Claude Duet: seni gördüğü an çığlık atar
@@ -890,7 +971,12 @@ export class Stalker {
       this.state = 'chase';
       this.lastSeen = new THREE.Vector2(px, pz);
       this.lostTimer = 0;
-      this.path = [this.lastSeen.clone()];
+      // Claude Duet (23.12): arada bir engel (masa, korkuluk, raf) varsa dümdüz duvara yürüyüp takılmasın, etrafından dolaşsın
+      const wasChase = this._chaseRouted;
+      this._chaseRouted = true;
+      const age = this.t - (this._routeAt ?? -99);
+      if (this._walkable(this.pos.x, this.pos.y, px, pz)) this.path = [this.lastSeen.clone()];
+      else if (!wasChase || !this.path.length || age > 0.6 || age < 0) { this._routeAt = this.t; this._goTo(px, pz, !!s.blastOpen); }
     } else if (this.state === 'chase') {
       this.lostTimer += dt;
       if (!this.path.length && this.lastSeen) this._goTo(this.lastSeen.x, this.lastSeen.y, !!s.blastOpen);
@@ -928,7 +1014,7 @@ export class Stalker {
     }
 
     // yakalama
-    if (dist < CATCH_DIST && this.state === 'chase') this._catch(c, leak);
+    if (dist < CATCH_DIST && this.state === 'chase' && !lk) this._catch(c, leak);
 
     // ses ve gerilim
     const sp = this._spatial(px, pz);
@@ -951,6 +1037,16 @@ export class Stalker {
       this.moanAcc = 14 + Math.random() * 14;
       const far = Math.max(0, 1 - dist / 26);
       if (this.state !== 'chase' && far > 0.05) { this.d.audio.creatureMoan?.(0.08 + far * far * 0.35, sp.pan); if (far > 0.25) this.d.sub?.('[uzakta bir inleme]', sp.pan); }
+    }
+    // Claude Duet (23.12): görünmeden önce duvarların içinden sesler: arada duvar varken boğuk sürtünme/tırmalama
+    this.wallAcc = (this.wallAcc ?? 10 + Math.random() * 10) - dt;
+    if (this.wallAcc < 0) {
+      this.wallAcc = 11 + Math.random() * 14;
+      if (!los && dist > 4 && dist < 15 && this.state !== 'chase') {
+        const v = 0.1 + Math.max(0, 1 - dist / 15) * 0.3;
+        if (!this.d.audio.playFx?.('yaratik/nobetci-boynuz-', { vol: v, pan: sp.pan, lowpass: 650, rate: 0.85 + Math.random() * 0.1, maxDur: 2.5 })) this.d.audio.creatureScrape?.(v, sp.pan);
+        this.d.sub?.('[duvarın içinde bir şey sürtünüyor]', sp.pan);
+      }
     }
     // Claude Duet (23.12): gerçek kayıtlar — yakındayken ara sıra eklem/kemik çıtırtısı, boynuzun duvara sürtünmesi
     this.crackAcc = (this.crackAcc ?? 5 + Math.random() * 6) - dt;

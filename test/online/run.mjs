@@ -16,6 +16,8 @@ const SCENARIOS = [
   ['Bölüm 1 → Bölüm 2 geçişi ve Bölüm 2 zinciri (1986 kurar)', 'senaryolar/bolum2-kurucu.mjs', 'senaryolar/bolum2-misafir.mjs'],
   ['Nöbetçi Bölüm 2 davranışı (tek oyuncu, 2026)', 'senaryolar/nobetci-b2.mjs', null],
   ['Nöbetçi her bölümde gerçekten kovalar (tek oyuncu, 2026)', 'senaryolar/nobetci-kovalama.mjs', null],
+  ['Saklanma dolapları ve yedek piller (tek oyuncu)', 'senaryolar/dolap-pil.mjs', null],
+  ['Psikolojik baskı: sönen ışıklar, sahte alarm, kapı gürültüsü, avlanma', 'senaryolar/baski.mjs', null],
   ['Bölüm 3 varlıkları: donmuş Orhan, ton ve ışık yemi (tek oyuncu, 2026)', 'senaryolar/nobetci-b3.mjs', null],
   ['Bölüm 3 → 4 → 5 geçişleri ve Bölüm 4 zinciri (1986 kurar)', 'senaryolar/bolum34-kurucu.mjs', 'senaryolar/bolum34-misafir.mjs'],
   ['Final iki oyuncu: çapalar, sızıntı, öfke ve konsol seçimi yarışı (1986 kurar)', 'senaryolar/final-kurucu.mjs', 'senaryolar/final-misafir.mjs'],

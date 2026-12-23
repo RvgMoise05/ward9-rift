@@ -150,7 +150,7 @@
       <div class="obj-title" id="obj-title">BÖLÜM 1 · KAÇIŞ</div>
       <ul id="obj-list"></ul>
     </div>
-    <div id="flashlight-hud"><span class="fl-icon">🔦</span><div class="battery"><div id="battery-fill"></div></div><small>[F]</small></div>
+
     <div id="partner-hud" class="hidden"><span class="dot"></span> <span id="partner-text">Bağlantı bekleniyor</span></div>
     <div id="echo-indicator" class="hidden">◌ Zamansal yankı yakında</div>
     <div id="radio">
@@ -162,7 +162,15 @@
     <div id="sound-subs" aria-live="polite"></div>
     <div id="voice-hud" class="hidden"><span class="mic"></span><b id="voice-text">KONUŞMAK İÇİN V BASILI TUT</b><i id="voice-bar"></i></div>
     <div id="checkpoint-toast" class="hidden">KONTROL NOKTASI</div>
-    <div id="inventory" class="hidden"></div>
+    <!-- Claude Duet (23.12): envanter çubuğu (fener + eşyalar) ve dolap içinden bakış -->
+    <div id="inv-bar">
+      <div id="inv-notes" class="hidden"></div>
+      <div class="inv-row">
+        <div class="inv-slot fl" id="flashlight-hud"><i class="ico"><svg viewBox="0 0 32 32"><path d="M4 13h13v6H4z"/><path d="M17 11l7-4v18l-7-4z"/><path d="M26 12l3-2M26 20l3 2M27 16h3"/></svg></i><div class="battery"><div id="battery-fill"></div></div><span>Fener <kbd>F</kbd> · Pil <kbd>R</kbd></span></div>
+        <div id="inventory"></div>
+      </div>
+    </div>
+    <div id="locker-view" class="hidden"><div class="slats"></div><div class="hint">Dolaptasın · <kbd>E</kbd> çık</div></div>
     <div id="chapter-title" class="hidden"><small id="chapter-num">BÖLÜM 1</small><b id="chapter-name">KABUL &amp; KARANTİNA KORİDORU</b></div>
     <div id="solo-hint" class="hidden">Tek başına test: <kbd>T</kbd> ile zaman değiştir</div>
   </div>

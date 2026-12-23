@@ -1144,6 +1144,90 @@ export class HorrorAudio {
     }
   }
 
+  // Claude Duet (23.12): saklanma dolabı ve pil sesleri ------------------------------------------
+  // Nöbetçi dolabın önünde koklar: kısa, sert soluk çekişler
+  creatureSniff(vol = 0.5, pan = 0) {
+    if (!this.ctx || vol <= 0.005) return;
+    const n = 2 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < n; i++) {
+      const delay = i * (0.2 + Math.random() * 0.06);
+      if (this.playFx('yaratik/nobetci-nefes-', { vol: vol * (1 - i * 0.18), pan, rate: 1.3 + Math.random() * 0.15, maxDur: 0.32, highpass: 380, delay })) continue;
+      const t = this.t + delay; const src = this._noiseSource();
+      const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800 + Math.random() * 600; f.Q.value = 1.4;
+      const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.45 * vol, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+      src.connect(f); f.connect(g); this._panned(g, pan); src.start(t, Math.random() * 3); src.stop(t + 0.25);
+    }
+  }
+
+  // dolabın sac kapısına çarpan bir pençe: alçak gümleme + metal tını
+  lockerBang(vol = 1) {
+    if (!this.ctx) return;
+    const t = this.t;
+    const o = this.ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.25);
+    const og = this.ctx.createGain(); og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.9 * vol, t + 0.008); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+    o.connect(og); og.connect(this.master); o.start(t); o.stop(t + 0.45);
+    const src = this._noiseSource();
+    for (const [fr, q, v, d] of [[380, 6, 0.9, 0.55], [910, 9, 0.6, 0.8], [1650, 12, 0.35, 1.1], [3100, 14, 0.18, 0.7]]) {
+      const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fr * (0.95 + Math.random() * 0.1); f.Q.value = q;
+      const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      src.connect(f); f.connect(g); g.connect(this.master);
+    }
+    src.start(t, Math.random() * 3); src.stop(t + 1.2);
+    for (const [fr, v, d] of [[417, 0.05, 1.3], [1033, 0.035, 1.0], [1779, 0.02, 0.8]]) {
+      const r = this.ctx.createOscillator(); r.type = 'sine'; r.frequency.value = fr * (0.97 + Math.random() * 0.06);
+      const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      r.connect(g); g.connect(this.master); r.start(t); r.stop(t + d + 0.05);
+    }
+  }
+
+  // sac dolap kapısı: menteşe gıcırtısı + mandal
+  lockerDoor(open = true, vol = 0.5) {
+    if (!this.ctx) return;
+    const t = this.t;
+    const o = this.ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(open ? 170 : 120, t); o.frequency.linearRampToValueAtTime(open ? 110 : 165, t + 0.32);
+    const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = 6;
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.09 * vol, t + 0.06); g.gain.linearRampToValueAtTime(0.0001, t + 0.34);
+    o.connect(f); f.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.36);
+    const tc = t + (open ? 0.02 : 0.3);
+    const n = this._noiseSource(); const hp = this.ctx.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 2400; hp.Q.value = 3;
+    const cg = this.ctx.createGain(); cg.gain.setValueAtTime(0.0001, tc); cg.gain.exponentialRampToValueAtTime(0.5 * vol, tc + 0.004); cg.gain.exponentialRampToValueAtTime(0.0001, tc + 0.07);
+    n.connect(hp); hp.connect(cg); cg.connect(this.master); n.start(tc, Math.random() * 3); n.stop(tc + 0.09);
+    if (!open) this.lockerBang(0.18);
+  }
+
+  // oyuncunun kendi soluğu (sentez): nefes al-ver; dolapta boğuk ve titrek
+  playerBreath(vol = 0.2, pant = 0.5, muffled = false) {
+    if (!this.ctx || vol <= 0.005) return;
+    const t = this.t;
+    const inDur = 0.32 - pant * 0.1, outDur = 0.42 - pant * 0.12;
+    const seg = (t0, dur, f0, f1, v) => {
+      const n = this._noiseSource(); const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(f0, t0); bp.frequency.linearRampToValueAtTime(f1, t0 + dur); bp.Q.value = 0.9;
+      const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = muffled ? 900 : 3800;
+      const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + dur * 0.3); g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+      if (muffled) { // tutulan, titreyen nefes
+        const trem = this.ctx.createOscillator(); trem.frequency.value = 11 + Math.random() * 5; const tg = this.ctx.createGain(); tg.gain.value = v * 0.5;
+        trem.connect(tg); tg.connect(g.gain); trem.start(t0); trem.stop(t0 + dur + 0.05);
+      }
+      n.connect(bp); bp.connect(lp); lp.connect(g); g.connect(this.master); n.start(t0, Math.random() * 3); n.stop(t0 + dur + 0.05);
+    };
+    seg(t, inDur, 900, 1500, vol * 0.8);
+    seg(t + inDur + 0.06, outDur, 1300, 700, vol);
+  }
+
+  // pil: alınırken plastik tıkırtı, takılırken yuva + fener düğmesi
+  batteryClick(swap = false) {
+    if (!this.ctx) return;
+    const t = this.t;
+    const hits = swap ? [0, 0.16, 0.42] : [0, 0.07];
+    for (const dt of hits) {
+      const n = this._noiseSource(); const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = swap ? 3200 : 4200; f.Q.value = 2.5;
+      const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t + dt); g.gain.exponentialRampToValueAtTime(0.35, t + dt + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + dt + 0.05);
+      n.connect(f); f.connect(g); g.connect(this.master); n.start(t + dt, Math.random() * 3); n.stop(t + dt + 0.07);
+    }
+  }
+
   duckAmbience(seconds = 2, hold = 0) {
     if (!this.ambientGain) return;
     const t = this.t;
