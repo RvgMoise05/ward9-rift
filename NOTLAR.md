@@ -1289,3 +1289,11 @@ Lisans dosyası kontrol edildi: 49 kaydın hepsi Freesound, CC0. Bağlantılar (
 - **Nöbetçi rota hatası** (testin yakaladığı): görüş çizgisi ince bir aralıktan geçince düz yürümeye çalışıp kaide/masaya takılıyordu; yol düzleştirme artık gövdenin sığıp sığmadığına bakıyor, kovalarken arada engel varsa etrafından dolaşıyor.
 - **Psikolojik baskı** (`src/engine/pressure.js`): arkanda bir floresan patlayıp söner, 20-45 sn sonra titreyerek döner; duvarın ardından yaklaşıp birden susan adımlar (sahte alarm); Nöbetçi görünmeden duvarların içinden boğuk sürtünme; 2026'da açıp kapadığın kapıyı duyup bakmaya gelir; devriyenin yarısına yakınında senin bölgene doğru yürür (avlanır); koşunca/kovalanınca ve dolapta oyuncunun kendi soluğu.
 - Yeni testler: `dolap-pil.mjs`, `baski.mjs` (+ `nobetci-kovalama.mjs` güçlendirildi).
+
+### 23.12 akşam · Claude — hız testi, tabanca, nefes sınırı, az dolap
+
+- **Hız testi** (Bölüm 4 koridoru): oyuncu koşu 4,3 m/sn, yürüme 2,35, çömelme 1,35, suda koşu 2,4; Nöbetçi kovalama 3,55, öfke 3,95, suda 2,56. Koşan oyuncu her saniye 0,75 m açıyordu, yani kaçış bedavaydı.
+- **Nefes sınırı**: koşu ~6,5 sn sürer, bitince 2,5 sn koşulamaz (oyuncu soluklanır); sol altta NEFES göstergesi.
+- **Tabanca** (`src/engine/gun.js`): 2026'da baştan elde (G ile indir/çek), sol tık ateş; geri tepme, sürgü, namlu alevi, atış/yankı/kovan sesi. Vurulan Nöbetçi 10-15 sn yere yığılır, sonra doğrulup çevreyi arar; ıska sesini 24 m'den duyup gelir. 3 mermiyle başlanır, her bölümde 2 mermi kutusu (2'şer). Goji'nin gerçek modeli için `GUN_MODEL` (istek: VARLIK-ISTEGI-4-SILAH.md).
+- **Dolaplar** azaltıldı (Yunus onayı): her bölümde 3, Bölüm 4'te 4 (ikisi kol odasında).
+- Testler: `silah-nefes.mjs`; iki tarayıcı tam online 14/14.

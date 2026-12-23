@@ -1216,6 +1216,43 @@ export class HorrorAudio {
     seg(t + inDur + 0.06, outDur, 1300, 700, vol);
   }
 
+  // tabanca (Claude Duet 23.12): Goji'nin kaydı varsa o, yoksa sentez — sert patlama + koridor yankısı
+  gunshot() {
+    if (!this.ctx) return;
+    if (this.playFx('silah/ates-', { vol: 0.95, rate: 0.96 + Math.random() * 0.08, echo: 0.35, maxDur: 2.5 })) { this.duckAmbience(1.2, 0.2); return; }
+    const t = this.t;
+    const n = this._noiseSource();
+    const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 180;
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1.6, t + 0.002); g.gain.exponentialRampToValueAtTime(0.25, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+    n.connect(hp); hp.connect(g); g.connect(this.master); n.start(t, Math.random() * 3); n.stop(t + 0.5);
+    const o = this.ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.18);
+    const og = this.ctx.createGain(); og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(1.3, t + 0.004); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    o.connect(og); og.connect(this.master); o.start(t); o.stop(t + 0.32);
+    // koridor yankısı
+    for (const [d, v] of [[0.11, 0.3], [0.27, 0.16], [0.5, 0.08], [0.8, 0.04]]) {
+      const e = this._noiseSource(); const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800 - d * 1400;
+      const eg = this.ctx.createGain(); eg.gain.setValueAtTime(0.0001, t + d); eg.gain.exponentialRampToValueAtTime(v, t + d + 0.01); eg.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.35);
+      e.connect(lp); lp.connect(eg); eg.connect(this.master); e.start(t + d, Math.random() * 3); e.stop(t + d + 0.4);
+    }
+    // yere düşen kovan
+    const tc = t + 0.55 + Math.random() * 0.15;
+    for (const k of [0, 0.09, 0.15]) {
+      const r = this.ctx.createOscillator(); r.type = 'triangle'; r.frequency.value = 4200 + Math.random() * 900;
+      const rg = this.ctx.createGain(); rg.gain.setValueAtTime(0.0001, tc + k); rg.gain.exponentialRampToValueAtTime(0.05 / (1 + k * 8), tc + k + 0.003); rg.gain.exponentialRampToValueAtTime(0.0001, tc + k + 0.12);
+      r.connect(rg); rg.connect(this.master); r.start(tc + k); r.stop(tc + k + 0.14);
+    }
+    this.duckAmbience(1.2, 0.2);
+  }
+  dryFire() {
+    if (!this.ctx) return;
+    if (this.playFx('silah/bos-tetik', { vol: 0.5 })) return;
+    const t = this.t; const n = this._noiseSource(); const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 3600; f.Q.value = 4;
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+    n.connect(f); f.connect(g); g.connect(this.master); n.start(t, Math.random() * 3); n.stop(t + 0.05);
+  }
+  ammoPick() { if (!this.playFx('silah/mermi-al', { vol: 0.5 })) this.batteryClick(false); }
+  gunDraw(up = true) { if (!this.playFx(up ? 'silah/surgu-cek' : 'silah/sarjor-tak', { vol: 0.45 })) this.batteryClick(up); }
+
   // pil: alınırken plastik tıkırtı, takılırken yuva + fener düğmesi
   batteryClick(swap = false) {
     if (!this.ctx) return;

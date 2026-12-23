@@ -19,9 +19,9 @@ function labelTexture() {
 }
 
 export class Batteries {
-  constructor({ scene }) {
-    this.scene = scene;
-    this.group = new THREE.Group(); this.group.name = 'piller';
+  constructor({ scene, kind = 'pil' }) {
+    this.scene = scene; this.kind = kind;
+    this.group = new THREE.Group(); this.group.name = kind === 'mermi' ? 'mermi-kutulari' : 'piller';
     scene.add(this.group);
     this.list = [];
   }
@@ -34,7 +34,14 @@ export class Batteries {
   build(world, chapter, era, spawn, taken) {
     this.clear();
     if (!world || !world.colliders || !world.colliders.length) return;
-    this.key = chapter + '-' + era;
+    this.key = (this.kind === 'mermi' ? 'm' : '') + chapter + '-' + era;
+    if (this.kind === 'mermi') {
+      // mermi kutuları: girişten uzak, pillerle aynı yere düşmeyen 2 nokta (yalnızca 2026'da)
+      if (era !== 'future') return;
+      const spots = this.place(world, spawn, 6).slice(4, 6); // ilk 4 nokta pillerin
+      spots.forEach((s, i) => { if (!taken.has(this.key + '-' + i)) this._add(s, i); });
+      return;
+    }
     const spots = this.place(world, spawn);
     spots.forEach((s, i) => { if (!taken.has(this.key + '-' + i)) this._add(s, i); });
   }
@@ -75,6 +82,7 @@ export class Batteries {
   }
 
   _add(s, i) {
+    if (this.kind === 'mermi') return this._addAmmo(s, i);
     const g = new THREE.Group();
     g.position.set(s.x, 0, s.z); g.rotation.y = s.rot;
     const lbl = labelTexture();
@@ -89,6 +97,23 @@ export class Batteries {
     }
     const card = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.008, 0.17), new THREE.MeshStandardMaterial({ color: 0x6e5a3a, roughness: 0.9 }));
     card.position.y = 0.004; card.receiveShadow = true; g.add(card);
+    this.group.add(g);
+    this.list.push({ id: this.key + '-' + i, pos: new THREE.Vector3(s.x, 0.05, s.z), group: g });
+  }
+
+  // 9 mm mermi kutusu: karton kutu, kapağı açık, içinde pirinç kovanlar
+  _addAmmo(s, i) {
+    const g = new THREE.Group();
+    g.position.set(s.x, 0, s.z); g.rotation.y = s.rot;
+    const card = new THREE.MeshStandardMaterial({ color: 0x5b4a2c, roughness: 0.85, emissive: 0x140e04, emissiveIntensity: 0.5 });
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.04, 0.07), card); box.position.y = 0.02; box.castShadow = true; g.add(box);
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.004, 0.07), card); lid.position.set(0, 0.06, -0.05); lid.rotation.x = -1.1; g.add(lid);
+    const brass = new THREE.MeshStandardMaterial({ color: 0xb08d3c, metalness: 0.9, roughness: 0.3, emissive: 0x2a1c05, emissiveIntensity: 0.6 });
+    for (let a = 0; a < 4; a++) for (let b = 0; b < 3; b++) {
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.02, 8), brass);
+      c.position.set(-0.03 + a * 0.02, 0.046, -0.018 + b * 0.018); g.add(c);
+    }
+    const loose = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.02, 8), brass); loose.rotation.z = Math.PI / 2; loose.position.set(0.08, 0.005, 0.03); g.add(loose);
     this.group.add(g);
     this.list.push({ id: this.key + '-' + i, pos: new THREE.Vector3(s.x, 0.05, s.z), group: g });
   }

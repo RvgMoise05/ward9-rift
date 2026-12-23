@@ -492,6 +492,7 @@ export class Stalker {
     this.state = 'dormant';
     this.awakeAt = null;
     this.pos = new THREE.Vector2(...this.nodes[this.P.home]);
+    this.stunT = 0; this.fall = 0;
     this.leakUntil = 0;
     this.leakActive = false;
     this.searchPoints = [];
@@ -696,6 +697,17 @@ export class Stalker {
     let dy = want - this.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
     this.yaw += dy * Math.min(1, dt * 6);
     this.stepAcc += speed * dt;
+    return true;
+  }
+
+  // Claude Duet (23.12): tabanca vuruşu. sec saniye yerde kalır; yakalayamaz, göremez
+  stun(sec = 12) {
+    if (this.era === 'past' || this.state === 'dormant' || this.state === 'gone' || this.cooldown > 0) return false;
+    if (this.stunT > 0) { this.stunT = Math.max(this.stunT, sec * 0.5); return true; } // yerdeyken ikinci kurşun süreyi biraz uzatır
+    this.stunT = sec; this.state = 'stunned'; this.path = []; this.lastSeen = null; this.sniff = null;
+    const sp = this._spatial(this.d.camera ? this.d.camera.position.x : this.pos.x, this.d.camera ? this.d.camera.position.z : this.pos.y);
+    this.d.audio.creatureShriek?.(0.75, sp.pan);
+    this.d.sub?.('[Nöbetçi acıyla bağırıp yere yığıldı]', sp.pan);
     return true;
   }
 
@@ -931,6 +943,32 @@ export class Stalker {
 
     if (this.cooldown > 0) { this.cooldown -= dt; this.mesh.visible = false; this._net(dt); return; }
 
+    // Claude Duet (23.12): tabancayla vurulunca yere yığılır, 10-15 sn sonra doğrulur ve öfkeyle çevreyi arar
+    if (this.stunT > 0 || (this.fall || 0) > 0.01) {
+      if (this.stunT > 0) {
+        this.stunT -= dt;
+        this.fall = Math.min(1, (this.fall || 0) + dt * 3.2);
+        this.groanAcc = (this.groanAcc ?? 2) - dt;
+        const sp0 = this._spatial(px, pz);
+        if (this.groanAcc < 0) { this.groanAcc = 2.5 + Math.random() * 2; this.d.audio.creatureBreath?.(sp0.vol * 0.8, sp0.pan, false); }
+        if (this.stunT <= 0) { this.d.audio.creatureMoan?.(0.25 + sp0.vol * 0.4, sp0.pan); this.d.sub?.('[Nöbetçi homurdanarak doğruluyor]', sp0.pan); }
+      } else {
+        this.fall = Math.max(0, this.fall - dt / 1.6);
+        if (this.fall <= 0.01) {
+          this.fall = 0;
+          this.state = 'search';
+          this._startSearch(new THREE.Vector2(px, pz), 4); // kabaca oyuncunun olduğu yere bakar, tam yerini bilmez
+          this.lookTimer = 4;
+        }
+      }
+      this.path = [];
+      this._place(dt, 1);
+      this.mesh.rotation.z = this.fall * 1.35;
+      this.mesh.position.y = -this.fall * 0.12;
+      this._net(dt);
+      return;
+    }
+
     // bölüme özel gürültü olayı (ör. Bölüm 4'te yanlış açılan hücre): varlığı o noktaya çeker
     const nz = !leak && P.noise ? P.noise(s) : null;
     if (nz && nz.key !== this._noiseKey) {
@@ -1085,6 +1123,7 @@ export class Stalker {
     const jitter = Math.random() < 0.04 ? 0.06 : 0;
     this.mesh.position.set(this.pos.x + (Math.random() - 0.5) * jitter, 0, this.pos.y + (Math.random() - 0.5) * jitter);
     this.mesh.rotation.y = this.yaw;
+    this.mesh.rotation.z = 0;
     this._animate(this.state === 'chase' ? 3.5 : 1.2, dt);
   }
 

@@ -13,10 +13,11 @@ const PRIORITY = {
   1: [[0, 6], [-4, 12], [4, 3]],
   2: [[0, 4], [-4, 8], [4, -4]],
   3: [[0, 0], [-6, -4], [6, 4]],
-  4: [[-5.5, -6], [5.5, -6], [-3.5, -9], [0, 1], [-5.5, 7], [5.5, 13]], // kol/kilit odası öncelikli (Yunus 23.12)
+  4: [[-5.5, -6], [-2, -4.5], [5.5, -6], [0, 7]], // kol/kilit odasında 2 dolap (Yunus 23.12)
   5: [[0, 6], [-6, 0], [6, 0]],
 };
-const COUNT = { 1: 5, 2: 5, 3: 5, 4: 7, 5: 5 };
+// Yunus (23.12): "canavardan kaçarken o dolabı bulmak için koşalım" — az dolap, kaçarken aranır
+const COUNT = { 1: 3, 2: 3, 3: 3, 4: 4, 5: 3 };
 
 let _tex = null;
 function lockerTextures() {

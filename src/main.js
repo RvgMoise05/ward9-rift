@@ -19,6 +19,7 @@ import { Stalker } from './engine/creature.js';
 import { Lockers } from './engine/lockers.js';
 import { Batteries } from './engine/batteries.js';
 import { Pressure } from './engine/pressure.js';
+import { Gun, GUN_MODEL } from './engine/gun.js';
 import { PostFX } from './engine/postfx.js';
 import { DustMotes } from './engine/atmos.js';
 import { CrawlApparition } from './engine/apparition.js';
@@ -240,6 +241,9 @@ const G = {
   spareBat: 0,           // envanterdeki yedek pil (Claude Duet 23.12)
   batTaken: new Set(),   // alınan pil paketleri: 'bölüm-zaman-sıra'
   locker: null,          // içinde saklanılan dolap
+  ammo: 3,               // tabanca mermisi (2026)
+  stamina: 1,            // koşu nefesi 0..1
+  winded: 0,             // nefesi kesildi: bu kadar saniye koşamaz
   lockerT: 0,
   flickerT: 0,
   modal: null,           // 'keypad' | 'note' | null
@@ -337,6 +341,9 @@ const stalker = new Stalker({
 // Saklanma dolapları ve yedek piller (Claude Duet 23.12)
 const lockers = new Lockers({ scene, audio });
 const batteries = new Batteries({ scene });
+const gun = new Gun({ camera, audio });
+const ammoBoxes = new Batteries({ scene, kind: 'mermi' });
+if (GUN_MODEL) assetLib.rigged(GUN_MODEL).then((gl) => gl && gun.useModel(gl));
 const pressure = new Pressure({ audio, camera, stalker, say: (t, s) => say(t, s), sub: (t, pan) => soundSub(t, pan, 0), getWorld: () => world });
 stalker.d.onLockerBang = (lk) => {
   lockers.rattle(lk);
@@ -775,6 +782,9 @@ function loadChapter(num) {
   lockers.build(world, ch, G.era, sp, Object.values(stalker.P.nodes));
   pressure.reset(ch, G.era);
   batteries.build(world, ch, G.era, sp, G.batTaken);
+  ammoBoxes.build(world, ch, G.era, sp, G.batTaken);
+  gun.drawn = G.era === 'future'; // Yunus: "oyun direkt vermeli" — 2026'da tabanca baştan elde
+  if (gun.drawn && !G._gunHint) { G._gunHint = true; setTimeout(() => say(`Tabancan elinde, ${G.ammo} mermi. Sol tık ateş, G ile indir. Vurursan Nöbetçi bir süre yere yığılır; ama silah sesi onu üstüne çeker.`, 6), 8000); }
   attachFrozen();
   toneLeakT = 0; toneLeakCd = 0;
 
@@ -820,6 +830,8 @@ function startGame(mode, role, chapterNum = 1, opts = {}) {
   G.batTaken = new Set(opts.bat && Array.isArray(opts.bat.taken) ? opts.bat.taken : []);
   if (opts.bat && typeof opts.bat.battery === 'number') G.battery = Math.max(30, Math.min(100, opts.bat.battery));
   G.locker = null;
+  G.ammo = opts.bat && typeof opts.bat.ammo === 'number' ? Math.max(0, opts.bat.ammo | 0) : 3;
+  G.stamina = 1; G.winded = 0; gun.drawn = false;
 
   ui.lobby.classList.add('hidden');
   document.body.classList.add('playing');
@@ -938,7 +950,7 @@ function shiftTimeline() {
   scape.reset(G.chapter, G.era); crawler.reset(G.chapter, G.era); watcher.reset(G.chapter, G.era); updateStepSurface();
   furnishWorld(world, G.chapter, G.era);
   leaveLocker(true);
-  { const sp0 = world.spawnPoint(); lockers.build(world, G.chapter, G.era, sp0, Object.values(stalker.P.nodes)); pressure.reset(G.chapter, G.era); batteries.build(world, G.chapter, G.era, sp0, G.batTaken); }
+  { const sp0 = world.spawnPoint(); lockers.build(world, G.chapter, G.era, sp0, Object.values(stalker.P.nodes)); pressure.reset(G.chapter, G.era); batteries.build(world, G.chapter, G.era, sp0, G.batTaken); ammoBoxes.build(world, G.chapter, G.era, sp0, G.batTaken); gun.drawn = G.era === 'future'; }
   // konum aynı kalır; duvar içine düşmemek için güvenli değilse spawn
   camera.position.set(pos.x, 1.66, pos.z);
   if (collides(camera.position.x, camera.position.z)) { const f = nearestFree(camera.position.x, camera.position.z, 2) || world.spawnPoint(); camera.position.set(f.x, 1.66, f.z); }
@@ -1476,7 +1488,7 @@ function saveCheckpoint(show = true) {
     if (el) { el.classList.add('hidden'); void el.offsetWidth; el.classList.remove('hidden'); clearTimeout(saveCheckpoint._t); saveCheckpoint._t = setTimeout(() => el.classList.add('hidden'), 3100); }
   }
   if (G.mode === 'solo') {
-    try { localStorage.setItem('ward9-kayit', JSON.stringify({ v: 1, chapter: G.chapter, era: G.era, state: G.state, cp: G.checkpoint, at: Date.now(), bat: { battery: G.battery, spare: G.spareBat, taken: [...G.batTaken] } })); } catch (e) {}
+    try { localStorage.setItem('ward9-kayit', JSON.stringify({ v: 1, chapter: G.chapter, era: G.era, state: G.state, cp: G.checkpoint, at: Date.now(), bat: { battery: G.battery, spare: G.spareBat, taken: [...G.batTaken], ammo: G.ammo } })); } catch (e) {}
   }
 }
 
@@ -1592,6 +1604,7 @@ const INV_ICONS = {
   takoz: '<svg viewBox="0 0 32 32"><path d="M4 23h24L8 11z"/><path d="M10 19h4"/></svg>',
   bant: '<svg viewBox="0 0 32 32"><rect x="4" y="9" width="24" height="15" rx="2"/><circle cx="11" cy="16.5" r="3"/><circle cx="21" cy="16.5" r="3"/><path d="M11 21h10"/></svg>',
   cubuk: '<svg viewBox="0 0 32 32"><path d="M7 25L24 8"/><path d="M21 6l5 5"/></svg>',
+  tabanca: '<svg viewBox="0 0 32 32"><path d="M4 11h21v5H11l-1.5 9H5l1.5-9H4z"/><path d="M14 16c0 2 1 3 3 3"/><path d="M25 12.5h3"/></svg>',
   rezonans: '<svg viewBox="0 0 32 32"><path d="M16 4v24"/><ellipse cx="16" cy="9" rx="5" ry="1.8"/><ellipse cx="16" cy="16" rx="5" ry="1.8"/><ellipse cx="16" cy="23" rx="5" ry="1.8"/></svg>',
 };
 function invSlot(icon, name, count, cls = '') {
@@ -1602,6 +1615,7 @@ function updateInventory() {
   const items = [];
   const notes = [];
   items.push(invSlot('pil', 'Yedek pil', G.spareBat, G.spareBat ? '' : 'empty'));
+  if (G.era === 'future') items.push(invSlot('tabanca', 'Tabanca <kbd>G</kbd>', G.ammo, (gun.drawn ? 'drawn' : '') + (G.ammo ? '' : ' empty')));
   if (G.chapter === 1) {
     if (G.era === 'past' && s.wedgeTaken && !s.door104Propped) items.push(invSlot('takoz', 'Kapı takozu'));
     if (G.era === 'past' && G.holdingCard) items.push(invSlot('kart', 'Anahtar kart'));
@@ -1739,6 +1753,7 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (k === 'f') toggleFlashlight();
   else if (k === 'r') swapBattery();
+  else if (k === 'g') toggleGun();
   else if (k === 'v' && G.mode === 'online') voice.press();
   else if (k === 'e') interact();
   else if (k === 't') shiftTimeline();
@@ -1771,6 +1786,11 @@ canvas.addEventListener('click', () => {
     G.paused = false;
     requestPointerLock();
   }
+});
+// sol tık: tabanca çekiliyse ateş
+document.addEventListener('mousedown', (e) => {
+  if (e.button !== 0 || !G.playing || G.paused || G.modal || document.pointerLockElement !== canvas) return;
+  if (gun.drawn) fireGun();
 });
 ui.clickToPlay.addEventListener('click', () => { ui.clickToPlay.classList.add('hidden'); requestPointerLock(); });
 
@@ -1831,6 +1851,54 @@ function swapBattery() {
   G.flickerT = 0.25;
   say('Pili değiştirdin. Fener yeniden güçlü yanıyor.', 2.4);
   updateInventory();
+}
+// ---------------------------------------------------------------------------
+// Tabanca (Claude Duet 23.12): vurulan Nöbetçi 10-15 sn yere yığılır
+// ---------------------------------------------------------------------------
+function toggleGun() {
+  if (!G.playing || G.paused || G.modal) return;
+  if (G.era !== 'future') { say('1986\'da silahın yok. Silahı 2026\'daki arkadaşın taşıyor.', 3); return; }
+  if (G.locker) return;
+  gun.drawn = !gun.drawn;
+  audio.gunDraw(gun.drawn);
+  if (gun.drawn && !G._gunHint) { G._gunHint = true; say(`Tabanca: ${G.ammo} mermi. Sol tıkla ateş et; vurursan Nöbetçi bir süre yere yığılır. Ama silah sesi onu üstüne çeker.`, 5); }
+  updateInventory();
+}
+const _ray = new THREE.Vector3(), _tmpV = new THREE.Vector3();
+function fireGun() {
+  if (gun.cool > 0 || G.locker) return;
+  if (G.ammo <= 0) { audio.dryFire(); gun.cool = 0.3; say('Mermi yok. Mermi kutusu bul… ya da kaç.', 2.5); return; }
+  G.ammo--;
+  gun.fire(); audio.gunshot(); G.muzzleT = 0.06;
+  G.pitch = Math.min(1.45, G.pitch + 0.035);
+  postfx.kick(0.5);
+  // vuruş: kameranın baktığı ışın Nöbetçi'nin gövdesine (dikey bir silindir) ne kadar yakın geçiyor
+  camera.getWorldDirection(_ray);
+  const S = stalker, p = camera.position;
+  let hit = false;
+  if (G.era === 'future' && S.mesh && S.mesh.visible && S.state !== 'dormant' && !(S.cooldown > 0)) {
+    const sx = S.pos.x, sz = S.pos.y;
+    const horiz = Math.hypot(sx - p.x, sz - p.z);
+    const t = ((sx - p.x) * _ray.x + (sz - p.z) * _ray.z) / Math.max(1e-4, Math.hypot(_ray.x, _ray.z) ** 2);
+    if (t > 0 && horiz < 22) {
+      _tmpV.set(p.x + _ray.x * t, p.y + _ray.y * t, p.z + _ray.z * t);
+      const off = Math.hypot(_tmpV.x - sx, _tmpV.z - sz);
+      hit = off < 0.5 && _tmpV.y > 0.2 && _tmpV.y < 2.2 && S._los(p.x, p.z, sx, sz);
+    }
+  }
+  if (hit) { S.stun(10 + Math.random() * 5); jumpscare.tension = Math.min(1, (jumpscare.tension || 0) + 0.2); }
+  else if (G.era === 'future') stalker.hearNoise(p.x, p.z, 24); // ıska: silah sesi koca katta yankılanır
+  updateInventory();
+  saveCheckpoint(false);
+}
+function takeAmmo(b) {
+  ammoBoxes.take(b);
+  G.batTaken.add(b.id);
+  G.ammo = Math.min(9, G.ammo + 2);
+  audio.ammoPick();
+  say(`Mermi kutusu: 2 mermi. Tabancada ${G.ammo} mermi var.`, 3);
+  updateInventory();
+  saveCheckpoint(false);
 }
 function takeBattery(b) {
   batteries.take(b);
@@ -2038,6 +2106,7 @@ function findInteraction() {
   fwd.y = 0; fwd.normalize();
   if (G.locker) return { type: 'locker-out' };
   const bt = batteries.target(p, fwd); if (bt) return { type: 'battery', b: bt };
+  const am = ammoBoxes.target(p, fwd); if (am) return { type: 'ammo', b: am };
   const lk = lockers.target(p, fwd); if (lk) return { type: 'locker', lk };
   let best = null, bestScore = -Infinity;
   for (const it of world.interactables) {
@@ -2074,6 +2143,7 @@ function interact() {
   if (target.type === 'locker-out') { leaveLocker(); return; }
   if (target.type === 'locker') { enterLocker(target.lk); return; }
   if (target.type === 'battery') { takeBattery(target.b); return; }
+  if (target.type === 'ammo') { takeAmmo(target.b); return; }
   if (target.type === 'obj') {
     target.it.action(G.state, game);
     return;
@@ -2102,6 +2172,7 @@ function updatePrompt() {
   if (target.type === 'locker-out') text = '[E] Dolaptan çık';
   else if (target.type === 'locker') text = '[E] Dolaba saklan';
   else if (target.type === 'battery') text = '[E] Pil al';
+  else if (target.type === 'ammo') text = '[E] Mermi kutusu al';
   else if (target.type === 'obj') text = target.it.label(G.state);
   else {
     const d = target.door;
@@ -2359,7 +2430,8 @@ function animate() {
       const f = (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
       const r = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
       const inWater = typeof world.inWater === 'function' && world.inWater(camera.position);
-      running = (keys.has('shift')) && f > 0 && !G.crouching;
+      // Claude Duet (23.12): koşu nefesi. Hız testi: tam koşu 4,3 m/sn > Nöbetçi 3,55 m/sn; nefes sınırı olmadan kaçış bedavaydı
+      running = (keys.has('shift')) && f > 0 && !G.crouching && G.winded <= 0 && G.stamina > 0;
       const speed = G.crouching ? 1.35 : (inWater ? (running ? 2.4 : 1.65) : (running ? 4.3 : 2.35));
       if (f || r) {
         const len = Math.hypot(f, r);
@@ -2375,6 +2447,14 @@ function animate() {
         G.bobT += dt * (running ? 12 : 8);
       }
     }
+
+    // nefes: koşarken ~6,5 sn'de biter, bitince 2,5 sn koşamazsın; dururken/yürürken dolar
+    if (running && moving) { G.stamina = Math.max(0, G.stamina - dt / 6.5); if (G.stamina <= 0) { G.winded = 2.5; audio.playerBreath?.(0.4, 1, false); } }
+    else G.stamina = Math.min(1, G.stamina + dt / (moving ? 7 : 4.5));
+    if (G.winded > 0) G.winded -= dt;
+    ui.stam = ui.stam || $('stamina'); if (ui.stam) { ui.stam.style.setProperty('--s', (G.stamina * 100).toFixed(0) + '%'); ui.stam.classList.toggle('full', G.stamina > 0.985); ui.stam.classList.toggle('low', G.stamina < 0.3); ui.stam.classList.toggle('out', G.winded > 0); }
+    gun.update(dt, G.flashOn && G.battery > 0 ? 1 : 0);
+    if (gun.root.visible && G.locker) gun.root.visible = false;
 
     // kafa sallanması
     const bobY = moving ? Math.sin(G.bobT) * (running ? 0.045 : 0.028) : 0;
@@ -2395,7 +2475,7 @@ function animate() {
     });
     lockers.update(dt);
     updateLockerFeel(dt, active);
-    pressure.update(dt, { active: active && !G.endingShown && !G.cinematic, running, locker: G.locker });
+    pressure.update(dt, { active: active && !G.endingShown && !G.cinematic, running: running || G.winded > 0, locker: G.locker });
     if (G.chapter === 3) {
       frozen.update(dt, { active: active && !G.endingShown, era: G.era, flashOn: G.flashOn && G.battery > 0 });
       updateToneLeak(dt, active);
@@ -2443,6 +2523,7 @@ function animate() {
       const rig = jumpscare.rig;
       if (rig) { bounceLight.position.copy(rig.pos); bounceLight.color.set(rig.color); bounceLight.intensity = rig.intensity; }
       // dolabın içindeyken dışarısı aralıklardan sızan soluk, soğuk bir ışıkla seçilsin (Nöbetçi'nin silueti görünsün)
+      else if (G.muzzleT > 0) { G.muzzleT -= dt; gun.muzzleWorld(bounceLight.position); bounceLight.color.set(0xffb060); bounceLight.intensity = 14; }
       else if (G.locker) { const lk = G.locker; bounceLight.position.set(lk.x + lk.nx * 1.9, 2.3, lk.z + lk.nz * 1.9); bounceLight.color.set(0x7d8a9a); bounceLight.intensity = 2.6; }
     }
     ui.battery.style.width = G.battery.toFixed(0) + '%';
@@ -2521,7 +2602,7 @@ animate();
 window.WARD9 = {
   postfx, dust, scape, crawler, watcher, setLobbyEra, showEraCard, voice,
   G, scene, camera, renderer, jumpscare, audio, stalker, frozen, game, SECURITY_CODE,
-  lockers, batteries, pressure, enterLocker, leaveLocker, interact, swapBattery,
+  lockers, batteries, pressure, gun, ammoBoxes, fireGun, toggleGun, enterLocker, leaveLocker, interact, swapBattery,
   get world() { return world; },
   get toneLeakT() { return toneLeakT; },
   set toneLeakT(v) { toneLeakT = v; },

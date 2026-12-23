@@ -10,7 +10,7 @@ export default async (T) => {
       await wait(200);
       const L = W().lockers, B = W().batteries, sp = W().world.spawnPoint();
       if (era === 'future') {
-        check(L.list.length >= 4, `Bölüm ${ch} (2026): ${L.list.length} saklanma dolabı`);
+        check(L.list.length === (ch === 4 ? 4 : 3), `Bölüm ${ch} (2026): ${L.list.length} saklanma dolabı`);
         // dolaplar oyuncunun girebileceği yerde ve yolu kapatmıyor: her dolabın önü erişilebilir
         const bad = L.list.filter((lk) => { const f = L.front(lk); return W().world.colliders.some((c) => !c.disabled && !c.locker && f.x > c.minX - 0.25 && f.x < c.maxX + 0.25 && f.z > c.minZ - 0.25 && f.z < c.maxZ + 0.25); });
         check(bad.length === 0, `Bölüm ${ch}: dolapların önü boş (${bad.length} sorunlu)`);
@@ -24,7 +24,7 @@ export default async (T) => {
   G.era = 'future'; W().loadChapter(4); await T.waitFor(() => G.chapter === 4, 8000); await wait(300);
   const L = W().lockers, S = W().stalker;
   const lever = L.list.filter((lk) => Math.hypot(lk.x + 6, lk.z + 6) < 6.5);
-  check(lever.length >= 1, `Bölüm 4: kilit/kol odasında (batı) ${lever.length} dolap`);
+  check(lever.length >= 2, `Bölüm 4: kilit/kol odasında (batı) ${lever.length} dolap`);
   const lk = (lever[0] || L.list[0]);
   const f = L.front(lk, 0.3);
   cam.position.set(f.x, 1.66, f.z); G.flashOn = true; G.battery = 100;
