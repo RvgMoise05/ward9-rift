@@ -81,6 +81,7 @@ export class Watcher extends CrawlApparition {
         const dir = new THREE.Vector3(p.x - this.pos.x, 0, p.z - this.pos.z).normalize();
         this.dir = dir;
         this.d.audio.apparitionSting?.();
+        this.d.audio.watcherCry?.(0.55, this._pan());
         this.d.onSeen?.();
       } else if (dist < 4.5 || this.t > 14) { this.state = 'fade'; this.t = 0; }
     } else if (this.state === 'lunge') {
@@ -116,8 +117,9 @@ export class Watcher extends CrawlApparition {
       this.state = 'watch'; this.t = 0; this.seenT = 0;
       this.shown.add(this.chapter + '-' + this.era);
       this.root.visible = true; this._setOpacity(0);
-      this.d.audio.creatureBreath?.(0.25, this._pan(), false);
-      this.d.sub?.('[karanlıkta bir şey nefes alıyor]', x, z);
+      this.d.audio.creatureBreath?.(0.25, this._pan(), false, 'gozcu');
+      this.d.audio.watcherWhisper?.(0.2, this._pan(), 10); // çok sesli, anlaşılmayan fısıltı
+      this.d.sub?.('[karanlıkta bir şey nefes alıyor, fısıldıyor]', x, z);
       return true;
     }
     return false;

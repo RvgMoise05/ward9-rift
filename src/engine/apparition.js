@@ -238,7 +238,7 @@ export class CrawlApparition {
         // fark edildi: durur, oyuncuya döner
         this.state = 'look'; this.t = 0;
         if (this.action) this.action.timeScale = 0.08;
-        this.d.audio.creatureBreath?.(0.45, this._pan(), false);
+        this.d.audio.creatureBreath?.(0.45, this._pan(), false, this.biped ? 'cuval' : 'nobetci');
       }
       const done = this.pos.distanceTo(new THREE.Vector3(this.path.bx, 0, this.path.bz)) < 0.15;
       if (done) { this.state = 'fade'; this.t = 0; }

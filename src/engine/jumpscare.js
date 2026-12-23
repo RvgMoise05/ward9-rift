@@ -120,7 +120,7 @@ export class JumpscareDirector {
     // Beklentiyi kurar, bir sonraki gerçek jumpscare'i daha etkili yapar. Işık ve ekran efekti yok.
     if (kind === 'tease') {
       const pan = Math.random() < 0.5 ? -0.95 : 0.95;
-      this.d.audio.creatureBreath?.(0.45, pan, false);
+      this.d.audio.creatureBreath?.(0.45, pan, false, 'selena');
       setTimeout(() => this.d.audio.creak?.(0.35), 1100);
       this.timeSinceLast = this.minGap * 0.4; // gerçek bir jumpscare'i çok geciktirmesin
       this.tension = Math.min(1, this.tension + 0.25);
@@ -141,10 +141,12 @@ export class JumpscareDirector {
       this._scanLast = v.i;
       const head = this.scan[v.head];
       applyScanVariant(head, v);
-      this.active.scan = { head, v, jerkT: 0, yaw: 0, pitch: 0, roll: 0, snap: 0, full: !!head.cfg.full };
+      this.active.scan = { head, v, jerkT: 0, yaw: 0, pitch: 0, roll: 0, snap: 0, full: !!head.cfg.full, voice: head.key === 'erkek' ? 'erkek' : 'kadin' };
       // tam boy (Selena): önce karşında durur, ağzı yavaşça açılır, sonra üstüne atılır — daha uzun sürer
-      if (head.cfg.full) this.active.duration = 2.3 + intensity * 0.3;
-      if (audio.faceStinger) audio.faceStinger(intensity); else audio.screech(0.7 + intensity * 0.3);
+      if (head.cfg.full) {
+        this.active.duration = 2.3 + intensity * 0.3;
+        audio.creatureBreath?.(0.8, 0, false, 'selena'); // dikilirken hırıltılı nefesi; çığlık atılışta
+      } else if (audio.faceStinger) audio.faceStinger(intensity, this.active.scan.voice); else audio.screech(0.7 + intensity * 0.3);
       this.shake = 1.25 * intensity;
       this.entity.visible = false;
     } else if (kind === 'face') {
@@ -247,6 +249,7 @@ export class JumpscareDirector {
     let lift = 0, stand = 0;
     if (S.full) {
       const lj = Math.min(1, Math.max(0, (a.t - STAND) / 0.12)); // atılış
+      if (a.t >= STAND && !S.screamed) { S.screamed = true; this.shake = 1.3 * a.intensity; if (this.d.audio.faceStinger) this.d.audio.faceStinger(a.intensity, 'kadin'); else this.d.audio.screech(1); }
       const le = lj * lj * (3 - 2 * lj);
       stand = 1 - le;
       dist = THREE.MathUtils.lerp(0.68 + Math.max(0, 0.5 - a.t) * 0.08, 0.24, le);

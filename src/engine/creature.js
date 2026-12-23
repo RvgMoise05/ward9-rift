@@ -916,6 +916,13 @@ export class Stalker {
       const far = Math.max(0, 1 - dist / 26);
       if (this.state !== 'chase' && far > 0.05) { this.d.audio.creatureMoan?.(0.08 + far * far * 0.35, sp.pan); if (far > 0.25) this.d.sub?.('[uzakta bir inleme]', sp.pan); }
     }
+    // Claude Duet (23.12): gerçek kayıtlar — yakındayken ara sıra eklem/kemik çıtırtısı, boynuzun duvara sürtünmesi
+    this.crackAcc = (this.crackAcc ?? 5 + Math.random() * 6) - dt;
+    if (this.crackAcc < 0 && this.state !== 'dormant' && this.mesh && this.mesh.visible) {
+      this.crackAcc = 6 + Math.random() * 9;
+      const close = Math.max(0, 1 - dist / 16);
+      if (close > 0.05) { if (Math.random() < 0.65) this.d.audio.creatureCrack?.(0.15 + close * 0.45, sp.pan); else this.d.audio.creatureScrape?.(0.12 + close * 0.35, sp.pan); }
+    }
     const near = Math.max(0, 1 - dist / 12);
     this.d.jumpscare.tension = Math.max(this.d.jumpscare.tension, near * 0.9);
     this.d.audio.setTension?.(Math.max(this.d.jumpscare.tension, near));

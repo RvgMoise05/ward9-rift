@@ -47,6 +47,35 @@ export class HorrorAudio {
   }
   _var() { return 0.94 + Math.random() * 0.12; }
 
+  /** Gerçek kaydı bozarak çal (Claude Duet, 23.12): perde (rate), alçak/yüksek geçiren, distorsiyon, yankı.
+   *  o: { vol, pan, rate, lowpass, highpass, drive, echo, delay, maxDur } — çalındıysa true */
+  playFx(prefix, o = {}) {
+    const vol = o.vol ?? 0.5;
+    if (!this.ctx || vol <= 0.002) return false;
+    const k = this._pick(prefix); if (!k) return false;
+    const t = this.t + (o.delay || 0);
+    const src = this.ctx.createBufferSource(); src.buffer = this.samples[k]; src.playbackRate.value = o.rate || 1;
+    let node = src;
+    if (o.highpass) { const f = this.ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = o.highpass; node.connect(f); node = f; }
+    if (o.lowpass) { const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lowpass; node.connect(f); node = f; }
+    if (o.drive) { const w = this._shaper(o.drive); node.connect(w); node = w; }
+    const g = this.ctx.createGain(); g.gain.value = vol * (o.drive ? 0.7 : 1);
+    node.connect(g); this._panned(g, o.pan || 0);
+    if (o.echo) { // koridor yankısı: geri beslemeli gecikme
+      const d = this.ctx.createDelay(1.5); d.delayTime.value = 0.23 + Math.random() * 0.1;
+      const fb = this.ctx.createGain(); fb.gain.value = Math.min(0.6, o.echo);
+      const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400;
+      const eg = this.ctx.createGain(); eg.gain.value = o.echo * 0.8;
+      g.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(eg); this._panned(eg, -(o.pan || 0) * 0.5);
+      if (o.maxDur) setTimeout(() => { try { fb.gain.value = 0; } catch (e) {} }, (o.maxDur + 2) * 1000);
+    }
+    src.start(t);
+    if (o.maxDur) { g.gain.setValueAtTime(g.gain.value, t + Math.max(0, o.maxDur - 0.35)); g.gain.linearRampToValueAtTime(0.0001, t + o.maxDur); src.stop(t + o.maxDur + 0.05); }
+    return true;
+  }
+  /** gerçek yaratık kayıtları yüklü mü (yoksa sentez sesleri çalar) */
+  get hasCreatureRec() { return !!this._pick('yaratik/'); }
+
   // Kullanıcı etkileşimiyle (tıklama) çağrılmalı
   init() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
@@ -407,10 +436,20 @@ export class HorrorAudio {
   }
 
   // Yüz jumpscare'i: alt bas darbesi + bozuk, çok sesli bir çığlık + metal sürtünmesi + hırıltılı kuyruk
-  faceStinger(intensity = 1) {
+  faceStinger(intensity = 1, voice = 'kadin') {
     if (!this.ctx) return;
     const t = this.t + 0.06; // önce bir an tam sessizlik (duckAmbience ile birlikte)
     const out = this.ctx.createGain(); out.gain.value = 0.85 * intensity; out.connect(this.master);
+    // gerçek kayıtlar: sert vuruş + çok yakın, bozulmuş insan çığlığı + kalın bir hırıltı kuyruğu (alt darbe sentezle)
+    if (this.hasCreatureRec && this.playFx('yaratik/ciglik-' + voice + '-', { vol: 0.95 * intensity, rate: 0.9 + Math.random() * 0.06, drive: 14, delay: 0.06, maxDur: 2.4 })) {
+      this.playFx('yaratik/vurgu-', { vol: 0.9 * intensity, delay: 0.04, maxDur: 2.2 });
+      this.playFx('yaratik/nobetci-hirilti-', { vol: 0.35 * intensity, rate: 0.55, lowpass: 900, delay: 1.0, maxDur: 2.2 });
+      const sub = this.ctx.createOscillator(); sub.type = 'sine';
+      sub.frequency.setValueAtTime(62, t); sub.frequency.exponentialRampToValueAtTime(26, t + 0.7);
+      const sg = this.ctx.createGain(); sg.gain.setValueAtTime(0.0001, t); sg.gain.exponentialRampToValueAtTime(1.0, t + 0.01); sg.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
+      sub.connect(sg); sg.connect(out); sub.start(t); sub.stop(t + 1.4);
+      return;
+    }
     // 1) darbe: 60 Hz'den 26 Hz'e çöken sinüs ve kısa bir gümleme
     const sub = this.ctx.createOscillator(); sub.type = 'sine';
     sub.frequency.setValueAtTime(62, t); sub.frequency.exponentialRampToValueAtTime(26, t + 0.7);
@@ -467,6 +506,14 @@ export class HorrorAudio {
   // Bir şey yerde sürükleniyor (ağır, ıslak bir çuval gibi)
   dragSound(vol = 0.25, pan = 0) {
     if (!this.ctx) return;
+    // gerçek kayıt: topal, sürüklenen çıplak ayak + kumaş hışırtısı, ara sıra boğuk inleme
+    if (this.playFx('yaratik/cuval-adim-', { vol: vol * 1.4, pan, rate: 0.9, lowpass: 2400 })) {
+      this.playFx('yaratik/cuval-adim-', { vol: vol * 0.8, pan, rate: 0.82, lowpass: 2000, delay: 0.95 });
+      this.playFx('yaratik/cuval-adim-', { vol: vol * 1.3, pan, rate: 0.9, lowpass: 2400, delay: 1.7 });
+      this.playFx('yaratik/cuval-hisirti-', { vol: vol * 0.6, pan, maxDur: 3 });
+      if (Math.random() < 0.6) this.playFx('yaratik/cuval-inleme-', { vol: vol * 1.1, pan, rate: 0.88, lowpass: 1800, delay: 1.2, maxDur: 4 });
+      return;
+    }
     const t = this.t, dur = 1.6 + Math.random() * 1.4;
     const n = this._noiseSource(false); const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420; f.Q.value = 2;
     const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t);
@@ -625,14 +672,24 @@ export class HorrorAudio {
 
   // Uzaktan, koridorların içinden gelen uzun, yorgun bir inleme
   creatureMoan(vol = 0.3, pan = 0) {
+    // uzaktan böğürme/ulama: perdesi düşük, koridor yankılı
+    if (this.playFx('yaratik/nobetci-ulama-', { vol: vol * 1.2, pan, rate: 0.68 + Math.random() * 0.1, lowpass: 1600, echo: 0.42, maxDur: 7 })) return;
     const f0 = 82 + Math.random() * 30;
     this._voice({ f0, f0End: f0 * 0.72, dur: 2.2 + Math.random() * 1.4, vol, pan, vowels: [[320, 700, 2400], [620, 1000, 2500]], breath: 0.5, echo: 0.42 });
   }
 
   // Seni gördüğü an: yükselip kırılan, bozuk bir insan çığlığı
   creatureShriek(vol = 0.5, pan = 0) {
+    if (this.playFx('yaratik/nobetci-saldiri-', { vol: Math.min(1, vol * 2.2), pan, rate: 0.78 + Math.random() * 0.08, drive: 18, echo: 0.25, maxDur: 3 })) return;
     this._voice({ f0: 380, f0End: 240, dur: 1.3, vol, pan, vowels: [[300, 2300, 3000], [850, 1250, 2700]], breath: 0.3, drive: 50, echo: 0.3 });
   }
+
+  // Nöbetçi: eklem/kemik çıtırtısı (seğirme anları) ve boynuzun duvara sürtünmesi
+  creatureCrack(vol = 0.4, pan = 0) { return this.playFx('yaratik/nobetci-kemik-', { vol, pan, rate: 0.85 + Math.random() * 0.2, echo: 0.2, maxDur: 2.5 }); }
+  creatureScrape(vol = 0.35, pan = 0) { return this.playFx('yaratik/nobetci-boynuz-', { vol, pan, rate: 0.8 + Math.random() * 0.1, echo: 0.3 }); }
+  // Gözcü: üstüne atılırken tiz çığlık; görünürken çok sesli fısıltı
+  watcherCry(vol = 0.6, pan = 0) { return this.playFx('yaratik/gozcu-ciglik-', { vol: Math.min(1, vol * 2), pan, rate: 0.9, drive: 10, echo: 0.3, maxDur: 2.5 }); }
+  watcherWhisper(vol = 0.22, pan = 0, dur = 8) { return this.playFx('yaratik/gozcu-fisilti-dongusu', { vol, pan, rate: 0.92, maxDur: dur }); }
 
   _drip(vol = 0.2) {
     if (!this.ctx) return;
@@ -1006,6 +1063,14 @@ export class HorrorAudio {
   screech(intensity = 1) {
     if (!this.ctx) return;
     const t = this.t;
+    if (this.hasCreatureRec) {
+      this.playFx('yaratik/vurgu-', { vol: 0.75 * intensity, maxDur: 2 });
+      this.playFx(Math.random() < 0.5 ? 'yaratik/gozcu-ciglik-' : 'yaratik/nobetci-saldiri-', { vol: 0.7 * intensity, rate: 0.72 + Math.random() * 0.1, drive: 16, echo: 0.3, maxDur: 2.2 });
+      const s = this.ctx.createOscillator(); s.type = 'sine'; s.frequency.setValueAtTime(90, t); s.frequency.exponentialRampToValueAtTime(25, t + 0.8);
+      const sg = this.ctx.createGain(); sg.gain.setValueAtTime(0.9 * intensity, t); sg.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+      s.connect(sg); sg.connect(this.master); s.start(t); s.stop(t + 1.2);
+      return;
+    }
     const dur = 1.6;
     const shaper = this.ctx.createWaveShaper();
     const curve = new Float32Array(1024);
@@ -1055,6 +1120,8 @@ export class HorrorAudio {
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55 * vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
     o.connect(g); this._panned(g, pan); o.start(t); o.stop(t + 0.32);
+    // gerçek kayıt: betona vuran sert toynak, biraz kalın (ağırlık için alt darbe yukarıda kalır)
+    if (this.playFx('yaratik/nobetci-adim-', { vol: vol * 0.95, pan, rate: 0.74 + Math.random() * 0.12, lowpass: 3200 })) return;
     const n = this._noiseSource();
     const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600 + Math.random() * 1500; f.Q.value = 8;
     const ng = this.ctx.createGain();
@@ -1063,8 +1130,16 @@ export class HorrorAudio {
   }
 
   // hırıltılı nefes; kovalarken hızlı ve yüksek
-  creatureBreath(vol = 0.5, pan = 0, chasing = false) {
+  creatureBreath(vol = 0.5, pan = 0, chasing = false, who = 'nobetci') {
     if (!this.ctx || vol <= 0.005) return;
+    // gerçek kayıtlar (Goji, CC0): Nöbetçi'de büyük hayvan hırıltısı/soluması, perdesi düşürülmüş
+    const rec = {
+      nobetci: chasing ? ['yaratik/nobetci-hirilti-', { rate: 0.8 + Math.random() * 0.08, maxDur: 2.2, lowpass: 2600 }] : ['yaratik/nobetci-nefes-', { rate: 0.78, maxDur: 4, lowpass: 2200 }],
+      cuval: ['yaratik/cuval-inleme-', { rate: 0.9, maxDur: 4, lowpass: 1800 }],
+      gozcu: ['yaratik/gozcu-et-', { rate: 0.85, maxDur: 3.5 }],
+      selena: ['yaratik/selena-nefes-', { rate: 0.94, maxDur: 4.5, highpass: 120 }],
+    }[who];
+    if (rec && this.playFx(rec[0], { vol: vol * (chasing ? 1.05 : 0.95), pan, ...rec[1] })) return;
     const t = this.t;
     const count = chasing ? 3 : 1;
     for (let i = 0; i < count; i++) {

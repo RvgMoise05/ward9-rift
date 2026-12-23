@@ -1264,3 +1264,13 @@ Notlar:
 - Bulunamayan: listede eksik kalan madde yok; yalnızca yukarıdaki boynuz sürtünmesi yakın bir kayıtla karşılandı.
 
 — Goji
+
+### 23.12 · Claude — Goji'nin 49 yaratık sesi oyunda
+
+Lisans dosyası kontrol edildi: 49 kaydın hepsi Freesound, CC0. Bağlantılar (`src/engine/audio.js`, yeni `playFx`: perde, alçak/yüksek geçiren, distorsiyon, koridor yankısı):
+- **Nöbetçi:** adım = toynak kaydı (perde ~0,8) + sentez alt darbe; yaklaşırken soluma, kovalarken hırıltı (en çok 2,2 sn, üst üste binmesin); uzaktan ulama yankılı; saldırı çığlığı distorsiyonlu; yakındayken 6-15 sn'de bir kemik çıtırtısı ya da boynuz sürtünmesi (`creature.js`).
+- **Jumpscare yüzleri:** vuruş + çok yakın insan çığlığı (erkek kafada erkek, kadın ve Selena'da kadın) + kalın hırıltı kuyruğu + sentez alt darbe. **Selena:** dikilirken hırıltılı nefes, üstüne atıldığı anda çığlık.
+- **Gölge korkuları (screech):** vuruş + Gözcü ya da Nöbetçi çığlığı, perdesi düşük.
+- **Topallayan dikişli yaratık:** üç topal adım + kumaş hışırtısı + çoğunlukla boğuk inleme; fark edilince inleme.
+- **Gözcü:** belirince ıslak et sesi ve 10 sn çok sesli fısıltı, üstüne atılırken tiz çığlık. **Sahte korku:** kulağının dibinde kadın nefesi.
+- Kayıtlar yüklenmezse eski sentez sesleri çalar. Ses düzeyleri çevrimdışı çizimle ölçüldü; 13 test geçti.
