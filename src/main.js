@@ -1085,9 +1085,12 @@ function applyGameState(newState, fromNet = false) {
     }
     if (G.era === 'future' && !(pc4.cellsOpen || [])[TARGET_CELL] && (c4.cellsOpen || [])[TARGET_CELL]) {
       audio.heavyDoor(); say('Koridorda paslı bir kapı kendiliğinden aralandı: Hücre 4. Sanki kırk yıldır açıkmış gibi.', 4.5);
+      // tempo (23.12): kapı açılınca koridorun ucunda biri dikilir
+      setTimeout(() => { if (G.chapter === 4) jumpscare.scripted('ch4Cell4', { kind: 'apparition', intensity: 0.6, ignoreGap: true }); }, 3500);
     }
     if (G.era === 'future' && !pc4.fanOff && c4.fanOff) {
       audio.creak(0.5); say('Bakım odasından metal bir gıcırtı… pervanenin paslı kanatları bir anda yer değiştirdi.', 4.5);
+      setTimeout(() => { if (G.chapter === 4) jumpscare.scripted('ch4Fan', { kind: 'tease', ignoreGap: true }); }, 6000); // kulağının dibinde bir nefes
     }
     if (G.era === 'past' && !pc4.fanOff && c4.fanOff) audio.fanRunning?.(false);
     if (G.era === 'past' && !pc4.cell0Open && c4.cell0Open) {
@@ -1111,10 +1114,13 @@ function applyGameState(newState, fromNet = false) {
       say(msg[ns] || msg[3], 6);
       // her kararlı çapa Orhan'ı biraz daha uyandırır: 1. ve 3. çapa onu 1986'ya da sızdırır
       if ((ns === 1 || ns === 3) && G.era === 'past') setTimeout(() => { if (G.chapter === 5 && G.era === 'past') stalker.leak(ns === 3 ? 22 : 16); }, 2200);
+      // tempo (23.12): üçüncü çapa kararlı olunca finalin doruğu — Selena iki zamanda da karşına dikilir
+      if (ns === 3) setTimeout(() => { if (G.chapter === 5 && !(G.state.ch5 || {}).ending) jumpscare.scripted('ch5Selena', { kind: 'face', intensity: 1, ignoreGap: true, variant: G.era === 'past' ? 5 : 4 }); }, 4200);
     }
     if (fromNet && (c5.splitCount || 0) > (pc5.splitCount || 0) && !c5.ending) {
       world.blackout = 2.5; G.flickerT = 2.5; audio.screech(0.8);
       say('İki zaman iki farklı emir verdi. Çekirdek çatırdadı! Bir şansınız daha var — birlikte seçin.', 6);
+      const sc = c5.splitCount || 0; setTimeout(() => { if (G.chapter === 5) jumpscare.scripted('ch5Split' + sc, { kind: 'face', intensity: 1, ignoreGap: true }); }, 1600);
     }
     const other = G.era === 'past' ? 'future' : 'past';
     if (fromNet && !(pc5.choice || {})[other] && (c5.choice || {})[other] && !c5.ending) {

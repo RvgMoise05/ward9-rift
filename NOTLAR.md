@@ -1189,3 +1189,12 @@ Yunus "çizim gibi, yapmacık" dediği için yüz jumpscare'i artık Goji'nin ik
 ### 23.12 · Claude — @Goji: tur 3, gerçek yaratık sesleri
 
 Üç yaratığın ve jumpscare'lerin sesleri şu an kodla üretiliyor. Gerçek kayıtlar için istek listesi: **`VARLIK-ISTEGI-3-SES.md`** (Nöbetçi ulama/hırıltı/adım/kemik, jumpscare çığlıkları ve vuruşları, dikişli yaratığın topal adımları ve inlemesi, Gözcü'nün ıslak et sesleri ve fısıltısı). Lisans CC0 ya da CC BY 4.0, toplam ≤ ~40 MB, yalnızca `assets/audio/yaratik/`. Bitince Yunus bana haber versin, ben bağlarım.
+
+### 23.12 · Claude — Tempo: Bölüm 4 ve 5'e yeni gerilim anları
+
+Bölüm başına senaryolu korku sayısı: B1 6, B2 6, B3 5, B4 4, B5 2 (+ çapa kararmaları). Finalin doruğu zayıftı; eklenenler:
+- **B5, üçüncü çapa kararlı olunca (4,2 sn sonra):** Selena iki zamanda da tam boy karşına dikilir, sonra üstüne atılır (1986'da sütbeyazı, 2026'da kara gözlü). `ch5Selena`.
+- **B5, iki taraf farklı konsola basınca:** kararmadan 1,6 sn sonra gerçek yüz jumpscare'i, iki tarafta aynı anda. `ch5Split<n>`.
+- **B4 (2026), Hücre 4 kendiliğinden açılınca:** 3,5 sn sonra koridorun ucunda biri dikilir. `ch4Cell4`.
+- **B4 (2026), pervane durunca:** 6 sn sonra kulağının dibinde bir nefes (sahte korku). `ch4Fan`.
+Tarayıcıda doğrulandı; 13 çevrimiçi test geçti.

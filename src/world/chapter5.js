@@ -372,7 +372,10 @@ export class Chapter5 {
           this.audio.keypadBeep?.(true);
           game.patchCh5(patch);
           if (!res) game.say(`"${cdef.label}" seçildi. Kırk yıl öteden cevap bekleniyor… Telsizden konuşun.`, 5);
-          else if (res.split) { this.blackout = 2.5; this.audio.screech?.(0.8); game.say('İki zaman iki farklı emir verdi. Çekirdek çatırdadı! Bir şansınız daha var — birlikte seçin.', 6); }
+          else if (res.split) {
+            this.blackout = 2.5; this.audio.screech?.(0.8); game.say('İki zaman iki farklı emir verdi. Çekirdek çatırdadı! Bir şansınız daha var — birlikte seçin.', 6);
+            const sc = res.splitCount || 0; setTimeout(() => game.triggerCh3Scare?.('ch5Split' + sc, 'face', 1), 1600); // tempo (23.12): öbür tarafla aynı an
+          }
         },
       });
     }
