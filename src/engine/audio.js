@@ -1219,7 +1219,7 @@ export class HorrorAudio {
   // tabanca (Claude Duet 23.12): Goji'nin kaydı varsa o, yoksa sentez — sert patlama + koridor yankısı
   gunshot() {
     if (!this.ctx) return;
-    if (this.playFx('silah/ates-', { vol: 0.95, rate: 0.96 + Math.random() * 0.08, echo: 0.35, maxDur: 2.5 })) { this.duckAmbience(1.2, 0.2); return; }
+    if (this.playFx('silah/ates-', { vol: 0.95, rate: 0.96 + Math.random() * 0.08, echo: 0.35, maxDur: 2.5 })) { this.playFx('silah/kovan-', { vol: 0.35, delay: 0.45 + Math.random() * 0.2, rate: 0.95 + Math.random() * 0.1 }); this.duckAmbience(1.2, 0.2); return; }
     const t = this.t;
     const n = this._noiseSource();
     const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 180;

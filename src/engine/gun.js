@@ -5,7 +5,9 @@
 // Goji'nin gerçek modeli gelince GUN_MODEL'e yolu yazılır; o zamana kadar koddan çizilmiş bir tabanca görünür.
 import * as THREE from 'three';
 
-export const GUN_MODEL = null; // örn. 'silah/tabanca.glb' (assets/models altında)
+export const GUN_MODEL = null; // tek başına tabanca (kolsuz); kollu model varsa o kullanılır
+// Goji (Tur 4): "Makarov PM FPS animations" (Cransh; Makarov @Bexxie, eller @bumstrum; CC BY 4.0), dokular 1K'ya indirildi
+export const ARMS_MODEL = 'silah/tabanca-eller-1k.glb';
 
 export class Gun {
   constructor({ camera, audio }) {
@@ -74,7 +76,67 @@ export class Gun {
     this.root.remove(this.model); this.model = m; this.root.add(m); this.slide = null;
   }
 
-  update(dt, light = 1) {
+  // birinci şahıs kollar + tabanca, 5 animasyon (bekleme, yürüme, ateş, hızlı/tam şarjör değiştirme)
+  useArms(gltf, THREE_) {
+    if (!gltf || !gltf.scene || this.arms) return;
+    const S = 0.42; // modelin ölçeği (gerçek boy ~2,5 kat)
+    const holder = new THREE.Group(); holder.name = 'tabanca-kollar';
+    const m = gltf.scene;
+    holder.add(m);
+    holder.scale.setScalar(S);
+    holder.rotation.y = Math.PI;            // model +Z'ye bakıyor, kamera -Z'ye
+    holder.position.set(0.045, -0.54 * S - 0.045, 0.02); // modelin "Head_Cam" kemiği kameranın yerine; biraz sağa/aşağı
+    // Fener kameranın içinde, kollar 30 cm önünde: doğrudan ışık bembeyaz yakıyordu. Doğrudan ışığa tepkiyi kıs,
+    // görünürlüğü dokunun kendisinden (fenerin genel ışığıyla orantılı) ver.
+    this.armMats = [];
+    m.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false;
+      const mt = o.material; if (!mt) return;
+      mt.envMapIntensity = 0.2;
+      if (mt.color) mt.color.multiplyScalar(0.09);
+      if (mt.map && mt.emissive) { mt.emissive.set(0xffffff); mt.emissiveMap = mt.map; mt.emissiveIntensity = 0.2; }
+      this.armMats.push(mt);
+    });
+    const mixer = new THREE.AnimationMixer(m);
+    const act = {};
+    for (const c of gltf.animations || []) act[c.name.replace(/^Rig\|MK_/, '').toLowerCase()] = mixer.clipAction(c);
+    for (const k of ['shot', 'reloadfast', 'reloadfull']) if (act[k]) { act[k].setLoop(THREE.LoopOnce, 1); act[k].clampWhenFinished = true; }
+    this.arms = { holder, mixer, act, cur: null, once: 0 };
+    this._play('idle', 0);
+    // namlu alevi: tabancanın ağzı (bekleme pozunda)
+    this.root.remove(this.flash); holder.add(this.flash);
+    this.flash.position.set(-0.085, 0.57, 1.86); this.flash.scale.set(0.2, 0.2, 1);
+    this.root.remove(this.model); this.model = holder; this.root.add(holder);
+    this.root.position.set(0, 0, 0); this.slide = null;
+    this.mats = []; // ışık çarpanı yalnızca geçici modelde
+  }
+
+  _play(name, fade = 0.15) {
+    const A = this.arms; if (!A) return;
+    const a = A.act[name]; if (!a || A.cur === a) return;
+    a.reset(); a.play();
+    if (A.cur) A.cur.crossFadeTo(a, fade, false); 
+    A.cur = a;
+  }
+
+  reload() { if (this.arms && this.arms.act.reloadfast) { this._play('reloadfast', 0.1); this.arms.once = this.arms.act.reloadfast.getClip().duration; } }
+
+  update(dt, light = 1, moving = false) {
+    if (this.arms) {
+      const A = this.arms;
+      A.mixer.update(dt);
+      const k = 0.06 + light * 0.2 + (this.flashT > 0 ? 0.12 : 0);
+      if (Math.abs(k - (this._ak || 0)) > 0.005) { this._ak = k; for (const mt of this.armMats) mt.emissiveIntensity = k; }
+      if (A.once > 0) { A.once -= dt; if (A.once <= 0) this._play(moving ? 'walk' : 'idle', 0.2); }
+      else this._play(moving ? 'walk' : 'idle', 0.25);
+      this.amt += ((this.drawn ? 1 : 0) - this.amt) * Math.min(1, dt * 10);
+      this.root.visible = this.amt > 0.02;
+      this.root.position.set(0, -(1 - this.amt) * 0.35, 0);
+      this.cool = Math.max(0, this.cool - dt);
+      if (this.flashT > 0) { this.flashT -= dt; this.flash.visible = this.flashT > 0; this.flash.material.rotation = Math.random() * 6; }
+      return;
+    }
     // ışık: fener açıkken ~1, kapalıyken loş; namlu alevi anında parlar
     const k = Math.min(1.8, 0.28 + light * 0.72 + (this.flashT > 0 ? 0.9 : 0));
     if (Math.abs(k - (this._k || 0)) > 0.01) { this._k = k; for (const m of this.mats || []) m.color.setScalar(k); }
@@ -90,6 +152,9 @@ export class Gun {
   }
 
   // ateş edildi (görsel); mermi ve vuruş main.js'te
-  fire() { this.kick = 1; this.flashT = 0.05; this.flash.visible = true; this.cool = 0.45; }
+  fire() {
+    this.kick = 1; this.flashT = 0.05; this.flash.visible = true; this.cool = 0.45;
+    if (this.arms && this.arms.act.shot) { const a = this.arms.act.shot; this.arms.cur = null; this._play('shot', 0.03); this.arms.once = a.getClip().duration; }
+  }
   muzzleWorld(out) { return this.flash.getWorldPosition(out); }
 }

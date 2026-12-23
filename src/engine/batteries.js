@@ -146,3 +146,47 @@ export class Batteries {
     return true;
   }
 }
+
+// Claude Duet (23.12, Yunus: "yakalanınca envanterimizdekiler yere düşebilir, öldüğümüz yerden alabilmeliyiz"):
+// yakalanınca yedek piller ve mermiler yakalandığın yere saçılır; geri dönüp [E] ile toplanır.
+export class DropBags {
+  constructor({ scene }) {
+    this.group = new THREE.Group(); this.group.name = 'dusen-esyalar';
+    scene.add(this.group);
+    this.list = [];
+    this.helper = new Batteries({ scene: new THREE.Group() });
+    this.ammoHelper = new Batteries({ scene: new THREE.Group(), kind: 'mermi' });
+  }
+  clear() { this.list = []; for (const c of [...this.group.children]) this.group.remove(c); }
+  drop(x, z, bat, ammo) {
+    if (bat <= 0 && ammo <= 0) return null;
+    const g = new THREE.Group(); g.position.set(x, 0, z);
+    const put = (h, dx, dz, rot) => { h.clear(); h.key = 'dusen'; h._add({ x: dx, z: dz, rot }, 0); const m = h.list[0].group; h.group.remove(m); g.add(m); };
+    if (bat > 0) put(this.helper, 0.12, 0.05, Math.random() * 6);
+    if (ammo > 0) put(this.ammoHelper, -0.14, -0.08, Math.random() * 6);
+    // devrik fener ışığı gibi soluk bir parıltı: karanlıkta yerini bulabilsin
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d');
+    const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,220,150,0.55)'); gr.addColorStop(1, 'rgba(255,200,120,0)');
+    c.fillStyle = gr; c.fillRect(0, 0, 64, 64);
+    const tex = new THREE.CanvasTexture(cv);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    glow.scale.set(0.5, 0.5, 1); glow.position.y = 0.06; g.add(glow);
+    this.group.add(g);
+    const bag = { pos: new THREE.Vector3(x, 0.05, z), group: g, glow, bat, ammo, t: Math.random() * 6 };
+    this.list.push(bag);
+    return bag;
+  }
+  update(dt) { for (const b of this.list) { b.t += dt; b.glow.material.opacity = 0.5 + Math.sin(b.t * 2.2) * 0.3; } }
+  target(p, fwd) {
+    let best = null, bs = -Infinity;
+    for (const b of this.list) {
+      const dx = b.pos.x - p.x, dz = b.pos.z - p.z, dist = Math.hypot(dx, dz);
+      if (dist > 1.7) continue;
+      const dot = dist > 0.01 ? (dx / dist) * fwd.x + (dz / dist) * fwd.z : 1;
+      if (dot < 0.45) continue;
+      const sc = dot * 2 - dist; if (sc > bs) { bs = sc; best = b; }
+    }
+    return best;
+  }
+  take(b) { const i = this.list.indexOf(b); if (i >= 0) this.list.splice(i, 1); this.group.remove(b.group); }
+}

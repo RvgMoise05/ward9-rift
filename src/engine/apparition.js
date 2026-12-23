@@ -76,7 +76,7 @@ export class CrawlApparition {
   }
 
   reset(chapter, era) {
-    this.chapter = chapter; this.era = era; this.chapterT = 0; this.t = 0;
+    this.chapter = chapter; this.era = era; this.chapterT = 0; this.t = 0; this.leapT = 55 + Math.random() * 40;
     this._hide();
   }
 
@@ -172,6 +172,30 @@ export class CrawlApparition {
     return null;
   }
 
+  // Claude Duet (23.12, Yunus: "Nöbetçi'nin ana tehdit olduğu yerde anlık ortaya çıkıp aşırı hızlı şekilde karakterin
+  // üstüne atlayabilir, jumpscare vermeden, hayalet gibi; üstüne atladığı an bir sesle kaybolur"):
+  // önünde 6-8 m ötede, ışığın ucunda belirir, bir an durur, sonra 10 m/sn hızla üstüne koşar ve değdiği anda yok olur.
+  _startLeap() {
+    if (!this.root) return false;
+    const cam = this.d.camera, p = cam.position;
+    const fwd = new THREE.Vector3(); cam.getWorldDirection(fwd); fwd.y = 0; if (fwd.lengthSq() < 0.01) return false; fwd.normalize();
+    for (const dist of [8, 7, 6, 5, 4.5]) for (const ang of [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8]) {
+      const c = Math.cos(ang), sn = Math.sin(ang);
+      const dx = fwd.x * c - fwd.z * sn, dz = fwd.x * sn + fwd.z * c;
+      const x = p.x + dx * dist, z = p.z + dz * dist;
+      if (this._blocked(x, z) || !this._clearLine(p.x, p.z, x, z) || !this._visible(x, 1.2, z)) continue;
+      this.state = 'leapwait'; this.t = 0;
+      this.pos = new THREE.Vector3(x, 0, z);
+      this.root.position.copy(this.pos);
+      this.root.rotation.y = Math.atan2(p.x - x, p.z - z);
+      this.root.visible = true; this._setOpacity(0);
+      this.leaps = (this.leaps || 0) + 1;
+      this.d.audio.creatureBreath?.(0.5, this._pan(), true, 'cuval');
+      return true;
+    }
+    return false;
+  }
+
   /** Test için: hemen dene (koşulları atla) */
   force() { this.chapterT = 999; this.t = 999; return this._start(true); }
 
@@ -204,6 +228,20 @@ export class CrawlApparition {
     if (!this.root || !this.mixer) return;
     this.chapterT += dt;
     if (this.state === 'off') {
+      // hayalet atlayış: yalnızca Nöbetçi'nin ana tehdit olduğu (uyandığı) 2026 bölümlerinde, bölüm başına en çok 2 kez
+      if (this.enabled && this.era === 'future' && ctx.active && ctx.leapOk) {
+        this.leapT = (this.leapT ?? (55 + Math.random() * 40)) - dt;
+        if (this.leapT <= 0) {
+          this.leapT = 6;
+          const key = 'L' + this.chapter;
+          const n = (this.leapCount || {})[key] || 0;
+          if (n < 2 && (!this.d.canShow || this.d.canShow()) && this._startLeap()) {
+            this.leapCount = { ...(this.leapCount || {}), [key]: n + 1 };
+            this.leapT = 90 + Math.random() * 60;
+            return;
+          }
+        }
+      }
       if (!this.enabled || this.era !== 'future' || ctx.chasing || !ctx.active) return;
       if (this.shown.has(this.chapter + '-' + this.era)) return;
       if (this.chapterT < 80) return;
@@ -215,7 +253,7 @@ export class CrawlApparition {
     }
     this.t += dt;
     if (this.deer) {
-      const mode = { cross: ['walk', 0.55], look: ['idle', 0], flee: ['run', 3.2], fade: ['walk', 0.55] }[this.state] || ['idle', 0];
+      const mode = { cross: ['walk', 0.55], look: ['idle', 0], flee: ['run', 3.2], fade: ['walk', 0.55], leapwait: ['idle', 0], leap: ['run', 6] }[this.state] || ['idle', 0];
       this.deer.update(dt, mode[1], mode[0]);
     } else {
       this.mixer.update((this.monster ? this.monster.timeWarp(dt) : dt) * (this.action ? this.action.timeScale : 1));
@@ -228,6 +266,27 @@ export class CrawlApparition {
     let inBeam = this.d.isFlashOn() && fwd.dot(to.clone().normalize()) > Math.cos(0.2) && dist < 18;
     if (inBeam) { this._visT = (this._visT || 0) - dt; if (this._visT <= 0) { this._visT = 0.15; this._visOk = this._visible(this.pos.x, 0.45, this.pos.z); } inBeam = this._visOk; }
 
+    if (this.state === 'leapwait') {
+      this._setOpacity(Math.min(0.92, this.t / 0.1));
+      if (this.t > 0.45) { this.state = 'leap'; this.t = 0; this.d.audio.creatureShriek?.(0.55, this._pan()); }
+      return;
+    }
+    if (this.state === 'leap') {
+      const dx = p.x - this.pos.x, dz = p.z - this.pos.z, d = Math.hypot(dx, dz);
+      this.root.rotation.y = Math.atan2(dx, dz);
+      const step = Math.min(d, 10.5 * dt);
+      this.pos.x += dx / (d || 1) * step; this.pos.z += dz / (d || 1) * step;
+      this.root.position.copy(this.pos);
+      // son metrede kameraya doğru sıçrar
+      this.root.position.y = d < 1.8 ? (1.8 - d) * 0.5 : 0;
+      if (d < 0.9 || this.t > 2.5) {
+        this._setOpacity(0); this._hide();
+        this.d.audio.apparitionSting?.();
+        this.d.audio.screech?.(0.45);
+        this.d.onLeap?.();
+      }
+      return;
+    }
     if (this.state === 'cross') {
       this._setOpacity(Math.min(1, this.t / 0.8));
       const speed = 0.55;

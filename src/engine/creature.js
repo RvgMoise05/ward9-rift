@@ -492,7 +492,7 @@ export class Stalker {
     this.state = 'dormant';
     this.awakeAt = null;
     this.pos = new THREE.Vector2(...this.nodes[this.P.home]);
-    this.stunT = 0; this.fall = 0;
+    this.stunT = 0; this.fall = 0; this._manualWake = false;
     this.leakUntil = 0;
     this.leakActive = false;
     this.searchPoints = [];
@@ -523,7 +523,18 @@ export class Stalker {
   }
 
   /** Varlığı erkenden uyandır (ör. 2026 oyuncusu 104'teki duvarı okuyunca) */
+  _wakeDefault() {
+    const P = this.P;
+    this.state = 'patrol';
+    this.pos.set(...this.nodes[P.home]);
+    this._pickPatrol();
+    this.d.audio.distantBang();
+    setTimeout(() => this.d.audio.whisper(), 900);
+    this.d.say(P.wakeMsg, 5);
+  }
+
   wake(delay = 8) {
+    this._manualWake = true; // elle (test) uyandırma: kurgulanmış sahne oynamaz
     if (this.state !== 'dormant') return;
     this.awakeAt = this.awakeAt === null ? this.t + delay : Math.min(this.awakeAt, this.t + delay);
   }
@@ -911,13 +922,16 @@ export class Stalker {
       if (this.awakeAt === null && after !== null) this.awakeAt = this.t + after;
       if (this.awakeAt === null && this.t > P.maxDormant) this.awakeAt = this.t;
       if (this.awakeAt !== null && this.t >= this.awakeAt) {
-        this.state = 'patrol';
-        this.pos.set(...this.nodes[P.home]);
-        this._pickPatrol();
-        this.d.audio.distantBang();
-        setTimeout(() => this.d.audio.whisper(), 900);
-        this.d.say(P.wakeMsg, 5);
+        // Claude Duet (23.12): bölümün kurgulanmış "geliş" sahnesi (setpieces.js) Nöbetçi'yi kendisi yerleştirir
+        if (!this._manualWake && !this.leakActive && this.d.onWake?.(this.chapter)) { this.state = 'scripted'; this._scriptT = 0; this._net(dt); return; }
+        this._wakeDefault();
       }
+      this._net(dt);
+      return;
+    }
+    if (this.state === 'scripted') { // sahne sürüyor: görünmez bekler; sahne 15 sn içinde yerleştirmezse olağan uyanış
+      this.mesh.visible = false; this._scriptT += dt;
+      if (this._scriptT > 15) this._wakeDefault();
       this._net(dt);
       return;
     }

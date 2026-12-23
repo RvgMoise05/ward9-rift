@@ -47,6 +47,15 @@ export default async (T) => {
   const fwd = { x: 0, z: 0 };
   W().interact && (() => { const it = W().ammoBoxes; it.take(b); G.batTaken.add(b.id); G.ammo += 2; })();
   check(G.ammo === 2 && W().ammoBoxes.list.length === 1, 'mermi kutusundan 2 mermi');
+  // yakalanınca piller ve mermiler yere düşer, geri alınır
+  G.spareBat = 2; G.ammo = 4; cam.position.set(0.1, 1.66, 7);
+  W().stalker.d.onCatch();
+  const bags = W().dropBags.list;
+  check(bags.length === 1 && G.spareBat === 0 && G.ammo === 0, `yakalanınca eşyalar düştü (${bags.length} yığın, pil ${G.spareBat}, mermi ${G.ammo})`);
+  check(bags[0] && Math.abs(bags[0].pos.z - 7) < 0.01, 'yığın yakalandığın yerde');
+  cam.position.set(0.1, 1.66, 7.9); G.yaw = 0; G.pitch = 0; W().G.modal = null; W().G.paused = false;
+  await wait(100); W().interact();
+  check(G.spareBat === 2 && G.ammo === 4 && W().dropBags.list.length === 0, `geri dönüp topladın (pil ${G.spareBat}, mermi ${G.ammo})`);
   // 1986'da silah yok
   G.era = 'past'; W().loadChapter(4); await T.waitFor(() => G.chapter === 4, 8000); await wait(300);
   W().toggleGun();

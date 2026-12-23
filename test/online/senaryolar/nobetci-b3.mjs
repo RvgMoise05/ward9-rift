@@ -45,7 +45,7 @@ export default async (T) => {
   st.cooldown = 0;
   cam.position.set(0, 1.66, 19.5); // giriş holünde, uzakta
   W().game.patchCh3({ toneOn: true });
-  st.awakeAt = st.t; // testi hızlandır: hemen uyansın
+  st._manualWake = true; st.awakeAt = st.t; // testi hızlandır: hemen uyansın (kurgulanmış geliş sahnesi ayrı testte)
   const last = () => st.path.length ? st.path[st.path.length - 1] : null;
   const okTone = await T.waitFor(() => st.state === 'investigate' && last() && Math.hypot(last().x + 6.8, last().y + 1.2) < 1.2, 4000);
   if (!okTone) console.log('DEBUG', st.state, JSON.stringify(last()), st.pos.x, st.pos.y, st._noiseKey, st.path.length);
