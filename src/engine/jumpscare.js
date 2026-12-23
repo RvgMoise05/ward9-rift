@@ -55,10 +55,19 @@ export class JumpscareDirector {
       const head = buildScanHead(gltf, key);
       this.d.scene.add(head.group);
       this.scan[key] = head;
-      this.scanVariants = SCAN_VARIANTS.map((v, i) => ({ ...v, i })).filter((v) => this.scan[v.head]);
+      this.scanVariants = SCAN_VARIANTS.map((v, i) => ({ ...v, i })).filter((v) => this.scan[v.head] && (v.head === 'selena' || v.head === 'erkek'));
       // shader'ı şimdi derle: jumpscare anında takılma olmasın
       if (this.d.compile) { head.group.visible = true; try { this.d.compile(head.group); } catch (e) { /* önemli değil */ } head.group.visible = false; }
     } catch (e) { console.warn('Taranmış kafa kurulamadı:', key, e && e.message); }
+  }
+
+  /** Kafaların shader'larını bu bölümün ışıklarıyla önceden derle (ilk jumpscare'de takılma olmasın) */
+  precompile() {
+    if (!this.d.compile) return;
+    for (const k in this.scan) {
+      const g = this.scan[k].group; if (this.active && this.active.scan && this.active.scan.head === this.scan[k]) continue;
+      g.visible = true; try { this.d.compile(g); } catch (e) { /* önemli değil */ } g.visible = false;
+    }
   }
 
   _faceUrl(v) {
@@ -132,8 +141,10 @@ export class JumpscareDirector {
     this.count++;
     const audio = this.d.audio;
     this.entity.scale.set(1, 1, 1);
-    if (kind === 'face' && this.scanVariants.length && !opts.drawn) {
-      // gerçek taranmış kafa, her seferinde başka bir bozulma (aynısı arka arkaya gelmez)
+    // Yunus (23.12): "çizim olan çok daha profesyonel, aniden çıkıyor; oyunda çizim olan ve Selena kalsın".
+    // Sonra: "aniden çıkan erkek jumpscare'i de iyi". Yarı yarıya çizim yüz; öbür yarıda ani erkek yüzü ya da Selena.
+    const wantScan = kind === 'face' && this.scanVariants.length && !opts.drawn && (opts.variant != null || Math.random() < 0.5);
+    if (wantScan) {
       const list = this.scanVariants;
       let v = list[Math.floor(Math.random() * list.length)];
       if (list.length > 1) while (v.i === this._scanLast) v = list[Math.floor(Math.random() * list.length)];
@@ -143,10 +154,9 @@ export class JumpscareDirector {
       applyScanVariant(head, v);
       this.active.scan = { head, v, jerkT: 0, yaw: 0, pitch: 0, roll: 0, snap: 0, full: !!head.cfg.full, voice: head.key === 'erkek' ? 'erkek' : 'kadin' };
       // tam boy (Selena): önce karşında durur, ağzı yavaşça açılır, sonra üstüne atılır — daha uzun sürer
-      if (head.cfg.full) {
-        this.active.duration = 2.3 + intensity * 0.3;
-        audio.creatureBreath?.(0.8, 0, false, 'selena'); // dikilirken hırıltılı nefesi; çığlık atılışta
-      } else if (audio.faceStinger) audio.faceStinger(intensity, this.active.scan.voice); else audio.screech(0.7 + intensity * 0.3);
+      // Yunus (23.12): "yavaş gelen jumpscare olmamalı" — her yüz anında, sert vuruşla gelir (eski jumpscare sesi)
+      if (head.cfg.full) this.active.duration = 1.9 + intensity * 0.3;
+      if (audio.faceStinger) audio.faceStinger(intensity); else audio.screech(0.7 + intensity * 0.3);
       this.shake = 1.25 * intensity;
       this.entity.visible = false;
     } else if (kind === 'face') {
@@ -236,23 +246,22 @@ export class JumpscareDirector {
   // seğirir; çene insanın açamayacağı kadar sarkar. Alttan soğuk bir ışık, fener ise sönük ve kesik kesik.
   _animScan(a, cam) {
     const S = a.scan, head = S.head, g = head.group, U = head.U;
-    const dark = 0.07;
+    const dark = 0; // Yunus (23.12): önce ekran kararmasın, yüz ilk karede gelsin
     const p = a.t / a.duration;
     if (this.d.overlay) this.d.overlay.style.setProperty('--face', '0');
     this.flashCap = 0.9;
-    if (a.t < dark) { g.visible = false; this.rig = null; return; }
-    const k = Math.min(1, (a.t - dark) / 0.1);
+    const k = Math.min(1, (a.t - dark) / 0.04);
     const ease = 1 - Math.pow(1 - k, 3);
-    let dist = THREE.MathUtils.lerp(0.75, 0.24, ease) - Math.min(0.04, Math.max(0, a.t - 0.25) * 0.035);
+    let dist = THREE.MathUtils.lerp(0.34, 0.24, ease) - Math.min(0.04, Math.max(0, a.t - 0.25) * 0.035);
     // tam boy: 0,85 m önde dikilir (baştan bele görünür), STAND saniye sonra yüzü kameranın dibine atılır
-    const STAND = 0.95;
+    const STAND = 0.38; // kısa: anında belirir, hemen üstüne atılır
     let lift = 0, stand = 0;
     if (S.full) {
       const lj = Math.min(1, Math.max(0, (a.t - STAND) / 0.12)); // atılış
-      if (a.t >= STAND && !S.screamed) { S.screamed = true; this.shake = 1.3 * a.intensity; if (this.d.audio.faceStinger) this.d.audio.faceStinger(a.intensity, 'kadin'); else this.d.audio.screech(1); }
+      if (a.t >= STAND && !S.screamed) { S.screamed = true; this.shake = 1.3 * a.intensity; }
       const le = lj * lj * (3 - 2 * lj);
       stand = 1 - le;
-      dist = THREE.MathUtils.lerp(0.68 + Math.max(0, 0.5 - a.t) * 0.08, 0.24, le);
+      dist = THREE.MathUtils.lerp(0.62, 0.24, le);
       lift = 0.15 * stand; // kadraj: yüz üstte, göğüs ve kollar görünsün
     }
     // kaçarken geri çekilip karanlığa gömülür
@@ -278,8 +287,8 @@ export class JumpscareDirector {
     g.rotateY(S.yaw + vib * (1 - 0.7 * stand)); g.rotateX(S.pitch - 0.05); g.rotateZ(S.roll + S.v.tilt + Math.sin(a.t * 2.3) * 0.05);
     g.scale.setScalar(1.06);
     // ağız: hızla sonuna kadar açılır, çığlıkla atar
-    let open = Math.min(1, Math.max(0, (a.t - dark - 0.03) / 0.16));
-    if (S.full) open = stand > 0.01 ? Math.min(0.75, Math.max(0, (a.t - 0.3) / 0.6) * 0.75) : 1; // yavaşça açılır, atılışta sonuna kadar
+    let open = 0.55 + 0.45 * Math.min(1, a.t / 0.08); // ağız ilk karede açık, hemen sonuna kadar
+    if (S.full) open = stand > 0.01 ? 0.7 : 1;
     U.uOpen.value = open * (0.86 + 0.14 * Math.max(0, Math.sin(a.t * 12))) * (1 - out * 0.5);
     U.uTime.value = a.t; U.uFlutter.value = 1;
     const strobe = !this.reduceFlash && p > 0.2 && Math.random() < 0.06;
@@ -354,10 +363,10 @@ export class JumpscareDirector {
         this.bodyMat.opacity = fadeIn * fadeOut * 0.95;
       }
       if (this.d.overlay && a.kind !== 'apparition') {
-        let flash = a.kind === 'face' ? (a.t > 0.07 && a.t < 0.16 ? 1 - (a.t - 0.07) / 0.09 : 0) : (p < 0.12 ? 1 - p / 0.12 : 0);
+        let flash = a.kind === 'face' ? (a.scan ? (a.t < 0.05 ? 0.55 * (1 - a.t / 0.05) : 0) : (a.t > 0.07 && a.t < 0.16 ? 1 - (a.t - 0.07) / 0.09 : 0)) : (p < 0.12 ? 1 - p / 0.12 : 0);
         if (this.reduceFlash) flash *= 0.15;
         this.d.overlay.style.setProperty('--flash', flash.toFixed(3));
-        const dk = a.kind === 'face' ? (a.t < 0.07 ? 1 : (p < 0.8 ? 0.18 : 0)) : (p > 0.1 && p < 0.8 ? 0.55 : 0);
+        const dk = a.kind === 'face' ? (a.scan ? (p < 0.8 ? 0.12 : 0) : (a.t < 0.07 ? 1 : (p < 0.8 ? 0.18 : 0))) : (p > 0.1 && p < 0.8 ? 0.55 : 0);
         this.d.overlay.style.setProperty('--dark', dk.toFixed(2));
       }
       if (p >= 1) this._end();

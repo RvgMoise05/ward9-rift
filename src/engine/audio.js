@@ -438,18 +438,10 @@ export class HorrorAudio {
   // Yüz jumpscare'i: alt bas darbesi + bozuk, çok sesli bir çığlık + metal sürtünmesi + hırıltılı kuyruk
   faceStinger(intensity = 1, voice = 'kadin') {
     if (!this.ctx) return;
-    const t = this.t + 0.06; // önce bir an tam sessizlik (duckAmbience ile birlikte)
+    const t = this.t; // anında (Yunus, 23.12)
     const out = this.ctx.createGain(); out.gain.value = 0.85 * intensity; out.connect(this.master);
-    // gerçek kayıtlar: sert vuruş + çok yakın, bozulmuş insan çığlığı + kalın bir hırıltı kuyruğu (alt darbe sentezle)
-    if (this.hasCreatureRec && this.playFx('yaratik/ciglik-' + voice + '-', { vol: 0.95 * intensity, rate: 0.9 + Math.random() * 0.06, drive: 14, delay: 0.06, maxDur: 2.4 })) {
-      this.playFx('yaratik/vurgu-', { vol: 0.9 * intensity, delay: 0.04, maxDur: 2.2 });
-      this.playFx('yaratik/nobetci-hirilti-', { vol: 0.35 * intensity, rate: 0.55, lowpass: 900, delay: 1.0, maxDur: 2.2 });
-      const sub = this.ctx.createOscillator(); sub.type = 'sine';
-      sub.frequency.setValueAtTime(62, t); sub.frequency.exponentialRampToValueAtTime(26, t + 0.7);
-      const sg = this.ctx.createGain(); sg.gain.setValueAtTime(0.0001, t); sg.gain.exponentialRampToValueAtTime(1.0, t + 0.01); sg.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
-      sub.connect(sg); sg.connect(out); sub.start(t); sub.stop(t + 1.4);
-      return;
-    }
+    // (23.12) Yunus kayıtlı çığlığı "saçma" buldu: yüz jumpscare'i eski sentez sesiyle, gecikmesiz
+
     // 1) darbe: 60 Hz'den 26 Hz'e çöken sinüs ve kısa bir gümleme
     const sub = this.ctx.createOscillator(); sub.type = 'sine';
     sub.frequency.setValueAtTime(62, t); sub.frequency.exponentialRampToValueAtTime(26, t + 0.7);
@@ -1063,14 +1055,8 @@ export class HorrorAudio {
   screech(intensity = 1) {
     if (!this.ctx) return;
     const t = this.t;
-    if (this.hasCreatureRec) {
-      this.playFx('yaratik/vurgu-', { vol: 0.75 * intensity, maxDur: 2 });
-      this.playFx(Math.random() < 0.5 ? 'yaratik/gozcu-ciglik-' : 'yaratik/nobetci-saldiri-', { vol: 0.7 * intensity, rate: 0.72 + Math.random() * 0.1, drive: 16, echo: 0.3, maxDur: 2.2 });
-      const s = this.ctx.createOscillator(); s.type = 'sine'; s.frequency.setValueAtTime(90, t); s.frequency.exponentialRampToValueAtTime(25, t + 0.8);
-      const sg = this.ctx.createGain(); sg.gain.setValueAtTime(0.9 * intensity, t); sg.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
-      s.connect(sg); sg.connect(this.master); s.start(t); s.stop(t + 1.2);
-      return;
-    }
+    // (23.12) jumpscare çığlığı eski sentez sesinde kalır; gerçek kayıtlar yalnızca yaratıklarda
+
     const dur = 1.6;
     const shaper = this.ctx.createWaveShaper();
     const curve = new Float32Array(1024);

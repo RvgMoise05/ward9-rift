@@ -248,7 +248,14 @@ const G = {
 
 const jumpscare = new JumpscareDirector({
   scene, camera, audio,
-  compile: (obj) => renderer.compile(obj, camera, scene),
+  // Kafa shader'larını oyunun gerçekte çizdiği hedefe (efekt katmanının ara görüntüsü) göre derle; ekrana göre derlenince
+  // ton eşleme farkı yüzünden ilk jumpscare'de yeniden derleniyor, ekran donup kararıyordu (Yunus, 23.12)
+  compile: (obj) => {
+    const prev = renderer.getRenderTarget();
+    const rt = postfx && postfx.active && postfx.composer ? postfx.composer.readBuffer : null;
+    if (rt) renderer.setRenderTarget(rt);
+    try { renderer.compile(obj, camera, scene); } finally { renderer.setRenderTarget(prev); }
+  },
   overlay: ui.jsOverlay,
   blackoutLights: (s) => { world.blackout = s; G.flickerT = s; },
   isActive: () => G.playing && !G.paused && !G.modal && !G.endingShown,
@@ -341,6 +348,7 @@ function applyShadows() {
   if (on && world && world.root) markShadows(world.root);
   if (on && stalker && stalker.mesh) stalker.mesh.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
   if (changed) scene.traverse((o) => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.needsUpdate = true; }); });
+  if (changed) setTimeout(() => jumpscare.precompile(), 500);
 }
 // Claude Duet (22.12): Yüksek kalitede yüzeylere normal + pürüzlülük haritası (Düşük'te eski bump kalır)
 // Not: durum material.userData'da değil WeakMap'te tutulur; userData klonlanırken JSON'a çevrilir ve dokular bozulur.
@@ -468,7 +476,8 @@ function applyQuality() {
   // gerçekçi jumpscare yüzü: Goji'nin taranmış kafaları (CC BY 4.0), 2K hafif kopyalar (toplam 6,4 MB); her kalitede
   if (assetLib.supported && !jumpscare._scanAsked) {
     jumpscare._scanAsked = true;
-    for (const key of Object.keys(SCAN_HEADS)) assetLib.rigged(SCAN_HEADS[key].file).then((gl) => jumpscare.addScanHead(key, gl));
+    // Yunus (23.12): kadın kafası çıkarıldı; ani erkek yüzü ve tam boy Selena kalır, öbür yüzler çizim
+    for (const key of ['erkek', 'selena']) assetLib.rigged(SCAN_HEADS[key].file).then((gl) => jumpscare.addScanHead(key, gl));
   }
   if (world && world.root && world.root.children.length) {
     unfurnish(world);
@@ -722,6 +731,8 @@ function loadChapter(num) {
   postfx.setEra(G.era);
   scape.reset(G.chapter, G.era); crawler.reset(G.chapter, G.era); watcher.reset(G.chapter, G.era); updateStepSurface();
   furnishWorld(world, G.chapter, G.era);
+  // jumpscare kafaları bu bölümün ışık düzeniyle önceden derlensin (yoksa ilk jumpscare'de ekran donup kararıyordu)
+  for (const ms of [800, 5000, 12000]) setTimeout(() => jumpscare.precompile(), ms);
 
   const sp = world.spawnPoint();
   camera.position.set(sp.x, 1.66, sp.z);

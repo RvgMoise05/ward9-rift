@@ -128,7 +128,8 @@ export class Stalker {
   setChapter(ch) {
     this.chapter = CHAPTERS[ch] ? ch : 1;
     this.P = CHAPTERS[this.chapter];
-    this.nodes = this.P.nodes;
+    this.nodes = { ...this.P.nodes }; // kopya: düğümler bu dünyanın engellerine göre kaydırılabilir (_fixNodes)
+    this._nodesFor = null;
     this.adj = {};
     this._adjAt = -1;
     for (const k of Object.keys(this.nodes)) this.adj[k] = [];
@@ -705,9 +706,21 @@ export class Stalker {
   }
 
   _pickPatrol() {
-    const k = this.P.patrol[Math.floor(Math.random() * this.P.patrol.length)];
-    const [x, z] = this.nodes[k];
-    this._goTo(x + (Math.random() - 0.5), z + (Math.random() - 0.5), false);
+    // yolu bulunan bir devriye noktası seç (Bölüm 2'de rota bulunamayınca yerinde dikilip kalıyordu, 23.12)
+    const keys = this.P.patrol;
+    for (let tries = 0; tries < 6; tries++) {
+      const k = keys[Math.floor(Math.random() * keys.length)];
+      const [x, z] = this.nodes[k];
+      if (Math.hypot(x - this.pos.x, z - this.pos.y) < 1.5) continue;
+      this._goTo(x + (Math.random() - 0.5), z + (Math.random() - 0.5), false);
+      if (this.path.length) return;
+    }
+    // hiçbirine yol yoksa yakında görüş hattındaki boş bir noktaya yürü
+    for (let tries = 0; tries < 24; tries++) {
+      const a = Math.random() * Math.PI * 2, r = 2 + Math.random() * 5;
+      const x = this.pos.x + Math.cos(a) * r, z = this.pos.y + Math.sin(a) * r;
+      if (!this._blocked(x, z) && this._los(this.pos.x, this.pos.y, x, z, true)) { this.path = [new THREE.Vector2(x, z)]; return; }
+    }
   }
 
   // Ses: varlığa göre stereo konum ve uzaklık
@@ -777,8 +790,31 @@ export class Stalker {
     if (this.soundAcc < 0) { this.soundAcc = 6 + Math.random() * 8; if (dist < 10) this.d.audio.whisper(); }
   }
 
+  // Claude Duet (23.12, Yunus: "beni gördüğü halde hareket edemiyor"): devriye düğümü 2026'daki bir moloz/masa
+  // engelinin içine düşmüştü; Nöbetçi orada doğup kıpırdayamıyor, engelin içinden görüşü de kesildiği için
+  // oyuncuyu göremiyordu. Düğümler ve konum her dünyada boş zemine kaydırılır.
+  _free(x, z, maxR = 3.5) {
+    if (!this._blocked(x, z)) return [x, z];
+    for (let r = 0.25; r <= maxR; r += 0.25) {
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2, nx = x + Math.cos(a) * r, nz = z + Math.sin(a) * r;
+        if (!this._blocked(nx, nz) && !this._blocked(nx + 0.2, nz) && !this._blocked(nx - 0.2, nz) && !this._blocked(nx, nz + 0.2) && !this._blocked(nx, nz - 0.2)) return [nx, nz];
+      }
+    }
+    return [x, z];
+  }
+  _fixNodes() {
+    const w = this.d.world; if (!w || !w.colliders || !w.colliders.length) return;
+    if (this._nodesFor === w.colliders && this._nodesN === w.colliders.length) return;
+    this._nodesFor = w.colliders; this._nodesN = w.colliders.length;
+    for (const k of Object.keys(this.P.nodes)) this.nodes[k] = this._free(...this.P.nodes[k]);
+    this._adjAt = -1; // otomatik yol ağı yeniden kurulsun
+  }
+
   _updateBody(dt, c, leak = false) {
     const s = c.state || {};
+    this._fixNodes();
+    if (this._blocked(this.pos.x, this.pos.y)) { const f = this._free(this.pos.x, this.pos.y); this.pos.set(f[0], f[1]); }
     const P = this.P;
     const px = c.pos.x, pz = c.pos.z;
 

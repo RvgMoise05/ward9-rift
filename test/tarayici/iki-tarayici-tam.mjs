@@ -68,7 +68,7 @@ const stats = [];
 const stress = async (ch) => {
   if (process.env.NOSTRESS === '1') return;
   for (const [tag, X] of [['K', K], ['M', M]]) {
-    await until(X.p, () => window.WARD9.jumpscare.scanVariants.length >= 6, 90000);
+    await until(X.p, () => window.WARD9.jumpscare.scanVariants.length >= 4, 90000);
     const r = await X.p.evaluate(async () => {
       const W = window.WARD9, J = W.jumpscare, out = { era: W.G.era };
       J._end(); J.enabled = true; J.timeSinceLast = 99;

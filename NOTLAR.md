@@ -1274,3 +1274,9 @@ Lisans dosyası kontrol edildi: 49 kaydın hepsi Freesound, CC0. Bağlantılar (
 - **Topallayan dikişli yaratık:** üç topal adım + kumaş hışırtısı + çoğunlukla boğuk inleme; fark edilince inleme.
 - **Gözcü:** belirince ıslak et sesi ve 10 sn çok sesli fısıltı, üstüne atılırken tiz çığlık. **Sahte korku:** kulağının dibinde kadın nefesi.
 - Kayıtlar yüklenmezse eski sentez sesleri çalar. Ses düzeyleri çevrimdışı çizimle ölçüldü; 13 test geçti.
+
+### 23.12 öğle · Claude — Yunus'un kendi bilgisayarında oynamasından gelen düzeltmeler (1. parti)
+
+- **Nöbetçi kıpırdamıyordu:** Bölüm 1 (2026) doğduğu devriye noktası bir moloz/masa engelinin içindeydi; içinden ne yürüyebiliyor ne de (görüş çizgisi engelden başladığı için) oyuncuyu görebiliyordu. Bölüm 2'de ise rota bulunamayınca yerinde dikilip kalıyordu. Düzeltme: düğümler her dünyada boş zemine kaydırılıyor (`_fixNodes`, `_free`), engelin içinde kalırsa dışarı itiliyor, devriye yolu bulunan bir hedef seçiliyor (yoksa yakındaki görünür bir noktaya yürüyor). **Yeni test** `nobetci-kovalama.mjs`: 5 bölümün her birinde düğümler boş, uyanınca yürüyor, feneri açık oyuncuyu görüp üstüne koşuyor (eski B2 testi "ya da arada engel var" diyerek bu hatayı gizliyordu).
+- **Jumpscare yavaştı ve önce ekran kararıyordu:** kafa shader'ları ekrana göre derleniyor, oyun ise efekt katmanının ara görüntüsüne çiziyordu; ilk jumpscare'de yeniden derlenip ekran karanlıkta donuyordu. Derleme artık doğru hedefe göre ve her bölümün ışık düzeniyle yapılıyor (ölçüm: tetiklemede yeni shader 0). Kararma girişi kaldırıldı, yüz ilk karede gelir. Ses eski sentez jumpscare sesine döndü (kayıtlı çığlığı "saçma" buldu).
+- **Yunus'un kararı:** yüz jumpscare'leri yarı yarıya eski çizim yüzler; öbür yarıda ani erkek yüzü (taranmış) ya da tam boy Selena. Taranmış kadın kafası çıkarıldı (dosya repoda duruyor, yüklenmiyor). Selena da beklemeden çıkıyor (0,38 sn dikilip atılıyor).
