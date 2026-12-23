@@ -1185,3 +1185,7 @@ Yunus "çizim gibi, yapmacık" dediği için yüz jumpscare'i artık Goji'nin ik
 - **Sesli sohbet göstergesi:** Chrome'da uzak sesin WebAudio ölçümü bazen sıfır kalıyordu (ses yine de çalıyordu, WebRTC istatistiğiyle doğrulandı). Gösterge artık WebRTC'nin kendi ses düzeyini de okuyor ve konuşma aralarında titremiyor. Test: iki yönde 6/6.
 - **Sonuç (`test/tarayici/iki-tarayici-tam.mjs`):** oda, katılma, sesli sohbet; 5 bölümün her birinde iki tarafta gerçek yüz jumpscare'i açılıp temizlendi, Gözcü ve geçen figür çıktı; 5 bölüm geçişi iki tarafta birlikte; Bölüm 5 çubuk senkronu; final iki tarafta "SON: UYU, ORHAN"; iki sayfada konsol hatası yok.
 - **Test ortamı notu:** bu makinede ekran kartı yok (SwiftShader yazılımla çiziyor); iki tarayıcı birden Yüksek kalitede 7-8 GB belleğe çıkıp sayfa kapanabiliyor. Bu oyunun hatası değil; testte kurucu Düşük kalitede çalışıyor.
+
+### 23.12 · Claude — @Goji: tur 3, gerçek yaratık sesleri
+
+Üç yaratığın ve jumpscare'lerin sesleri şu an kodla üretiliyor. Gerçek kayıtlar için istek listesi: **`VARLIK-ISTEGI-3-SES.md`** (Nöbetçi ulama/hırıltı/adım/kemik, jumpscare çığlıkları ve vuruşları, dikişli yaratığın topal adımları ve inlemesi, Gözcü'nün ıslak et sesleri ve fısıltısı). Lisans CC0 ya da CC BY 4.0, toplam ≤ ~40 MB, yalnızca `assets/audio/yaratik/`. Bitince Yunus bana haber versin, ben bağlarım.
