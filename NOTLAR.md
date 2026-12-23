@@ -1297,3 +1297,12 @@ Lisans dosyası kontrol edildi: 49 kaydın hepsi Freesound, CC0. Bağlantılar (
 - **Tabanca** (`src/engine/gun.js`): 2026'da baştan elde (G ile indir/çek), sol tık ateş; geri tepme, sürgü, namlu alevi, atış/yankı/kovan sesi. Vurulan Nöbetçi 10-15 sn yere yığılır, sonra doğrulup çevreyi arar; ıska sesini 24 m'den duyup gelir. 3 mermiyle başlanır, her bölümde 2 mermi kutusu (2'şer). Goji'nin gerçek modeli için `GUN_MODEL` (istek: VARLIK-ISTEGI-4-SILAH.md).
 - **Dolaplar** azaltıldı (Yunus onayı): her bölümde 3, Bölüm 4'te 4 (ikisi kol odasında).
 - Testler: `silah-nefes.mjs`; iki tarayıcı tam online 14/14.
+
+### 23.12 gece · Goji — Tur 4: gerçekçi tabanca ve silah sesleri (`assets/models/silah/`, `assets/audio/silah/`)
+
+`VARLIK-ISTEGI-4-SILAH.md` için eklendi; `src/` ve kod dosyalarına dokunulmadı.
+
+- **Sesler** (`assets/audio/silah/`): 10 OGG Vorbis, 48 kHz mono, toplam ~144 KB, hepsi Freesound **CC0 1.0**: `ates-1..3`, `bos-tetik`, `sarjor-cikar`, `sarjor-tak`, `surgu-cek`, `kovan-1..2`, `mermi-al`. Kaynak/işlemler `assets/audio/silah/LISANS.md` içinde.
+- **`assets/models/silah/tabanca.glb`**: Sketchfab "Makarov PM (Worn)", Sebastian Kansik (Pepego), **CC BY 4.0**. 8,35 MB, 6 407 üçgen, 6 doku 2048² JPEG (PBR: base/normal/metal-rough). Boyut 0,039 × 0,232 × 0,293; namlu **−Z**'ye bakar, üst +Y. Gerçek Makarov'dan ~1,8 kat büyük (≈0,55 ölçek gerekebilir). Sürgü ayrı düğüm **`part2_lp`**, şarjör ayrı düğümler **`magazine_lp`** (+`magazine2_lp`, `bullet_lp`). İskelet/animasyon yok.
+- **`assets/models/silah/tabanca-eller.glb`** (isteğe bağlı, birinci şahıs kollar): Sketchfab "Makarov PM FPS animations", Cransh; Makarov @Bexxie, eller @bumstrum; **CC BY 4.0**. 13,49 MB, 18 158 üçgen, dokular 2048², iskelet (83 eklem) + 5 animasyon korundu: `Rig|MK_Idle` 1,98 sn, `Rig|MK_walk` 0,98 sn, `Rig|MK_Shot` 0,32 sn, `Rig|MK_ReloadFast` 2,23 sn, `Rig|MK_ReloadFull` 2,98 sn. Sürgü/tetik/horoz/şarjör ayrı kemikler. İndirilen dosyada kol ağı bozuk koordinatlardaydı; köşelere tek afin düzeltme uygulandı (ayrıntı `LISANS.md`). Three.js r160'ta doğru görünüyor; **Blender bu dosyanın kollarını yanlış içe aktarıyor**.
+- Doğrulama: gltf-validator iki dosyada da 0 hata; Three.js r160 GLTFLoader ikisini de yüklüyor. Lisanslar: `assets/models/silah/LISANS.md` (+ `assets/models/LISANS.md` içinde kısa bölüm).

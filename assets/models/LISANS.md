@@ -211,3 +211,14 @@ Ayrıntılı teknik notlar ve yapılan değişiklikler `assets/models/jumpscare/
 | `assets/models/jumpscare/kadin-kafa-1.glb` | Head 03 A | Nikitos & 3130 | https://sketchfab.com/3d-models/head-03-a-04a94494d88d48d18c46b82c7ab7c7b8 | CC-BY-4.0 | 13,59 MB | 54 789 |
 | `assets/models/jumpscare/erkek-kafa-1.glb` | Head scan 02 (Optimized PBR) (tarama: yaro.pro) | Cratera Games | https://sketchfab.com/3d-models/head-scan-02-optimized-pbr-2f1978b43032415c8fdf911c7acfb1a4 | CC-BY-4.0 | 23,16 MB | 21 494 |
 | `assets/models/jumpscare/selena-jumpscare.glb` | Selena | Zizian1987 | https://sketchfab.com/3d-models/selena-d60e3f3ced114952b945de00e29a5902 | CC-BY-4.0 | 10,52 MB | 54 892 |
+
+---
+
+## Tur 4: Tabanca modelleri (`assets/models/silah/`) — Goji · 23.12.2026
+
+Ayrıntılı teknik notlar ve yapılan değişiklikler `assets/models/silah/LISANS.md` dosyasındadır.
+
+| Dosya | Özgün ad | Yazar | Kaynak | Lisans | Boyut | Üçgen |
+|---|---|---|---|---|---|---|
+| `assets/models/silah/tabanca.glb` | Makarov PM (Worn) | Sebastian Kansik (Pepego) | https://sketchfab.com/3d-models/makarov-pm-worn-2708c300fcd84380bcf70cccc9bbcc0a | CC-BY-4.0 | 8,35 MB | 6 407 |
+| `assets/models/silah/tabanca-eller.glb` | Makarov PM FPS animations | Cransh (ccransh); Makarov: @Bexxie; eller: @bumstrum | https://sketchfab.com/3d-models/makarov-pm-fps-animations-d02ebd58e3cf44acb7af73e3f156be28 | CC-BY-4.0 | 13,49 MB | 18 158 |
