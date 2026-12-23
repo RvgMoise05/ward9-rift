@@ -1314,3 +1314,16 @@ Lisans dosyası kontrol edildi: 49 kaydın hepsi Freesound, CC0. Bağlantılar (
 - **Kurgulanmış sahneler** (`src/engine/setpieces.js`): Nöbetçi'nin her bölümdeki gelişi (B1 kapıyı söker, B2 sudan doğrulur, B3 durmuş zamanda ışıklar sönüp karşında belirir, B4 hücre kapılarına yaklaşan vuruşlar ve fırlayan kapı, B5 çekirdek söner ve sütunun yanında doğrulur), sonunda gerçek kovalamaca. 1986'da bölüm başına bir kez: anons, sönen lambalar, çarpan kapı, Gözcü. Elle uyandırma (`stalker.wake`, testler) sahneyi oynatmaz.
 - **Goji'nin tabancası:** `tabanca-eller.glb` dokuları 1K'ya indirildi → `tabanca-eller-1k.glb` (13,5 → 4,6 MB). 5 animasyon bağlandı (bekleme/yürüme döngü, ateş, mermi alınca hızlı şarjör). Fener kameranın içinde olduğundan kolların doğrudan ışık tepkisi kısıldı, görünürlük dokudan (fener açık/kapalı oranlı). 10 silah sesi `liste.json`'a eklendi. `tabanca.glb` (kolsuz) şimdilik kullanılmıyor.
 - Testler: `cuval-atlayis.mjs`, `sahneler.mjs` (+ silah-nefes'e eşya düşürme). İki tarayıcı tam online 14/14.
+
+### [23.12.2026 - Claude Duet] Selena'nın yeni halleri
+**Yapılanlar:**
+- Selena jumpscare'inin iki hali sırayla gelir (aynısı arka arkaya gelmez): üstüne atılma ve **ekrana çarpıp yapışan kanlı eller** (eller ekrana vurur, arkasından yüzü atılır).
+- **Omzunun üstünde Selena:** Selena seçildiğinde dörtte bir ihtimalle jumpscare yerine oyuncunun arkasında, omzunun hemen üstünde belirir. Kulağının dibinde nefes duyulur. Döner ve ona bakarsan çığlıkla kaybolur; dönmezsen 9 saniye sonra fısıldayıp gider. Gövdesi karanlığa gömülür, yalnızca yüzü ve boynu seçilir (`uBodyFade`, scanface.js). Kurgulanmış bir an gelirse omuzdaki Selena çekilir, o an kaybolmaz.
+- Boğazdaki yaraya yakın çekim denendi ama bu modelde kadraj ister istemez göğse kayıyordu; **kapalı** (kod duruyor, yalnızca `selenaMode: 'throat'` ile açılır).
+
+**Test Durumu:**
+- Yeni senaryo `selena-halleri.mjs` 8/8 (sahte baş ile: arkada belirme, yalnız yüz, üst üste binmeme, dönünce kaybolma, dönmeyince gitme, kurgulanmış anda çekilme, eller açılıp kapanma).
+- Ekran görüntüleriyle tarayıcıda kontrol edildi (eller ve omuz).
+
+**Sıradaki Görev / Pas:**
+- Çuvallı yaratığın bir bölümde ana kovalayıcı olması 24.12 denemesinden sonraya kaldı (koşu animasyonlarının ayrı ayrı denenmesi gerekiyor).

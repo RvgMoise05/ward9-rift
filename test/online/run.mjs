@@ -21,6 +21,7 @@ const SCENARIOS = [
   ['Tabanca ve koşu nefesi (tek oyuncu, 2026)', 'senaryolar/silah-nefes.mjs', null],
   ['Çuvallı yaratığın hayalet atlayışı (tek oyuncu, 2026)', 'senaryolar/cuval-atlayis.mjs', null],
   ['Kurgulanmış büyük anlar: Nöbetçi\'nin her bölümdeki gelişi, 1986 sahnesi', 'senaryolar/sahneler.mjs', null],
+  ['Selena: ekrana yapışan kanlı eller, omzunun üstünde duran Selena (tek oyuncu)', 'senaryolar/selena-halleri.mjs', null],
   ['Bölüm 3 varlıkları: donmuş Orhan, ton ve ışık yemi (tek oyuncu, 2026)', 'senaryolar/nobetci-b3.mjs', null],
   ['Bölüm 3 → 4 → 5 geçişleri ve Bölüm 4 zinciri (1986 kurar)', 'senaryolar/bolum34-kurucu.mjs', 'senaryolar/bolum34-misafir.mjs'],
   ['Final iki oyuncu: çapalar, sızıntı, öfke ve konsol seçimi yarışı (1986 kurar)', 'senaryolar/final-kurucu.mjs', 'senaryolar/final-misafir.mjs'],

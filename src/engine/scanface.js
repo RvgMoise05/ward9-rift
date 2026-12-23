@@ -62,6 +62,7 @@ function sharedUniforms(cfg) {
     uFlutter: { value: 0 },
     uFull: { value: cfg.full ? 1 : 0 }, // tam boy görünen model (Selena)
     uTone: { value: cfg.tone ?? 1 }, // dokusu açık modeller biraz koyulaşsın
+    uBodyFade: { value: 0 }, // 1: köprücük kemiğinin altı karanlığa gömülür (yakın kadrajlar)
   };
 }
 
@@ -99,7 +100,7 @@ vSfObj = position;
 `;
 
 const FRAG_HEAD = /* glsl */`
-uniform float uOpen, uTime, uMouthHalf, uChinY, uEyeRad, uEyeMode, uTexEyes, uTone, uFull;
+uniform float uOpen, uTime, uMouthHalf, uChinY, uEyeRad, uEyeMode, uTexEyes, uTone, uFull, uBodyFade;
 uniform vec3 uMouth, uEyeL, uEyeR;
 varying vec3 vSfObj; varying float vSfLip; varying float vSfCore;
 ${NOISE}
@@ -177,6 +178,7 @@ const FRAG_BODY = /* glsl */`
   sfDark = max(hole * 0.97, 1.0 - smoothstep(uChinY - 0.075, uChinY - 0.012, P.y));
   sfDark = max(sfDark, smoothstep(0.12, 0.2, abs(P.x - uMouth.x)) * 0.96); // yanlar (kol, el) da karanlıkta
   if (uFull > 0.5) sfDark = max(hole * 0.97, 1.0 - smoothstep(0.86, 1.08, P.y)); // tam boy: yalnız bacaklar karanlığa karışır
+  if (uBodyFade > 0.0) sfDark = max(sfDark, uBodyFade * (1.0 - smoothstep(uChinY - 0.17, uChinY - 0.05, P.y)));
 }
 `;
 

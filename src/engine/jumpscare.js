@@ -66,6 +66,7 @@ export class JumpscareDirector {
     if (!this.d.compile) return;
     for (const k in this.scan) {
       const g = this.scan[k].group; if (this.active && this.active.scan && this.active.scan.head === this.scan[k]) continue;
+      if (this.shoulderAct && this.shoulderAct.head === this.scan[k]) continue;
       g.visible = true; try { this.d.compile(g); } catch (e) { /* önemli değil */ } g.visible = false;
     }
   }
@@ -106,6 +107,7 @@ export class JumpscareDirector {
     this.tension = 0; this.timeSinceLast = 0; this.count = 0;
     this.nextRandomAt = 50 + Math.random() * 50;
     this.scriptedDone.clear();
+    this._endShoulder();
     this._end();
   }
 
@@ -122,7 +124,8 @@ export class JumpscareDirector {
    * @param {object} opts { intensity: 0..1, kind: 'face'|'shadow'|'flicker', broadcast: bool }
    */
   trigger(opts = {}) {
-    if (!this.enabled || this.active) return;
+    if (this.shoulderAct && opts.ignoreGap) this._endShoulder(); // kurgulanmış bir an omuzdaki Selena'yı söndürür, kaybolmaz
+    if (!this.enabled || this.active || this.shoulderAct) return;
     const intensity = opts.intensity ?? 1;
     const kind = opts.kind ?? 'face';
     // Claude Duet (22.12): sahte korku — kulağının dibinde bir nefes, arkanda bir gıcırtı… ve hiçbir şey.
@@ -150,14 +153,30 @@ export class JumpscareDirector {
       if (list.length > 1) while (v.i === this._scanLast) v = list[Math.floor(Math.random() * list.length)];
       if (opts.variant != null && list.find((x) => x.i === opts.variant)) v = list.find((x) => x.i === opts.variant);
       this._scanLast = v.i;
+      if (v.head === 'selena' && !opts.selenaMode && opts.variant == null && Math.random() < 0.25 && this.scan.selena) {
+        this.active = null; this.count--;
+        if (this.shoulder()) return;
+      }
       const head = this.scan[v.head];
       applyScanVariant(head, v);
       this.active.scan = { head, v, jerkT: 0, yaw: 0, pitch: 0, roll: 0, snap: 0, full: !!head.cfg.full, voice: head.key === 'erkek' ? 'erkek' : 'kadin' };
       // tam boy (Selena): önce karşında durur, ağzı yavaşça açılır, sonra üstüne atılır — daha uzun sürer
       // Yunus (23.12): "yavaş gelen jumpscare olmamalı" — her yüz anında, sert vuruşla gelir (eski jumpscare sesi)
       if (head.cfg.full) this.active.duration = 1.9 + intensity * 0.3;
-      if (audio.faceStinger) audio.faceStinger(intensity); else audio.screech(0.7 + intensity * 0.3);
-      this.shake = 1.25 * intensity;
+      // Selena'nın üç hali (Yunus 23.12): üstüne atılma, ekrana yapışan kanlı eller, boğazdaki yaraya yakın çekim
+      const S0 = this.active.scan;
+      if (head.cfg.full) {
+        // boğaz yakın çekimi denendi ama bu modelde kadraj göğse kayıyordu; kapalı (yalnızca selenaMode ile)
+        const modes = ['lunge', 'hands'];
+        let m = opts.selenaMode || modes[Math.floor(Math.random() * modes.length)];
+        if (!opts.selenaMode && m === this._selenaLast) m = modes[(modes.indexOf(m) + 1) % modes.length];
+        this._selenaLast = m; S0.mode = m;
+        if (m === 'throat') this.active.duration = 2.6;
+        if (m === 'hands') this.active.duration = 2.2;
+      }
+      if (S0.mode === 'throat') { audio.creatureBreath?.(0.6, 0, false, 'selena'); this.shake = 0.05; }
+      else if (S0.mode === 'hands') { audio.lockerBang?.(0.9); setTimeout(() => this.active && audio.lockerBang?.(1), 120); this.shake = 0.9; this._hands(true); }
+      else { if (audio.faceStinger) audio.faceStinger(intensity); else audio.screech(0.7 + intensity * 0.3); this.shake = 1.25 * intensity; }
       this.entity.visible = false;
     } else if (kind === 'face') {
       // her seferinde farklı bir yüz (aynısı arka arkaya gelmez)
@@ -192,7 +211,95 @@ export class JumpscareDirector {
     if (opts.broadcast !== false && this.d.onTrigger) this.d.onTrigger({ id: opts.id || null, kind, intensity });
   }
 
+  // Selena omzunun üstünde (Yunus 23.12: "arkadan, fener döndüğünde omzunun üstünde, çok yakında durur"):
+  // ekran efekti yok; dünyada, arkanda 0,7 m ötede durur. Dönüp ona bakınca bir an sonra çığlıkla kaybolur;
+  // dönmezsen kulağının dibinde fısıldayıp gider.
+  shoulder() {
+    const head = this.scan && this.scan.selena;
+    if (!head || this.active || this.shoulderAct) return false;
+    const cam = this.d.camera;
+    const f = new THREE.Vector3(); cam.getWorldDirection(f); f.y = 0; f.normalize();
+    const right = new THREE.Vector3(-f.z, 0, f.x);
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const pos = cam.position.clone().addScaledVector(f, -0.34).addScaledVector(right, 0.1 * side);
+    pos.y = cam.position.y + 0.08; // yüzü göz hizasının biraz üstünde: kadrajı yüz doldurur, gövde aşağıda kalır
+    const v = this.scanVariants.find((x) => x.head === 'selena') || null;
+    if (v) applyScanVariant(head, v);
+    this.shoulderAct = { head, pos, t: 0, seen: 0, side, done: false };
+    head.group.visible = true;
+    head.U.uOpen.value = 0.12;
+    if (head.U.uBodyFade) head.U.uBodyFade.value = 1; // yalnız yüzü ve boynu karanlıktan seçilsin
+    this.timeSinceLast = 0;
+    this.d.audio.creatureBreath?.(0.5, -side * 0.9, false, 'selena');
+    return true;
+  }
+
+  _endShoulder() {
+    const A = this.shoulderAct; if (!A) return;
+    A.head.group.visible = false; A.head.U.uOpen.value = 0; if (A.head.U.uBodyFade) A.head.U.uBodyFade.value = 0;
+    this.rig = null; this.flashCap = null; this.shoulderAct = null;
+  }
+
+  _animShoulder(dt) {
+    const A = this.shoulderAct, cam = this.d.camera, g = A.head.group, U = A.head.U;
+    A.t += dt;
+    g.position.copy(A.pos);
+    g.lookAt(cam.position.x, A.pos.y, cam.position.z); // yüzü (+z) sana dönük
+    g.rotateX(0.22); // başı sana doğru eğik
+    g.rotateZ(0.18 * A.side + Math.sin(A.t * 1.3) * 0.03);
+    g.scale.setScalar(1.0);
+    U.uTime.value = A.t; U.uFlutter.value = 0.4;
+    const to = A.pos.clone().sub(cam.position); const d = to.length(); to.normalize();
+    const fwd = new THREE.Vector3(); cam.getWorldDirection(fwd);
+    const look = fwd.dot(to);
+    // alttan soğuk, sönük bir ışık: döndüğünde seçilsin
+    this.rig = { pos: A.pos.clone().add(new THREE.Vector3(0, -0.35, 0)).addScaledVector(to, -0.3), color: 0x9fb0c4, intensity: 0.5 };
+    if (look > 0.72 && d < 2) A.seen += dt;
+    this.flashCap = look > 0.5 ? 0.5 : null; // dibindeki yüzü fener bembeyaz yakmasın
+    if (A.seen > 0.3 && !A.done) {
+      A.done = true; A.end = A.t + 0.22;
+      U.uOpen.value = 1; this.shake = 1.2; this.d.audio.faceStinger?.(0.85);
+    }
+    if (!A.done && A.t > 9) { A.done = true; A.end = A.t; this.d.audio.whisper?.(); }
+    if (A.done && A.t >= A.end) this._endShoulder();
+  }
+
+  // ekrana çarpıp yapışan iki kanlı el (yalnızca ekranda, dünyada değil)
+  _hands(on) {
+    if (!this.d.overlay) return;
+    let el = this._handsEl;
+    if (!el) {
+      el = this._handsEl = document.createElement('div');
+      el.className = 'js-hands';
+      for (const side of ['l', 'r']) {
+        const cv = document.createElement('canvas'); cv.width = 360; cv.height = 460; cv.className = 'hand ' + side;
+        const g = cv.getContext('2d');
+        g.translate(180, 260); if (side === 'r') g.scale(-1, 1);
+        const blood = (a) => `rgba(${90 + Math.random() * 40},${4 + Math.random() * 8},${6 + Math.random() * 6},${a})`;
+        const blob = (x, y, rx, ry, rot, a) => { g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = blood(a); g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); g.fill(); g.restore(); };
+        // avuç ve parmaklar, kenarları pürüzlü
+        for (let k = 0; k < 40; k++) blob((Math.random() - 0.5) * 120, 40 + (Math.random() - 0.5) * 120, 30 + Math.random() * 30, 30 + Math.random() * 40, Math.random() * 3, 0.12);
+        blob(0, 40, 92, 110, 0, 0.85);
+        const fingers = [[-78, -70, -0.45, 82], [-32, -120, -0.12, 104], [12, -132, 0.04, 110], [55, -112, 0.2, 96], [96, -10, 0.95, 70]];
+        for (const [x, y, r, L] of fingers) { g.save(); g.translate(x, y); g.rotate(r); g.fillStyle = blood(0.85); g.beginPath(); g.roundRect(-17, -L / 2, 34, L, 17); g.fill(); g.restore(); }
+        // akan damlalar
+        for (let k = 0; k < 9; k++) { const x = (Math.random() - 0.5) * 170, y = 90 + Math.random() * 40, L = 40 + Math.random() * 140; const gr = g.createLinearGradient(0, y, 0, y + L); gr.addColorStop(0, blood(0.8)); gr.addColorStop(1, blood(0)); g.fillStyle = gr; g.fillRect(x, y, 4 + Math.random() * 6, L); }
+        // deri izi: kanın tutmadığı ince çizgiler ve boşluklar (düz bir leke gibi durmasın), koyu pıhtılar
+        g.globalCompositeOperation = 'destination-out';
+        for (let k = 0; k < 900; k++) { const x = (Math.random() - 0.5) * 240, y = -190 + Math.random() * 360; g.fillStyle = `rgba(0,0,0,${0.25 + Math.random() * 0.6})`; g.beginPath(); g.ellipse(x, y, 1 + Math.random() * 5, 0.6 + Math.random() * 1.6, Math.random() * 3, 0, Math.PI * 2); g.fill(); }
+        for (let k = 0; k < 26; k++) { g.save(); g.translate(0, 40); g.rotate((Math.random() - 0.5) * 0.5); g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, 18 + k * 3.4, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); g.restore(); }
+        g.globalCompositeOperation = 'source-over';
+        for (let k = 0; k < 30; k++) blob((Math.random() - 0.5) * 170, -120 + Math.random() * 260, 2 + Math.random() * 7, 2 + Math.random() * 6, Math.random() * 3, 0.9);
+        g.fillStyle = 'rgba(40,0,2,0.5)'; for (let k = 0; k < 6; k++) { g.beginPath(); g.ellipse((Math.random() - 0.5) * 110, 20 + Math.random() * 90, 6 + Math.random() * 16, 4 + Math.random() * 10, Math.random() * 3, 0, Math.PI * 2); g.fill(); }
+        el.appendChild(cv);
+      }
+      this.d.overlay.parentNode.appendChild(el);
+    }
+    el.classList.toggle('on', on);
+  }
+
   _end() {
+    this._hands(false);
     const was = this.active;
     this.active = null;
     this.entity.visible = false;
@@ -256,7 +363,43 @@ export class JumpscareDirector {
     // tam boy: 0,85 m önde dikilir (baştan bele görünür), STAND saniye sonra yüzü kameranın dibine atılır
     const STAND = 0.38; // kısa: anında belirir, hemen üstüne atılır
     let lift = 0, stand = 0;
-    if (S.full) {
+    if (S.full && S.mode === 'throat') {
+      // boğazdaki yaraya yakın çekim: başı geriye düşmüş, boğaz ve akan kan kadrajın ortasında, kadraj köprücük
+      // kemiğinde kesik; sonra baş birden kameraya döner ve atılır
+      const TURN = 1.0;
+      const tj = Math.min(1, Math.max(0, (a.t - TURN) / 0.08));
+      if (a.t >= TURN && !S.screamed) { S.screamed = true; this.shake = 1.4 * a.intensity; this.d.audio.faceStinger?.(a.intensity); }
+      const hold = 1 - tj;
+      const dir0 = new THREE.Vector3(); cam.getWorldDirection(dir0);
+      const tilt = -0.36 * hold + Math.sin(a.t * 2.1) * 0.015 * hold;          // baş hafif geriye
+      const q = cam.quaternion.clone()
+        .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), tilt - 0.05 * tj))
+        .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), S.v.tilt * tj + 0.06 * hold));
+      g.quaternion.copy(q);
+      // hedef nokta: elde boğaz (gözlerin ~17 cm altı), atılışta yüz
+      const local = new THREE.Vector3(0, -0.17 * hold, -0.03 * hold).multiplyScalar(1.06);
+      const target = cam.position.clone().addScaledVector(dir0, THREE.MathUtils.lerp(0.3, 0.22, tj));
+      if (hold > 0) { const up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion); target.addScaledVector(up, 0.035); } // kadrajın altı köprücük kemiğinde kesilsin
+      g.position.copy(target).sub(local.applyQuaternion(q));
+      if (tj > 0) g.rotateY((Math.random() - 0.5) * 0.14 * tj);
+      g.scale.setScalar(1.06);
+      U.uOpen.value = hold > 0.5 ? 0.05 + Math.sin(a.t * 3) * 0.02 : 1;
+      U.uTime.value = a.t; U.uFlutter.value = 1;
+      g.visible = true;
+      const up0 = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+      this.rig = { pos: g.position.clone().addScaledVector(up0, -0.12).addScaledVector(dir0, -0.2), color: 0xb8c8d8, intensity: 0.5 + 0.3 * tj };
+      this.flashCap = 0.8;
+      return;
+    }
+    if (S.full && S.mode === 'hands') {
+      // eller ekrana yapışır, arkasında yüz yarım saniye durur, sonra el izlerinin arasından atılır
+      const LUNGE = 0.75;
+      const lj = Math.min(1, Math.max(0, (a.t - LUNGE) / 0.1));
+      if (a.t >= LUNGE && !S.screamed) { S.screamed = true; this.shake = 1.3 * a.intensity; this.d.audio.faceStinger?.(a.intensity); }
+      stand = 1 - lj;
+      dist = THREE.MathUtils.lerp(0.42, 0.23, lj);
+      lift = 0.02 * stand;
+    } else if (S.full) {
       const lj = Math.min(1, Math.max(0, (a.t - STAND) / 0.12)); // atılış
       if (a.t >= STAND && !S.screamed) { S.screamed = true; this.shake = 1.3 * a.intensity; }
       const le = lj * lj * (3 - 2 * lj);
@@ -313,8 +456,10 @@ export class JumpscareDirector {
     this.tension = Math.min(1, this.tension + dt * (0.004 + danger * 0.012));
     this.d.audio.setTension(Math.max(this.tension * 0.6, danger * 0.5));
 
+    if (this.shoulderAct) this._animShoulder(dt);
+
     // rastgele jumpscare: minimum boşluk geçtiyse ve gerilim yüksekse
-    if (!this.active && this.enabled && this.d.isActive() && this.timeSinceLast > this.nextRandomAt && this.tension > 0.45) {
+    if (!this.active && !this.shoulderAct && this.enabled && this.d.isActive() && this.timeSinceLast > this.nextRandomAt && this.tension > 0.45) {
       const r = Math.random();
       const kind = r < 0.45 ? 'face' : r < 0.7 ? 'tease' : r < 0.85 ? 'shadow' : 'flicker';
       this.trigger({ kind, intensity: 0.6 + Math.random() * 0.4, id: 'random' });
