@@ -1198,3 +1198,69 @@ Bölüm başına senaryolu korku sayısı: B1 6, B2 6, B3 5, B4 4, B5 2 (+ çapa
 - **B4 (2026), Hücre 4 kendiliğinden açılınca:** 3,5 sn sonra koridorun ucunda biri dikilir. `ch4Cell4`.
 - **B4 (2026), pervane durunca:** 6 sn sonra kulağının dibinde bir nefes (sahte korku). `ch4Fan`.
 Tarayıcıda doğrulandı; 13 çevrimiçi test geçti.
+
+### 23.12 · Goji — Tur 3: gerçek yaratık ve jumpscare sesleri (`assets/audio/yaratik/`)
+
+`VARLIK-ISTEGI-3-SES.md` listesindeki bütün maddeler dolduruldu: **49 OGG**, toplam **2.25 MB** (sınır ~40 MB). Hepsi Freesound, hepsi **CC0 1.0** (her sayfada doğrulandı); kaynak, yazar ve işlemler `assets/audio/yaratik/LISANS.md` içinde. Biçim: OGG Vorbis, 48 kHz; tek seferlikler mono, fısıltı döngüsü stereo. Baş/son sessizliği kırpıldı, gerçek tepe ≤ −1 dBTP (−1,1 … −2,5 dBTP ölçüldü). Kod dosyalarına ve `liste.json`’a dokunulmadı.
+
+| Dosya | İçerik | Süre | Kanal | Boyut | Kaynak |
+|---|---|---|---|---|---|
+| `nobetci-ulama-1.ogg` | Uzaktan ulama / böğürme | 3.70 sn | mono / 48 kHz | 39.8 KB | lwdickens — elk.1.wav |
+| `nobetci-ulama-2.ogg` | Uzaktan ulama / böğürme | 5.27 sn | mono / 48 kHz | 52.8 KB | taure — Howl_Echo.wav |
+| `nobetci-ulama-3.ogg` | Uzaktan ulama / böğürme | 3.60 sn | mono / 48 kHz | 40.8 KB | Sadiquecat — 250910_22h43 Gergueil D104 - Brame |
+| `nobetci-hirilti-1.ogg` | Yakın ağır hırıltı | 5.83 sn | mono / 48 kHz | 60.7 KB | celldroid — Bear Angry Growl |
+| `nobetci-hirilti-2.ogg` | Yakın ağır hırıltı | 5.60 sn | mono / 48 kHz | 54.5 KB | Nivatius — Grizzly Bear growl eating |
+| `nobetci-hirilti-3.ogg` | Yakın ağır hırıltı | 4.97 sn | mono / 48 kHz | 46.2 KB | stratcat322 — lion_growls.wav |
+| `nobetci-hirilti-4.ogg` | Yakın ağır hırıltı | 6.00 sn | mono / 48 kHz | 66.9 KB | Jofae — Angry Pig Oinking |
+| `nobetci-nefes-1.ogg` | Ağır burun soluması / horultu | 5.70 sn | mono / 48 kHz | 61.4 KB | JarredGibb — Cow - Breath Multiple 1 - 96kHz.wav |
+| `nobetci-nefes-2.ogg` | Ağır burun soluması / horultu | 6.00 sn | mono / 48 kHz | 69.6 KB | bruno.auzet — horse snort.wav |
+| `nobetci-nefes-3.ogg` | Ağır burun soluması / horultu | 2.95 sn | mono / 48 kHz | 35.8 KB | JarredGibb — Cow - Breath Multiple 3 - 96kHz.wav |
+| `nobetci-saldiri-1.ogg` | Kısa tiz çığlık (saldırı) | 3.19 sn | mono / 48 kHz | 34.2 KB | JarredGibb — Pig - Scream 1 - 96kHz.wav |
+| `nobetci-saldiri-2.ogg` | Kısa tiz çığlık (saldırı) | 0.92 sn | mono / 48 kHz | 10.6 KB | Soundburst — Fox Screams |
+| `nobetci-adim-1.ogg` | Tek toynak vuruşu (taş döşeme) | 0.29 sn | mono / 48 kHz | 6.3 KB | maciejadach — clatter of hooves 2.wav |
+| `nobetci-adim-2.ogg` | Tek toynak vuruşu (taş döşeme) | 0.27 sn | mono / 48 kHz | 6.3 KB | maciejadach — clatter of hooves 2.wav |
+| `nobetci-adim-3.ogg` | Tek toynak vuruşu (taş döşeme) | 0.28 sn | mono / 48 kHz | 6.2 KB | maciejadach — clatter of hooves 2.wav |
+| `nobetci-adim-4.ogg` | Tek toynak vuruşu (taş döşeme) | 0.26 sn | mono / 48 kHz | 6.3 KB | maciejadach — clatter of hooves 2.wav |
+| `nobetci-adim-5.ogg` | Tek toynak vuruşu (taş döşeme) | 0.23 sn | mono / 48 kHz | 5.8 KB | maciejadach — clatter of hooves 2.wav |
+| `nobetci-adim-6.ogg` | Tek toynak vuruşu (taş döşeme) | 0.27 sn | mono / 48 kHz | 6.1 KB | maciejadach — clatter of hooves 2.wav |
+| `nobetci-kemik-1.ogg` | Kemik / eklem çıtırtısı | 0.62 sn | mono / 48 kHz | 9.9 KB | samueleunimancer — BoneSnaping.mp3 |
+| `nobetci-kemik-2.ogg` | Kemik / eklem çıtırtısı | 0.20 sn | mono / 48 kHz | 5.7 KB | bewareofkites20 — Bone Cracking.wav |
+| `nobetci-kemik-3.ogg` | Kemik / eklem çıtırtısı | 6.00 sn | mono / 48 kHz | 52.2 KB | renspiep — Bone cracking(sound effect).wav |
+| `nobetci-kemik-4.ogg` | Kemik / eklem çıtırtısı | 2.27 sn | mono / 48 kHz | 26.8 KB | rydra_wong — Multiple Bones Cracking |
+| `nobetci-boynuz-1.ogg` | Metal üzerinde sert sürtünme / çizilme | 0.78 sn | mono / 48 kHz | 11.1 KB | dslrguide — Rough Metal Scrape Textured |
+| `nobetci-boynuz-2.ogg` | Metal üzerinde sert sürtünme / çizilme | 1.23 sn | mono / 48 kHz | 14.8 KB | magnuswaker — Metal Scrape |
+| `ciglik-kadin-1.ogg` | Yakın kadın çığlığı | 2.10 sn | mono / 48 kHz | 23.6 KB | The_Sound_Side — woman screaming of fear .wav |
+| `ciglik-kadin-2.ogg` | Yakın kadın çığlığı | 4.85 sn | mono / 48 kHz | 41.7 KB | peridactyloptrix — Scream, female x2 |
+| `ciglik-kadin-3.ogg` | Yakın kadın çığlığı | 6.00 sn | mono / 48 kHz | 66.8 KB | courtneyeck — Woman Scream 1 |
+| `ciglik-erkek-1.ogg` | Yakın erkek çığlığı | 4.00 sn | mono / 48 kHz | 40.9 KB | marc3122 — Male Screams [1] |
+| `ciglik-erkek-2.ogg` | Yakın erkek çığlığı | 1.38 sn | mono / 48 kHz | 19.5 KB | joseppujol — Wounded man scream |
+| `vurgu-1.ogg` | Jumpscare vuruşu | 4.00 sn | mono / 48 kHz | 36.6 KB | qubodup — Dramatic Hit |
+| `vurgu-2.ogg` | Jumpscare vuruşu | 1.31 sn | mono / 48 kHz | 14.4 KB | Maximum993 — horror hit.wav |
+| `vurgu-3.ogg` | Jumpscare vuruşu | 4.51 sn | mono / 48 kHz | 46.1 KB | Za-Games — Metal Spring Pluck (Horror/Suspense Sting) |
+| `selena-nefes-1.ogg` | Kadın, acı çeker / son nefes gibi soluma | 4.58 sn | mono / 48 kHz | 50.4 KB | Vanalosswen — Female Heavy Breathing - In Pain.wav |
+| `selena-nefes-2.ogg` | Kadın, acı çeker / son nefes gibi soluma | 6.00 sn | mono / 48 kHz | 47.9 KB | Soundjougi — WomansFinalGasps |
+| `cuval-adim-1.ogg` | Topal adım / ayak sürükleme | 1.55 sn | mono / 48 kHz | 18.7 KB | vestibule-door — limping footsteps on stone.wav |
+| `cuval-adim-2.ogg` | Topal adım / ayak sürükleme | 1.60 sn | mono / 48 kHz | 19.6 KB | vestibule-door — limping footsteps on stone.wav |
+| `cuval-adim-3.ogg` | Topal adım / ayak sürükleme | 1.60 sn | mono / 48 kHz | 18.9 KB | vestibule-door — limping footsteps on stone.wav |
+| `cuval-adim-4.ogg` | Topal adım / ayak sürükleme | 2.12 sn | mono / 48 kHz | 23.2 KB | abbahoot — Footstep Drag Indoors .wav |
+| `cuval-inleme-1.ogg` | İnleme / boğuk inilti | 3.62 sn | mono / 48 kHz | 41.7 KB | vmgraw — GROANING.wav |
+| `cuval-inleme-2.ogg` | İnleme / boğuk inilti | 4.49 sn | mono / 48 kHz | 50.9 KB | deleted_user_2104797 — Groan_male_normalised.wav |
+| `cuval-inleme-3.ogg` | İnleme / boğuk inilti | 3.78 sn | mono / 48 kHz | 43.0 KB | mrh4hn — Zombie Moan.wav |
+| `cuval-hisirti-1.ogg` | Çuval / kaba kumaş hışırtısı | 6.00 sn | mono / 48 kHz | 63.4 KB | Jamitch2 — Burlap_cloth_rub_scratch.wav |
+| `cuval-hisirti-2.ogg` | Çuval / kaba kumaş hışırtısı | 5.14 sn | mono / 48 kHz | 55.6 KB | mf_gloom — TELV 152 Burlap Bag Rustles.mp3 |
+| `gozcu-et-1.ogg` | Islak et / vıcıklama | 5.50 sn | mono / 48 kHz | 76.6 KB | iampagan — Slimy flesh |
+| `gozcu-et-2.ogg` | Islak et / vıcıklama | 4.58 sn | mono / 48 kHz | 47.0 KB | Sclolex — ZombieEatingFlesh.wav |
+| `gozcu-et-3.ogg` | Islak et / vıcıklama | 6.00 sn | mono / 48 kHz | 89.7 KB | ProductionNow — Ripping Apart Carcass.wav |
+| `gozcu-ciglik-1.ogg` | Tiz kısa çığlık | 2.89 sn | mono / 48 kHz | 30.8 KB | JarredGibb — Pig - Scream 2 - 96kHz.wav |
+| `gozcu-ciglik-2.ogg` | Tiz kısa çığlık | 4.07 sn | mono / 48 kHz | 51.8 KB | joseppujol — Horror scream (high-pitched voice) |
+| `gozcu-fisilti-dongusu.ogg` | Çok sesli fısıltı döngüsü (döngü, kesintisiz) | 31.50 sn | stereo / 48 kHz | 558.0 KB | unfa — Deafening Whispers |
+
+Notlar:
+- `gozcu-fisilti-dongusu.ogg`: 31,5 sn stereo; unfa’nın "Deafening Whispers" kaydı (kendisi döngülenebilir diyor), yine de uçları 1,5 sn çapraz geçişle birleştirildi. Döngü sınırında örnek sıçraması yok (ölçüldü).
+- Nöbetçi ulumaları: elk böğürmesi, yankılı kurt uluması ve erkek geyik böğürmesi. Hırıltılar: kara ayı, boz ayı, aslan, kızgın domuz. Saldırı çığlıkları: domuz ve tilki çığlığı.
+- `nobetci-adim-*`: taş yolda yürüyen at arabası atının tek tek toynak tıkırtıları (beton değil taş döşeme). `nobetci-boynuz-*`: gerçek boynuz sürtünmesi bulunamadı; en yakın gerçek kayıt olarak metalin metale/baltayla sürtünmesi kullanıldı.
+- `gozcu-ciglik-1` domuz çığlığı, `gozcu-ciglik-2` tiz insan korku çığlığı.
+- Kaynak kalitesi: Freesound özgün dosyaları giriş istediği için yüksek kaliteli MP3 önizlemeleri kullanıldı (ayrıntı LISANS.md).
+- Bulunamayan: listede eksik kalan madde yok; yalnızca yukarıdaki boynuz sürtünmesi yakın bir kayıtla karşılandı.
+
+— Goji
