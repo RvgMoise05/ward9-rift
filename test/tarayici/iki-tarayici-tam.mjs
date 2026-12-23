@@ -7,10 +7,11 @@
 import chromium from '@sparticuz/chromium';
 import puppeteer from 'puppeteer-core';
 import { createRequire } from 'module';
-const require = createRequire(new URL('../online/package.json', import.meta.url));
+// PEER_REQ: 'peer' paketinin kurulu olduğu klasördeki bir package.json (varsayılan: test/online)
+const require = createRequire(process.env.PEER_REQ || new globalThis.URL('../online/package.json', import.meta.url).href);
 const { PeerServer } = require('peer');
 await new Promise((r) => PeerServer({ port: 9011, path: '/', host: '127.0.0.1' }, r));
-const URL = 'http://127.0.0.1:8099/index.html?sinyal=127.0.0.1:9011';
+const GAME_URL = 'http://127.0.0.1:8099/index.html?sinyal=127.0.0.1:9011';
 const args = [...chromium.args, '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'];
 const exe = await chromium.executablePath();
 const errs = { K: [], M: [] };
@@ -23,7 +24,7 @@ const open = async (tag) => {
   p.on('console', (m) => { if (m.type() === 'error') errs[tag].push(m.text().slice(0, 160)); });
   if ((tag === 'K' && process.env.KDUSUK !== '0') || (tag === 'M' && process.env.MDUSUK === '1')) await p.evaluateOnNewDocument(() => { try { localStorage.setItem('ward9-ayarlar', JSON.stringify({ quality: 'dusuk' })); } catch (e) {} });
   await p.setViewport({ width: 800, height: 450 });
-  await p.goto(URL, { waitUntil: 'load', timeout: 90000 });
+  await p.goto(GAME_URL, { waitUntil: 'load', timeout: 90000 });
   await p.waitForFunction(() => !!window.WARD9, { timeout: 60000 });
   return { b, p };
 };
