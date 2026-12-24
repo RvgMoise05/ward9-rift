@@ -42,6 +42,32 @@ export class FrozenWatcher {
     this.steps = 0;
     this.warned = false;
     this.catches = 0;
+    this.grab = null;
+  }
+
+  // yakalama atılışı: bir an karşında durur, sonra yüzü kameranın 40 cm önüne
+  _animGrab(dt) {
+    const A = this.grab, m = this.mesh, cam = this.d.camera.position;
+    A.t += dt;
+    const yaw = Math.atan2(-A.ux, -A.uz);
+    const k = A.t < 0.12 ? 0 : Math.min(1, (A.t - 0.12) / 0.15);
+    const e = k * k * (3 - 2 * k);
+    const near = 0.42 - Math.min(0.08, Math.max(0, A.t - 0.27) * 0.12);
+    const tx = cam.x + A.ux * near, tz = cam.z + A.uz * near, ty = A.from.y + (cam.y - 0.05 - (A.from.y + A.headY));
+    m.position.set(THREE.MathUtils.lerp(A.from.x, tx, e), THREE.MathUtils.lerp(A.from.y, ty, e), THREE.MathUtils.lerp(A.from.z, tz, e));
+    if (e > 0.99) { m.position.x += (Math.random() - 0.5) * 0.025; m.position.y += (Math.random() - 0.5) * 0.02; }
+    m.rotation.y = yaw + (A.ry0 ?? 0);
+    const head = new THREE.Vector3(m.position.x, m.position.y + A.headY, m.position.z);
+    this.d.onGrab?.(head);
+    this.d.jumpscare.rig = { pos: head.clone().add(new THREE.Vector3(-A.ux * 0.45, -0.4, -A.uz * 0.45)), color: 0xb0bccb, intensity: 1.4 };
+    this.d.jumpscare.flashCap = 0.6;
+    if (A.t >= 1.0) {
+      this.grab = null;
+      this.d.jumpscare.rig = null; this.d.jumpscare.flashCap = null;
+      m.position.set(this.home.x, A.from.y, this.home.z); m.rotation.y = this.home.ry;
+      this.cooldown = 18;
+      this.d.say('Buz gibi eller yüzünü kavradı… sonra bıraktı. Figür yine köşesinde, kıpırdamadan duruyor.', 5.5);
+    }
   }
 
   _send(x, z) {
@@ -57,6 +83,7 @@ export class FrozenWatcher {
    */
   update(dt, c) {
     const m = this.mesh;
+    if (m && this.grab) { this._animGrab(dt); return; }
     if (!m || !c.active || c.era !== 'future') return;
     const cam = this.d.camera.position;
     if (!this.zone(cam)) { this.timer = 0; return; }
@@ -99,10 +126,13 @@ export class FrozenWatcher {
     const nd = Math.hypot(cam.x - m.position.x, cam.z - m.position.z);
     if (nd < TOUCH) {
       this.catches++;
-      this.d.jumpscare.trigger?.({ kind: 'face', intensity: 1, broadcast: true });
-      this.d.say('Buz gibi bir el omzuna dokundu. Döndüğünde figür yine köşesinde… kıpırdamadan duruyor.', 5.5);
-      m.position.x = this.home.x; m.position.z = this.home.z; m.rotation.y = this.home.ry;
-      this.cooldown = 18;
+      // Yunus (24.12): "Orhan gelince neden jumpscare çıkıyor… o karakter kendi yüzüyle ekrana saldırmalı".
+      // Rastgele yüz yok: Orhan'ın kendisi seni kendine çevirir ve yüzü kameranın dibine atılır.
+      this.d.jumpscare.trigger?.({ kind: 'body', intensity: 1, broadcast: false, force: true, duration: 1.0 });
+      m.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(m);
+      const ux = -dx / (nd || 1), uz = -dz / (nd || 1);
+      this.grab = { t: 0, ux, uz, from: m.position.clone(), headY: box.max.y - m.position.y - 0.1, ry: m.rotation.y };
       this.movedUnseen = 0;
     }
   }

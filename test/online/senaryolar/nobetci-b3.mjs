@@ -35,7 +35,9 @@ export default async (T) => {
   check(Math.hypot(m.x - before.x, m.z - before.z) < 0.01, 'bakarken figür kıpırdamadı');
   check(fz.warned, 'yaklaştığı fark edildi (uyarı ve kısa sarsıntı)');
   face(false);
-  check(await T.waitFor(() => fz.catches >= 1, 15000), 'sırt dönük kalınca figür dokundu (jumpscare)');
+  check(await T.waitFor(() => fz.catches >= 1, 15000), 'sırt dönük kalınca figür yakaladı');
+  check(W().jumpscare.active && W().jumpscare.active.kind === 'body' && !!fz.grab, 'rastgele yüz değil: Orhan kendi bedeniyle kameraya atıldı');
+  await T.waitFor(() => !fz.grab, 4000); await wait(100);
   check(Math.hypot(m.x - home.x, m.z - home.z) < 0.01, 'sonra köşesine geri döndü, ilerleme silinmedi');
   // Uyku Odası dışında figür canlanmaz
   cam.position.set(0, 1.66, 12); await wait(2500);

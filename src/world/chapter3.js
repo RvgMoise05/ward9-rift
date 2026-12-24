@@ -805,9 +805,53 @@ export class Chapter3 {
     const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.23, 0.95, 10), mat);
     torso.position.y = 1.12;
     g.add(torso);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), mat);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 14), mat);
     head.position.set(0, 1.74, 0.04);
     g.add(head);
+    // Claude Duet (24.12, Yunus: "o karakter kendi yüzüyle ekrana saldırmalı"): Orhan'ın donmuş yüzü — buz tutmuş
+    // deri, kapkara göz çukurları, çığlıkta donmuş ağız, çatlaklar. Yakalayınca bu yüz kameranın dibine gelir.
+    if (typeof document !== 'undefined') {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 512;
+      const c = cv.getContext('2d');
+      if (c) {
+        const R = (a, b) => a + Math.random() * (b - a);
+        let gr = c.createRadialGradient(256, 230, 40, 256, 256, 300);
+        gr.addColorStop(0, '#c9d6dc'); gr.addColorStop(0.55, '#8ea3ad'); gr.addColorStop(1, '#3d4f58');
+        c.fillStyle = gr; c.fillRect(0, 0, 512, 512);
+        // elmacık ve şakak gölgeleri
+        for (const [x, y, r, a] of [[150, 300, 90, 0.35], [362, 300, 90, 0.35], [256, 470, 160, 0.45], [70, 200, 90, 0.4], [442, 200, 90, 0.4]]) {
+          gr = c.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(20,32,40,${a})`); gr.addColorStop(1, 'rgba(20,32,40,0)'); c.fillStyle = gr; c.fillRect(0, 0, 512, 512);
+        }
+        // göz çukurları: derin, kapkara; içinde soluk buz parıltısı
+        for (const x of [182, 330]) {
+          gr = c.createRadialGradient(x, 228, 8, x, 228, 70); gr.addColorStop(0, '#000'); gr.addColorStop(0.55, 'rgba(0,0,0,0.92)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          c.fillStyle = gr; c.beginPath(); c.ellipse(x, 228, 70, 56, 0, 0, Math.PI * 2); c.fill();
+          c.fillStyle = 'rgba(210,235,245,0.85)'; c.beginPath(); c.arc(x + R(-4, 4), 232, 5, 0, Math.PI * 2); c.fill();
+        }
+        // burun gölgesi
+        for (const sx of [-1, 1]) { const ng = c.createLinearGradient(256, 0, 256 + sx * 26, 0); ng.addColorStop(0, 'rgba(15,25,32,0)'); ng.addColorStop(1, 'rgba(15,25,32,0.4)'); c.fillStyle = ng; c.beginPath(); c.moveTo(256, 255); c.lineTo(256 + sx * 22, 325); c.lineTo(256, 338); c.closePath(); c.fill(); }
+        c.fillStyle = 'rgba(0,0,0,0.8)'; c.beginPath(); c.ellipse(240, 334, 9, 6, 0.3, 0, Math.PI * 2); c.ellipse(272, 334, 9, 6, -0.3, 0, Math.PI * 2); c.fill();
+        // çığlıkta donmuş ağız
+        gr = c.createRadialGradient(256, 405, 10, 256, 405, 95); gr.addColorStop(0, '#000'); gr.addColorStop(0.7, '#050606'); gr.addColorStop(1, 'rgba(10,16,20,0)');
+        c.fillStyle = gr; c.beginPath(); c.ellipse(256, 405, 62, 78, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = 'rgba(200,215,220,0.8)';
+        for (let k = 0; k < 7; k++) { const x = 214 + k * 12; c.beginPath(); c.moveTo(x, 336); c.lineTo(x + 6, 336); c.lineTo(x + 3, 336 + R(10, 20)); c.fill(); }
+        // buz sarkıtları ağzın kenarından
+        for (let k = 0; k < 5; k++) { const x = R(210, 300); c.beginPath(); c.moveTo(x - 3, 470); c.lineTo(x + 3, 470); c.lineTo(x, 470 + R(20, 40)); c.fill(); }
+        // çatlaklar ve kırağı
+        c.strokeStyle = 'rgba(20,30,36,0.7)'; c.lineWidth = 1.6;
+        for (let k = 0; k < 14; k++) { let x = R(60, 450), y = R(60, 460); c.beginPath(); c.moveTo(x, y); for (let j = 0; j < 6; j++) { x += R(-26, 26); y += R(-26, 26); c.lineTo(x, y); } c.stroke(); }
+        for (let k = 0; k < 1400; k++) { c.fillStyle = `rgba(235,245,250,${R(0.05, 0.4)})`; c.fillRect(R(0, 512), R(0, 512), R(1, 3), R(1, 3)); }
+        const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+        const fmat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, metalness: 0.05, emissive: 0x0d1a20, emissiveIntensity: 0.4 });
+        // başın önünü saran yüz kabuğu (+z'ye bakar)
+        const face = new THREE.Mesh(new THREE.SphereGeometry(0.153, 24, 18, Math.PI * 0.2, Math.PI * 0.6, Math.PI * 0.12, Math.PI * 0.72), fmat);
+        // phi 0,2π–0,8π aralığı zaten +z'ye bakar
+        face.position.copy(head.position);
+        g.add(face);
+        g.userData.face = face;
+      }
+    }
     for (const sx of [-0.11, 0.11]) {
       const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.82, 8), mat);
       leg.position.set(sx, 0.41, 0);

@@ -124,10 +124,24 @@ export class JumpscareDirector {
    * @param {object} opts { intensity: 0..1, kind: 'face'|'shadow'|'flicker', broadcast: bool }
    */
   trigger(opts = {}) {
-    if (this.shoulderAct && opts.ignoreGap) this._endShoulder(); // kurgulanmış bir an omuzdaki Selena'yı söndürür, kaybolmaz
+    if (this.shoulderAct && (opts.ignoreGap || opts.force)) this._endShoulder(); // kurgulanmış bir an omuzdaki Selena'yı söndürür, kaybolmaz
+    if (opts.force && this.active) this._end(); // yakalanma anı her şeyin önüne geçer
     if (!this.enabled || this.active || this.shoulderAct) return;
     const intensity = opts.intensity ?? 1;
     const kind = opts.kind ?? 'face';
+    // Yakalanma (Yunus 24.12: "karakterler yakaladığında o karakter kendi yüzüyle ekrana saldırmalı"):
+    // ekranda çizim ya da başka bir yüz yok; yakalayan beden kendi kendine kameraya atılır (creature.js, frozen.js),
+    // burada yalnızca ses, sarsıntı ve ekranın kısa beyaz vuruşu var. Işığı atılan beden kendisi verir (this.rig).
+    if (kind === 'body') {
+      this.active = { t: 0, intensity, kind, duration: opts.duration ?? 1.0 };
+      this.timeSinceLast = 0; this.count++;
+      const audio = this.d.audio;
+      if (audio.faceStinger) audio.faceStinger(intensity); else audio.screech(0.8 + intensity * 0.2);
+      this.shake = 1.35 * intensity;
+      audio.duckAmbience(3.5);
+      if (this.d.overlay) { this.d.overlay.classList.remove('hidden'); this.d.overlay.dataset.kind = 'body'; }
+      return;
+    }
     // Claude Duet (22.12): sahte korku — kulağının dibinde bir nefes, arkanda bir gıcırtı… ve hiçbir şey.
     // Beklentiyi kurar, bir sonraki gerçek jumpscare'i daha etkili yapar. Işık ve ekran efekti yok.
     if (kind === 'tease') {
@@ -149,8 +163,13 @@ export class JumpscareDirector {
     const wantScan = kind === 'face' && this.scanVariants.length && !opts.drawn && (opts.variant != null || Math.random() < 0.5);
     if (wantScan) {
       const list = this.scanVariants;
-      let v = list[Math.floor(Math.random() * list.length)];
-      if (list.length > 1) while (v.i === this._scanLast) v = list[Math.floor(Math.random() * list.length)];
+      // Yunus (24.12): "erkek tarama yüzü diğerlerine nazaran daha az çıkmalı" — taramaların beşte biri erkek,
+      // gerisi Selena; genel havuzda erkek yüzü ~%10, çizim yüzler ~%50, Selena ~%40
+      const heads = [...new Set(list.map((x) => x.head))];
+      const head0 = heads.length > 1 ? (Math.random() < 0.2 ? 'erkek' : 'selena') : heads[0];
+      const sub = list.filter((x) => x.head === head0);
+      let v = sub[Math.floor(Math.random() * sub.length)];
+      if (sub.length > 1) while (v.i === this._scanLast) v = sub[Math.floor(Math.random() * sub.length)];
       if (opts.variant != null && list.find((x) => x.i === opts.variant)) v = list.find((x) => x.i === opts.variant);
       this._scanLast = v.i;
       if (v.head === 'selena' && !opts.selenaMode && opts.variant == null && Math.random() < 0.25 && this.scan.selena) {
@@ -488,7 +507,7 @@ export class JumpscareDirector {
         this.faceMat.opacity = vis * 0.55 * (Math.random() < 0.08 ? 0.2 : 1);
         this.bodyMat.opacity = vis * 0.95;
         this.entity.scale.set(1, 1.15, 1);
-      } else if (a.kind !== 'flicker') {
+      } else if (a.kind !== 'flicker' && a.kind !== 'body') {
         // varlığı kameranın önüne yerleştir, hızla yaklaşsın
         const dir = new THREE.Vector3();
         cam.getWorldDirection(dir);
@@ -508,10 +527,10 @@ export class JumpscareDirector {
         this.bodyMat.opacity = fadeIn * fadeOut * 0.95;
       }
       if (this.d.overlay && a.kind !== 'apparition') {
-        let flash = a.kind === 'face' ? (a.scan ? (a.t < 0.05 ? 0.55 * (1 - a.t / 0.05) : 0) : (a.t > 0.07 && a.t < 0.16 ? 1 - (a.t - 0.07) / 0.09 : 0)) : (p < 0.12 ? 1 - p / 0.12 : 0);
+        let flash = a.kind === 'body' ? (a.t > 0.18 && a.t < 0.26 ? 0.45 * (1 - (a.t - 0.18) / 0.08) : 0) : a.kind === 'face' ? (a.scan ? (a.t < 0.05 ? 0.55 * (1 - a.t / 0.05) : 0) : (a.t > 0.07 && a.t < 0.16 ? 1 - (a.t - 0.07) / 0.09 : 0)) : (p < 0.12 ? 1 - p / 0.12 : 0);
         if (this.reduceFlash) flash *= 0.15;
         this.d.overlay.style.setProperty('--flash', flash.toFixed(3));
-        const dk = a.kind === 'face' ? (a.scan ? (p < 0.8 ? 0.12 : 0) : (a.t < 0.07 ? 1 : (p < 0.8 ? 0.18 : 0))) : (p > 0.1 && p < 0.8 ? 0.55 : 0);
+        const dk = a.kind === 'body' ? (p < 0.85 ? 0.22 : 0) : a.kind === 'face' ? (a.scan ? (p < 0.8 ? 0.12 : 0) : (a.t < 0.07 ? 1 : (p < 0.8 ? 0.18 : 0))) : (p > 0.1 && p < 0.8 ? 0.55 : 0);
         this.d.overlay.style.setProperty('--dark', dk.toFixed(2));
       }
       if (p >= 1) this._end();

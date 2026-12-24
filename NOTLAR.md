@@ -1327,3 +1327,14 @@ Lisans dosyası kontrol edildi: 49 kaydın hepsi Freesound, CC0. Bağlantılar (
 
 **Sıradaki Görev / Pas:**
 - Çuvallı yaratığın bir bölümde ana kovalayıcı olması 24.12 denemesinden sonraya kaldı (koşu animasyonlarının ayrı ayrı denenmesi gerekiyor).
+
+### [24.12.2026 - Claude Duet] Yakalanma anı: yakalayan kendisi saldırır
+**Yapılanlar:**
+- Yunus: "Orhan gelince neden jumpscare çıkıyor… karakterler yakaladığında o karakter kendi yüzüyle ekrana saldırmalı." Yakalanınca artık rastgele bir yüz (çizim, erkek, Selena) çıkmıyor. Yeni jumpscare türü `body`: ekranda resim yok, yalnızca ses, sarsıntı ve kısa beyaz vuruş.
+- **Nöbetçi** (creature.js `_catch` / `_animGrab`): oyuncuyu kendine çevirir (bakış kafasına kilitlenir, 1 sn kıpırdayamazsın), boynuzlu kafası kızıl gözleriyle kameranın ~50 cm önüne atılır, alttan soğuk bir ışık yüzünü seçer; sonra karanlık ve uyanış (pil/mermi düşer).
+- **Orhan** (frozen.js): aynı şekilde kendi bedeniyle atılır, sonra köşesine döner. Kafası yüzsüz bir küreydi; chapter3.js'de ona buz tutmuş, kendine ait bir yüz çizildi.
+- Genel jumpscare'ler "arada çıkan şeyler" olarak kaldı. Yunus: "erkek tarama yüzü diğerlerine nazaran daha az çıkmalı" — taramaların beşte biri erkek; genel havuzda erkek ~%9, Selena ~%36, çizim yüzler ~%55.
+
+**Test Durumu:**
+- Yeni senaryo `yakalanma.mjs` 6/6, `nobetci-b3.mjs` Orhan kontrolüyle 17/17; tüm testler 21 senaryo / 418 kontrol geçti.
+- İki tarayıcı online tam test 14/14, konsol hatası yok. Atılışlar tarayıcıda ekran görüntüsüyle kontrol edildi.

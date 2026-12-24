@@ -488,6 +488,7 @@ export class Stalker {
   // ---------------------------------------------------------------- yaşam döngüsü
   /** Oyun başlarken / lobiye dönerken. era: 'past' | 'future' | null */
   reset(era) {
+    if (this.grab) { this.grab = null; this.d.jumpscare.rig = null; this.d.jumpscare.flashCap = null; }
     this.era = era;
     this.state = 'dormant';
     this.awakeAt = null;
@@ -839,6 +840,7 @@ export class Stalker {
    */
   update(dt, c) {
     this.t += dt;
+    if (this.grab) { this._animGrab(dt); return; }
     if (!c.active) return;
     if (c.era === 'past') {
       if (this.leakUntil > this.t) {
@@ -1116,18 +1118,58 @@ export class Stalker {
   }
 
   _catch(c, leak = false) {
-    this.d.jumpscare.trigger({ kind: 'face', intensity: 1, broadcast: false });
+    // Yunus (24.12): "karakterler yakaladığında o karakter kendi yüzüyle ekrana saldırmalı". Rastgele bir yüz
+    // değil: Nöbetçi'nin kendisi seni kendine çevirir, kafası kameranın dibine atılır, sonra karanlık.
     this.d.send({ t: 'creature', caught: true });
+    this.d.jumpscare.trigger({ kind: 'body', intensity: 1, broadcast: false, force: true, duration: 1.05 });
+    this.d.audio.playFx?.('yaratik/nobetci-boynuz-', { vol: 0.9, rate: 0.8, maxDur: 1.5 });
     this.state = 'patrol';
     this.lastSeen = null;
     this.cooldown = 18;
-    this.mesh.visible = false;
     if (leak) this.leakUntil = 0; // sızıntı yakalayınca biter
-    // en uzak devriye noktasına çekil
-    this.pos.set(...this.nodes[this.P.home]);
+    const cam = this.d.camera.position;
+    this.mesh.position.set(this.pos.x, 0, this.pos.y); this.mesh.rotation.set(0, 0, 0); this.mesh.updateMatrixWorld(true);
+    const hw = new THREE.Vector3();
+    if (this.rig && this.rig.head) this.rig.head.getWorldPosition(hw); else hw.set(this.pos.x, 1.78, this.pos.y);
+    const headLocal = this.mesh.worldToLocal(hw.clone());
+    let ux = this.pos.x - cam.x, uz = this.pos.y - cam.z; const ul = Math.hypot(ux, uz);
+    if (ul < 0.05) { const f = new THREE.Vector3(); this.d.camera.getWorldDirection(f); ux = f.x; uz = f.z; } else { ux /= ul; uz /= ul; }
+    this.grab = { t: 0, ux, uz, headLocal, from: new THREE.Vector3(this.pos.x, 0, this.pos.y), done: false };
     this.path = [];
     this.rigAttack();
-    setTimeout(() => this.d.onCatch(), 1100);
+  }
+
+  // yakalama atılışı: önce bir an tam boy karşında, sonra kafası kameranın 40 cm önüne
+  _animGrab(dt) {
+    const A = this.grab, m = this.mesh, cam = this.d.camera.position;
+    A.t += dt;
+    const yaw = Math.atan2(-A.ux, -A.uz); // yüzü sana dönük
+    const hl = A.headLocal.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+    const near = 0.6 - Math.min(0.12, Math.max(0, A.t - 0.3) * 0.18);
+    const H = new THREE.Vector3(cam.x + A.ux * near, cam.y - 0.03, cam.z + A.uz * near);
+    const to = H.clone().sub(hl);
+    const k = A.t < 0.14 ? 0 : Math.min(1, (A.t - 0.14) / 0.16);
+    const e = k * k * (3 - 2 * k);
+    m.visible = true; this._setGhost(false, 1);
+    m.position.lerpVectors(A.from, to, e);
+    if (e > 0.99) { m.position.x += (Math.random() - 0.5) * 0.03; m.position.y += (Math.random() - 0.5) * 0.025; }
+    m.rotation.set(0, yaw, 0);
+    if (this.rig && this.rig.deer) this.rig.attackT = Math.max(this.rig.attackT, 0.5);
+    this._animate(3.5, dt);
+    m.updateMatrixWorld(true);
+    const hw = new THREE.Vector3();
+    if (this.rig && this.rig.head) this.rig.head.getWorldPosition(hw); else hw.copy(m.position).add(hl);
+    this.d.onGrab?.(hw); // oyuncunun bakışı kafaya kilitlenir
+    // soğuk, alttan bir ışık: yüzü karanlıktan seçilsin
+    this.d.jumpscare.rig = { pos: hw.clone().add(new THREE.Vector3(-A.ux * 0.4, -0.3, -A.uz * 0.4)), color: 0xa8b4c4, intensity: 2.6 };
+    this.d.jumpscare.flashCap = 0.6;
+    if (A.t >= 1.05 && !A.done) {
+      A.done = true; this.grab = null;
+      this.mesh.visible = false;
+      this.d.jumpscare.rig = null; this.d.jumpscare.flashCap = null;
+      this.pos.set(...this.nodes[this.P.home]); // en uzak devriye noktasına çekil
+      this.d.onCatch();
+    }
   }
 
   _place(dt, opacity) {

@@ -280,9 +280,9 @@ const jumpscare = new JumpscareDirector({
   jumpscare.trigger = (opts = {}) => {
     const was = jumpscare.active;
     _trig(opts);
-    if (!was && jumpscare.active) {
+    if ((!was || opts.force) && jumpscare.active) {
       const k = jumpscare.active.kind;
-      postfx.kick(k === 'face' ? 1 : k === 'shadow' ? 0.6 : k === 'apparition' ? 0.45 : 0.3);
+      postfx.kick(k === 'face' || k === 'body' ? 1 : k === 'shadow' ? 0.6 : k === 'apparition' ? 0.45 : 0.3);
     }
   };
 }
@@ -322,7 +322,9 @@ const stalker = new Stalker({
   send: (m) => { if (G.mode === 'online' && G.net) G.net.send(m); },
   say: (t, sec) => say(t, sec),
   sub: (t, pan) => soundSub(t, pan, 0),
+  onGrab: (p) => grabLook(p),
   onCatch: () => {
+    G.grabT = 0;
     // Yakalanmanın bedeli (Yunus 23.12): yedek piller ve mermiler yakalandığın yere düşer, geri dönüp alabilirsin.
     // Görev eşyaları (kart, takoz, bant…) düşmez; bulmaca kilitlenmesin.
     const lost = dropBags.drop(camera.position.x, camera.position.z, G.spareBat, G.era === 'future' ? G.ammo : 0);
@@ -344,6 +346,17 @@ const stalker = new Stalker({
     if (G.mode === 'online') radioLog('sys', 'Telsize çığlığın gitti. Arkadaşın neler olduğunu duydu.');
   },
 });
+
+// Yakalanma anı (Yunus 24.12): yakalayan seni kendine çevirir; bakışın onun yüzüne kilitlenir, kıpırdayamazsın
+function grabLook(p) {
+  const dx = p.x - camera.position.x, dz = p.z - camera.position.z;
+  const want = Math.atan2(-dx, -dz);
+  let dy = want - G.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
+  G.yaw += dy * 0.45;
+  const wp = Math.atan2(p.y - camera.position.y, Math.max(0.05, Math.hypot(dx, dz)));
+  G.pitch += (Math.max(-1.2, Math.min(1.2, wp)) - G.pitch) * 0.45;
+  G.grabT = 0.25;
+}
 
 // Saklanma dolapları ve yedek piller (Claude Duet 23.12)
 const lockers = new Lockers({ scene, audio });
@@ -553,7 +566,7 @@ try {
 } catch (e) {}
 
 // Bölüm 3: 2026 Uyku Odası'ndaki donmuş Orhan — bakmayınca yaklaşır (Claude Duet, src/engine/frozen.js)
-const frozen = new FrozenWatcher({ camera, audio, jumpscare, say: (t, sec) => say(t, sec), collides: (x, z) => collides(x, z) });
+const frozen = new FrozenWatcher({ camera, audio, jumpscare, say: (t, sec) => say(t, sec), collides: (x, z) => collides(x, z), onGrab: (p) => grabLook(p) });
 const SLEEP_ROOM = (p) => p.x < -4.6 && p.x > -12 && p.z > 4.5 && p.z < 14.5;
 function attachFrozen() {
   frozen.attach(G.chapter === 3 && G.era === 'future' ? ch3World.orhanMesh : null, SLEEP_ROOM);
@@ -1785,6 +1798,7 @@ document.addEventListener('mousemove', (e) => {
   if (!G.playing || G.paused || G.modal) return;
   if (document.pointerLockElement !== canvas) return;
   const sens = 0.0022 * settings.get('sens');
+  if (G.grabT > 0) return; // yakalandın: bakışın yakalayanın yüzünde
   G.yaw -= e.movementX * sens;
   G.pitch -= e.movementY * sens * (settings.get('invertY') ? -1 : 1);
   G.pitch = Math.max(-1.45, Math.min(1.45, G.pitch));
@@ -1882,7 +1896,7 @@ function toggleGun() {
 }
 const _ray = new THREE.Vector3(), _tmpV = new THREE.Vector3();
 function fireGun() {
-  if (gun.cool > 0 || G.locker) return;
+  if (gun.cool > 0 || G.locker || G.grabT > 0) return;
   if (G.ammo <= 0) { audio.dryFire(); gun.cool = 0.3; say('Mermi yok. Mermi kutusu bul… ya da kaç.', 2.5); return; }
   G.ammo--;
   gun.fire(); audio.gunshot(); G.muzzleT = 0.06;
@@ -2449,7 +2463,8 @@ function animate() {
 
     // hareket
     let moving = false, running = false;
-    if (active && !G.locker) {
+    if (G.grabT > 0) G.grabT -= dt;
+    if (active && !G.locker && !(G.grabT > 0)) {
       const f = (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
       const r = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
       const inWater = typeof world.inWater === 'function' && world.inWater(camera.position);
